@@ -72,7 +72,7 @@ Write-up in the first comment. Thanks @Code.in.
 
 First comment:
 ```text
-How the replay works, with the numbers: [YOUR ARTICLE URL]
+How the replay works, with the numbers: https://www.linkedin.com/pulse/how-i-tested-whether-my-agent-learns-replaying-28-donthula-gczsf
 ```
 
 Second comment:

@@ -11,6 +11,7 @@ Built for Hack with Hyderabad 4.0 on [Hindsight](https://github.com/vectorize-io
 | Demo video (3:50) | https://youtu.be/Fwr81ZF-FGs |
 | Article: I Stopped Letting the LLM Forecast. Hindsight Memory Does It Now. | https://www.linkedin.com/pulse/i-stopped-letting-llm-forecast-hindsight-memory-does-now-manohar-ggubf/ |
 | LinkedIn post | https://lnkd.in/p/dFqUS4P7 |
+| Article: How I Tested Whether My Agent Learns: Replaying 28 Decisions with Hindsight | https://www.linkedin.com/pulse/how-i-tested-whether-my-agent-learns-replaying-28-donthula-gczsf |
 | Reddit post (r/LLMDevs) | https://www.reddit.com/r/LLMDevs/comments/1ynwg8h/i_stopped_letting_the_llm_forecast_memory_of_past/ |
 
 The other two members' articles and posts are listed in [`content/SUBMISSION_LINKS.md`](content/SUBMISSION_LINKS.md) as they go live. Article drafts are in [`content/`](content/).

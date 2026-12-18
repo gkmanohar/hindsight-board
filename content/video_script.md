@@ -115,7 +115,7 @@ What is agent memory: https://vectorize.io/what-is-agent-memory
 
 Articles:
 https://www.linkedin.com/pulse/i-stopped-letting-llm-forecast-hindsight-memory-does-now-manohar-ggubf/
-[ARTICLE 2 URL]
+https://www.linkedin.com/pulse/how-i-tested-whether-my-agent-learns-replaying-28-donthula-gczsf
 [ARTICLE 3 URL]
 
 Built by [NAME 1], [NAME 2], [NAME 3].
