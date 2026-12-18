@@ -110,4 +110,4 @@ The split I landed on: **the model writes language; memory supplies facts and nu
 
 If you are building something similar, the [Hindsight documentation](https://hindsight.vectorize.io/) covers tags and tag-filtered recall. The piece on [what agent memory is](https://vectorize.io/what-is-agent-memory) is a good primer on why memory should hold outcomes, not just conversations.
 
-The code for Hindsight Board is on GitHub: [REPO URL]. Thanks to Code.in ([CODE.IN PAGE URL]) for the push to write this up. (On LinkedIn Articles, type @Code.in and pick their page to tag them.)
+The code for Hindsight Board is on GitHub: https://github.com/gkmanohar/hindsight-board. The 4-minute demo video is here: https://youtu.be/Fwr81ZF-FGs. Thanks to Code.in ([CODE.IN PAGE URL]) for the push to write this up. (On LinkedIn Articles, type @Code.in and pick their page to tag them.)

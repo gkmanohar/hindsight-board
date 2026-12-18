@@ -111,4 +111,4 @@ I designed the reference class after the first replay, on the same 28 decisions.
 
 If you are building agents that make the same mistakes twice, start with [what agent memory is](https://vectorize.io/what-is-agent-memory) and the [Hindsight documentation](https://hindsight.vectorize.io/). Then decide early which parts of the answer the model should write and which parts memory should.
 
-The code for Hindsight Board is on GitHub: [REPO URL]. Thanks to Code.in ([CODE.IN PAGE URL]) for the push to write this up. (On LinkedIn Articles, type @Code.in and pick their page to tag them.)
+The code for Hindsight Board is on GitHub: https://github.com/gkmanohar/hindsight-board. The 4-minute demo video is here: https://youtu.be/Fwr81ZF-FGs. Thanks to Code.in ([CODE.IN PAGE URL]) for the push to write this up. (On LinkedIn Articles, type @Code.in and pick their page to tag them.)

@@ -3,7 +3,7 @@
 Rules from the content guide, already applied below:
 - Under 800 characters for the main post (each count is listed).
 - No link and no hashtag in the first 2 lines.
-- The project repo link goes in the main post. Replace `[REPO URL]` with your GitHub link.
+- The project repo link is already in each main post.
 - 3 to 5 hashtags, on the last line only. No #Hackathon, and no use of that word anywhere.
 - Tag Code.in: type `@Code.in` and pick the company page from the list LinkedIn shows. A plain-text "@Code.in" is not a tag.
 - First comment: your article URL. Second comment: the Hindsight GitHub link.
@@ -30,7 +30,7 @@ With memory: 1.38 weeks average miss
 Without memory: 3.62
 Team's own estimates: 3.88
 
-Code: [REPO URL]
+Code: https://github.com/gkmanohar/hindsight-board
 Write-up in the first comment. Thanks @Code.in.
 
 #AIAgents #Hindsight #AgentMemory #LLM
@@ -64,7 +64,7 @@ The model without memory got worse over the same stretch, 2.75 to 3.62.
 
 Two changes I tried made it worse, so I dropped them. The write-up shows both.
 
-Code: [REPO URL]
+Code: https://github.com/gkmanohar/hindsight-board
 Write-up in the first comment. Thanks @Code.in.
 
 #AIAgents #AgentMemory #Hindsight #LLM
@@ -95,7 +95,7 @@ So we stopped letting the model write facts. In Hindsight Board, every number on
 Five fixes, each from a real wrong answer:
 precedent lines, incident checks, counted patterns, the note formula, the owner parser.
 
-Code: [REPO URL]
+Code: https://github.com/gkmanohar/hindsight-board
 Write-up in the first comment. Thanks @Code.in.
 
 #AIAgents #AIMemory #Hindsight #LLM

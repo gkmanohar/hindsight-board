@@ -113,4 +113,4 @@ I also want to be plain about one weakness. The reference class was designed aft
 
 The [Hindsight documentation](https://hindsight.vectorize.io/) covers retain with timestamps and tags, which is everything the replay needs. If you are new to the idea, this page on [what agent memory is](https://vectorize.io/what-is-agent-memory) explains why "remembers" and "learns" are not the same claim.
 
-The code for Hindsight Board is on GitHub: [REPO URL]. Thanks to Code.in ([CODE.IN PAGE URL]) for the push to write this up. (On LinkedIn Articles, type @Code.in and pick their page to tag them.)
+The code for Hindsight Board is on GitHub: https://github.com/gkmanohar/hindsight-board. The 4-minute demo video is here: https://youtu.be/Fwr81ZF-FGs. Thanks to Code.in ([CODE.IN PAGE URL]) for the push to write this up. (On LinkedIn Articles, type @Code.in and pick their page to tag them.)

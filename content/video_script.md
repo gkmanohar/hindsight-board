@@ -108,7 +108,7 @@
 ```text
 Hindsight Board remembers every past company decision and how it turned out, using Hindsight agent memory, and forecasts new proposals against that history.
 
-Code: [REPO URL]
+Code: https://github.com/gkmanohar/hindsight-board
 Hindsight: https://github.com/vectorize-io/hindsight
 Hindsight docs: https://hindsight.vectorize.io/
 What is agent memory: https://vectorize.io/what-is-agent-memory

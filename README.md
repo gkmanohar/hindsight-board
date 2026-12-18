@@ -4,6 +4,8 @@ An agent that remembers every decision a company made and how each one turned ou
 
 Built for Hack with Hyderabad 4.0 on [Hindsight](https://github.com/vectorize-io/hindsight).
 
+**Demo video (3:50):** https://youtu.be/Fwr81ZF-FGs
+
 ## The problem
 Every engineering and product team writes ADRs and post-mortems. Nobody reads them before the next decision. The same failure repeats: no named owner, no spike, a vendor ignored, a launch in freeze week.
 

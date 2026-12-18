@@ -19,7 +19,7 @@ Any platform from the guide works (Medium, Dev.to, Hashnode, Substack, LinkedIn 
    - https://github.com/vectorize-io/hindsight
    - https://hindsight.vectorize.io/
    - https://vectorize.io/what-is-agent-memory
-4. Replace `[REPO URL]` and `[CODE.IN PAGE URL]` in the last paragraph. On LinkedIn Articles, tag @Code.in instead of the link.
+4. Replace `[CODE.IN PAGE URL]` in the last paragraph (the repo and video links are already there). On LinkedIn Articles, tag @Code.in instead of the link.
 5. Search the article for the word "hackathon". It must not appear anywhere, tags included.
 6. Publish publicly. Open the link in a private browser window to confirm it is public.
 7. Post on LinkedIn: the main post from `linkedin_posts.md`, with the image, and `@Code.in` picked from the list. Then the first comment (your article URL) and the second comment (the Hindsight link).
