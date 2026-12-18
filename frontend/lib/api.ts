@@ -1,0 +1,38 @@
+export const API = process.env.NEXT_PUBLIC_API ?? "http://localhost:8000";
+
+export type Proposal = { id: string; title: string; team: string; kind: string; date: string; text: string; predicted_weeks: number; confidence: number };
+export type Precedent = { decision_id: string; what_happened: string; why_it_matters: string };
+export type RiskPhrase = { phrase: string; decision_id: string; why: string };
+export type Forecast = { risk_phrases?: RiskPhrase[]; expected_weeks: number; p_on_time: number; verdict: string; headline: string; precedents: Precedent[]; likely_failed_assumptions: string[]; required_changes: string[]; via?: string; model_weeks?: number; slip_basis?: { ratios: Record<string, number>; median: number; grounded_weeks: number; on_time?: number; n?: number; p_history?: number }; model_p_on_time?: number; incident_basis?: Record<string, string>; verdict_from_history?: boolean; incidents_on_time?: boolean; note_adjustment?: { weeks: number; reason: string; notes: string[] }; before_note?: { expected_weeks: number; p_on_time: number }; reference_class?: { conditions: Record<string, boolean | null>; kind: string | null; decisions: { id: string; ratio: number }[]; median: number; on_time: number; n: number; model_weeks: number; model_p_on_time: number; incidents?: string[] } };
+export type Memory = { id: string; text: string; type: string; date: string | null; decision_ids: string[] };
+/** Set by the backend safety net: "saved" means the live call failed and a rehearsal answer was served. */
+export type Sourced = { source?: "live" | "saved"; saved_at?: string; fallback_reason?: string };
+export type Advice = Sourced & { proposal: Proposal; without_memory: Forecast; with_memory: Forecast; evidence: Memory[] };
+export type OutcomeEvent = { type: "outcome"; id: string; n: number; actual_weeks: number; team_weeks: number; on_weeks: number; off_weeks: number; running: { on: number; off: number; team: number } };
+export type Summary = { n: number; window: number; mae_first: Record<string, number>; mae_last: Record<string, number>; brier_on: number; brier_off: number };
+
+// Saved answers come back at once. Live answers can take minutes under the free-plan Groq token limit, so the
+// limit matches the backend live timeout (300 s) and only catches a hung backend.
+const TIMEOUT_MS = 300_000;
+
+async function call(path: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(`${API}${path}`, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  } catch (e) {
+    if ((e as Error).name === "TimeoutError") throw new Error("The backend did not answer in 5 minutes.");
+    throw new Error(`Backend not reachable at ${API}.`);
+  }
+}
+
+export async function get<T>(path: string): Promise<T> {
+  const r = await call(path);
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? `${r.status}`);
+  return r.json();
+}
+export async function post<T>(path: string, body?: unknown): Promise<T> {
+  const r = await call(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? `${r.status}`);
+  return r.json();
+}
+export type Premortem = Sourced & { dated: string; text: string };
+export type Improved = Sourced & { proposal: Proposal; with_memory: Forecast; changes: string[] };

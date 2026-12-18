@@ -1,0 +1,287 @@
+"""FastAPI app for Hindsight Board."""
+from __future__ import annotations
+
+import json
+import os
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+
+from . import config, demo_cache
+from .demo_cache import NoAnswer, key_for, live_or_saved
+from .agents import (advise_with_memory, advise_without_memory, improve, patterns_from_recall, premortem,
+                     reconsider_with_notes)
+from .llm import GroqLLM, LLMError
+from .memory import (ensure_bank_safe, make_store, retain_outcome, retain_proposal)
+from .replay import load_cache, replay, save_cache
+from .seed_data import DECISIONS, PEOPLE, PROPOSALS
+
+DEV_STUB = os.getenv("DEV_STUB", "0") == "1"
+
+app = FastAPI(title="Hindsight Board")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+if DEV_STUB:
+    from .stub_llm import StubLLM
+    llm = StubLLM()
+else:
+    llm = GroqLLM()
+store = make_store(llm)
+OFFLINE = demo_cache.DEMO_MODE == "saved"
+taught = 0  # notes taught since the last reset; part of the saved-answer key
+taught_docs: list[str] = []  # their document ids, so rehearsal can remove them again
+
+
+class ProposalIn(BaseModel):
+    id: str = "custom"
+    title: str
+    team: str = "Platform"
+    kind: str = "migration"
+    date: str = datetime.utcnow().date().isoformat()
+    text: str
+    predicted_weeks: float = 8
+    confidence: float = 80
+
+
+class FollowIn(BaseModel):
+    proposal: ProposalIn
+    with_memory: dict
+
+
+class TeachIn(BaseModel):
+    text: str
+    context: str = "user note"
+
+
+@app.get("/api/health")
+def health():
+    return {"memory_store": "saved answers (offline)" if OFFLINE else store.name,
+            "llm": "stub (dev only)" if DEV_STUB else ("groq" if config.GROQ_API_KEY else "missing GROQ_API_KEY"),
+            "bank": config.MAIN_BANK, "decisions": len(DECISIONS), "demo_mode": demo_cache.DEMO_MODE}
+
+
+@app.get("/api/preflight")
+def preflight():
+    """Run before going on stage: is each live dependency up, and is every demo click covered by a saved answer?"""
+    checks = {}
+    if OFFLINE:
+        checks["hindsight"] = "skipped (DEMO_MODE=saved)"
+    else:
+        try:
+            store.recall(config.MAIN_BANK, "migration owner", limit=1)
+            checks["hindsight"] = "ok"
+        except Exception as exc:
+            checks["hindsight"] = f"FAIL {exc.__class__.__name__}: {str(exc)[:120]}"
+    pending = 0 if OFFLINE else _pending()
+    if pending is None:
+        checks["memory_loading"] = "FAIL could not read Hindsight's queue; check again"
+    elif pending:
+        checks["memory_loading"] = f"FAIL {pending} retains still processing; wait and check again"
+    checks["llm"] = "stub (dev only)" if DEV_STUB else ("key set" if config.GROQ_API_KEY else "FAIL missing GROQ_API_KEY")
+    saved = demo_cache.keys()
+    coverage = {}
+    for p in PROPOSALS:
+        coverage[p["id"]] = {k: any(x.startswith(f"{k}:{p['id']}:") and x.endswith(":t0") for x in saved)
+                             for k in ("advise", "premortem", "improve")}
+    replay_saved = load_cache() is not None
+    missing = [f"{pid}.{k}" for pid, c in coverage.items() for k, v in c.items() if not v]
+    if not any(x.startswith("patterns:") for x in saved):
+        missing.append("patterns")
+    if PROPOSALS and not any(x.startswith(f"reconsider:{PROPOSALS[0]['id']}:") for x in saved):
+        missing.append(f"{PROPOSALS[0]['id']}.reconsider (teach step)")
+    return {"checks": checks, "saved_answers": coverage, "replay_saved": replay_saved,
+            "missing": missing, "ready": not missing and all(not str(v).startswith("FAIL") for v in checks.values())}
+
+
+@app.post("/api/reset")
+def reset():
+    """Rehearsal only: delete the bank (and any taught notes), then load history again."""
+    global taught
+    if OFFLINE:
+        raise HTTPException(400, "reset needs live Hindsight")
+    store.delete_bank(config.MAIN_BANK)
+    taught = 0
+    taught_docs.clear()
+    return seed()
+
+
+@app.get("/api/decisions")
+def decisions():
+    keys = ("id", "title", "team", "kind", "decided_at", "outcome_at", "predicted_weeks", "actual_weeks", "result", "owner", "lesson")
+    return [{k: d[k] for k in keys} for d in DECISIONS]
+
+
+@app.get("/api/proposals")
+def proposals():
+    return PROPOSALS
+
+
+@app.get("/api/people")
+def people():
+    return PEOPLE
+
+
+@app.post("/api/seed")
+def seed():
+    """Load all 28 decisions and their outcomes into the main Hindsight bank."""
+    if OFFLINE:
+        return {"retained_documents": 0, "bank": config.MAIN_BANK, "store": "saved answers (offline)"}
+    try:
+        ensure_bank_safe(store, config.MAIN_BANK)
+        jobs = []
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            for d in DECISIONS:
+                # Queue only: Hindsight's worker extracts facts in the background and waits
+                # out Groq rate limits. GET /api/preflight shows how many are still pending.
+                jobs.append(pool.submit(retain_proposal, store, config.MAIN_BANK, d, wait=False))
+                jobs.append(pool.submit(retain_outcome, store, config.MAIN_BANK, d, wait=False))
+            for j in jobs:
+                j.result()
+    except Exception as exc:
+        raise HTTPException(502, f"memory store error: {exc}")
+    return {"retained_documents": len(jobs), "bank": config.MAIN_BANK, "store": store.name,
+            "pending": _pending()}
+
+
+def _pending() -> int | None:
+    try:
+        return store.pending(config.MAIN_BANK)
+    except Exception:
+        return None
+
+
+@app.post("/api/advise")
+def advise(p: ProposalIn):
+    prop = p.model_dump()
+
+    def live():
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            off_f = pool.submit(advise_without_memory, llm, prop)
+            on_f = pool.submit(advise_with_memory, store, llm, config.MAIN_BANK, prop)
+            off = off_f.result()
+            on, evidence = on_f.result()
+        return {"proposal": prop, "without_memory": off, "with_memory": on, "evidence": [m.to_dict() for m in evidence]}
+    try:
+        return live_or_saved(key_for("advise", prop, taught), live, fallback_key=key_for("advise", prop))
+    except NoAnswer as exc:
+        raise HTTPException(502, f"advice failed: {exc}")
+
+
+@app.post("/api/reconsider")
+def reconsider(body: FollowIn):
+    """After teaching: the same forecast, changed only by what the taught notes say."""
+    prop = body.proposal.model_dump()
+
+    def live():
+        on, evidence = reconsider_with_notes(store, llm, config.MAIN_BANK, prop, body.with_memory)
+        return {"proposal": prop, "with_memory": on, "evidence": [m.to_dict() for m in evidence]}
+    try:
+        return live_or_saved(key_for("reconsider", prop, taught), live)
+    except NoAnswer as exc:
+        raise HTTPException(502, f"reconsider failed: {exc}")
+
+
+@app.post("/api/premortem")
+def premortem_ep(body: FollowIn):
+    """Write the post-mortem of a project before it starts, from precedent."""
+    prop = body.proposal.model_dump()
+    try:
+        return live_or_saved(key_for("premortem", prop, taught),
+                             lambda: premortem(store, llm, config.MAIN_BANK, prop, body.with_memory),
+                             fallback_key=key_for("premortem", prop))
+    except NoAnswer as exc:
+        raise HTTPException(502, f"pre-mortem failed: {exc}")
+
+
+@app.post("/api/improve")
+def improve_ep(body: FollowIn):
+    """Rewrite the proposal the way history says works, then judge it again."""
+    prop = body.proposal.model_dump()
+    try:
+        return live_or_saved(key_for("improve", prop, taught),
+                             lambda: improve(store, llm, config.MAIN_BANK, prop, body.with_memory),
+                             fallback_key=key_for("improve", prop))
+    except NoAnswer as exc:
+        raise HTTPException(502, f"rewrite failed: {exc}")
+
+
+@app.post("/api/teach")
+def teach(t: TeachIn):
+    """Live learning: add one new fact to memory so the next advice changes."""
+    global taught
+    taught += 1
+    if OFFLINE:
+        return {"retained": True, "source": "saved"}
+    doc = f"note-{datetime.utcnow().strftime('%Y%m%d%H%M%S%f')}"
+    try:
+        store.retain(config.MAIN_BANK, t.text, context=t.context, timestamp=datetime.utcnow(),
+                     document_id=doc, tags=["source:user"])
+    except Exception as exc:
+        # The note could not reach Hindsight. Keep the count, so the next answer can come
+        # from the saved "after teaching" rehearsal answer if live also fails.
+        return {"retained": False, "source": "saved", "fallback_reason": str(exc)[:160]}
+    taught_docs.append(doc)
+    return {"retained": True, "source": "live"}
+
+
+@app.post("/api/forget-notes")
+def forget_notes():
+    """Remove every note taught since the backend started, so the stage demo starts clean."""
+    global taught
+    failed = []
+    for doc in list(taught_docs):
+        try:
+            store.forget(config.MAIN_BANK, doc)
+            taught_docs.remove(doc)
+        except Exception as exc:
+            failed.append(f"{doc}: {exc}")
+    taught = 0
+    if failed:
+        raise HTTPException(502, "could not forget: " + "; ".join(failed))
+    return {"forgotten": True}
+
+
+@app.get("/api/patterns")
+def patterns(refresh: bool = False):
+    def live():
+        if not config.USE_REFLECT:  # free plan: mental models need reflect, which is too large
+            return {"content": patterns_from_recall(store, llm, config.MAIN_BANK)}
+        content = store.patterns(config.MAIN_BANK, refresh=refresh)
+        if content.startswith("Hindsight is still building"):
+            raise TimeoutError("mental model not ready")
+        return {"content": content}
+    try:
+        return live_or_saved(key_for("patterns"), live)
+    except NoAnswer as exc:
+        raise HTTPException(502, f"patterns failed: {exc}")
+
+
+@app.get("/api/replay/cached")
+def replay_cached():
+    cached = load_cache()
+    if cached is None:
+        raise HTTPException(404, "No saved run yet. A real 28-decision replay takes about 25 minutes and a fresh free-plan Groq key; start it with Run live.")
+    return cached
+
+
+@app.get("/api/replay")
+def replay_stream(limit: int | None = Query(default=None, ge=3, le=len(DECISIONS))):
+    """Server-sent events. Runs the chronological replay on a fresh bank and saves it for reuse."""
+    def gen():
+        events = []
+        if OFFLINE:
+            yield f"data: {json.dumps({'type': 'error', 'message': 'offline mode: playing the saved run'})}\n\n"
+            return
+        try:
+            for ev in replay(store, llm, limit):
+                events.append(ev)
+                yield f"data: {json.dumps(ev)}\n\n"
+            if not limit and not DEV_STUB and not config.USE_FAKE_MEMORY:
+                save_cache(events)  # stub runs never overwrite the real saved run
+        except Exception as exc:
+            yield f"data: {json.dumps({'type': 'error', 'message': str(exc)})}\n\n"
+    return StreamingResponse(gen(), media_type="text/event-stream")

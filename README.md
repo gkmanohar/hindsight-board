@@ -1,1 +1,142 @@
-# hindsight-board
+# Hindsight Board
+
+An agent that remembers every decision a company made and how each one turned out. Before a team starts something new, the board recalls similar past decisions, names the assumptions that failed last time, and forecasts the real duration.
+
+Built for Hack with Hyderabad 4.0 on [Hindsight](https://github.com/vectorize-io/hindsight).
+
+## The problem
+Every engineering and product team writes ADRs and post-mortems. Nobody reads them before the next decision. The same failure repeats: no named owner, no spike, a vendor ignored, a launch in freeze week.
+
+## How Hindsight memory is used
+| Hindsight feature | Where | Why |
+|---|---|---|
+| `create_bank` with mission and disposition | `memory.py: ensure_bank` | The bank acts as a skeptical institutional memory that cites decision IDs |
+| `create_directive` | `memory.py: DIRECTIVES` | Forces citations and forbids invented history |
+| `retain` with `timestamp`, `document_id`, `tags` | `retain_proposal`, `retain_outcome` | Each decision and its later outcome are separate dated memories linked by ID |
+| `recall` (4 angles, merged; one filtered by `tags`) | `agents.py: gather_evidence` | Shows judges exactly which memories shaped the answer |
+| `list documents` + tag-filtered `recall` per decision | `agents.py: all_profiles, reference_class` | Reads each past decision's owner, spike, key-person risk and slip ratio from memory, then forecasts from the matching ones |
+| tag-filtered `recall` for incidents | `agents.py: incident_history` | On time is not safe: finds the incidents of cited and matching decisions |
+| the same profiles, grouped and counted | `agents.py: patterns_from_recall` | Failure patterns across 28 decisions, every number traceable to decision IDs, no LLM call |
+| `delete_document` | `memory.py: forget` | Removes a taught note after a rehearsal |
+| `reflect` with `response_schema` (paid plan) | `agents.py: advise_with_memory` | Structured forecast with precedents. Turns on with `USE_REFLECT=1` |
+| Mental model (paid plan) | `memory.py: patterns` | A failure-pattern model Hindsight keeps current. Turns on with `USE_REFLECT=1` |
+
+**What runs on the free Groq plan.** The demo and the saved answers use `USE_REFLECT=0`: Hindsight's reflect and mental models send about 23,000 tokens per request, and the free plan caps a request at 8,000. On the free plan the board uses Hindsight `retain` and `recall`, and the model reasons over the recalled memories. With a paid Groq plan, set `USE_REFLECT=1` and the same code uses `reflect` and the mental model.
+
+## What it does
+1. **Split screen.** Same proposal, one agent without memory, one with Hindsight.
+2. **Spell-check for decisions.** Words in the proposal that repeat a past failure get a wavy underline. Hover to see which decision they repeat.
+3. **Pre-mortem.** The board writes the post-mortem of the project before it starts, dated to the week it will really finish, with cited causes.
+4. **Rewrite it the way that works.** The board rewrites the plan with the conditions that landed on time before, then judges the new plan.
+5. **Learning curve.** The replay starts from an empty bank and walks history in date order. It forecasts each outcome before retaining it. A leakage-free backtest. The saved run in `backend/data/replay_cache.json` is real: Hindsight 1.3.2 and Groq gpt-oss-20b, 28 decisions, 25 minutes, about 56 model requests and 56 retains.
+
+   | Average miss in weeks | First 8 decisions | Last 8 decisions | All 28 |
+   |---|---|---|---|
+   | With memory (saved run) | 2.25 | 1.38 | 2.04 |
+   | With memory (second run, same code) | 2.9 | 1.24 | 2.02 |
+   | Without memory | 2.75 | 3.62 | 3.21 |
+   | Team's own estimate | 2.25 | 3.88 | 3.21 |
+
+   Two independent runs give the same picture: no better than the team at the start, when memory holds 2 or 3 outcomes, and about a third of the no-memory miss by the end. On-time calibration (Brier score, lower is better): 0.224 and 0.242 with memory, 0.249 without.
+   *Fairness note:* the reference class was designed after a first replay on these same 28 decisions, so these runs show the method works on this history; they are not a test on unseen data.
+6. **Teach it live.** Add one fact ("Dmitri is on leave in January") and ask again. The note joins the evidence the board reads.
+7. **Band room.** `@historian`, `@skeptic` and `@scribe` answer in a Band room from the same Hindsight bank (`band/board_agents.py`). Setup steps are in `DEMO_AND_CONTENT.md`.
+8. **Bring your own.** Paste any proposal and judge it.
+
+## Run it
+```bash
+# 1. Hindsight (Docker). Or use Hindsight Cloud with promo code MEMHACK1218.
+export GROQ_API_KEY=...
+# Settings tested with a free-plan Groq key (see "Groq free plan" below for why each is needed).
+docker run --rm -p 8888:8888 -p 9999:9999 \
+  -e HINDSIGHT_API_LLM_PROVIDER=groq -e HINDSIGHT_API_LLM_API_KEY=$GROQ_API_KEY \
+  -e HINDSIGHT_API_LLM_MODEL=openai/gpt-oss-120b \
+  -e HINDSIGHT_API_LLM_GROQ_SERVICE_TIER=on_demand \
+  -e HINDSIGHT_API_RETAIN_LLM_PROVIDER=groq -e HINDSIGHT_API_RETAIN_LLM_API_KEY=$GROQ_API_KEY \
+  -e HINDSIGHT_API_RETAIN_LLM_MODEL=openai/gpt-oss-120b -e HINDSIGHT_API_RETAIN_LLM_MAX_CONCURRENT=1 \
+  -e HINDSIGHT_API_CONSOLIDATION_LLM_PROVIDER=groq -e HINDSIGHT_API_CONSOLIDATION_LLM_API_KEY=$GROQ_API_KEY \
+  -e HINDSIGHT_API_CONSOLIDATION_LLM_MODEL=qwen/qwen3.8-27b -e HINDSIGHT_API_CONSOLIDATION_LLM_MAX_CONCURRENT=1 \
+  -e HINDSIGHT_API_LLM_MAX_BACKOFF=86400 -e HINDSIGHT_API_RETAIN_LLM_MAX_BACKOFF=86400 \
+  -e HINDSIGHT_API_CONSOLIDATION_LLM_MAX_BACKOFF=86400 -e HINDSIGHT_API_REFLECT_LLM_MAX_BACKOFF=86400 \
+  -e HINDSIGHT_API_LLM_INITIAL_BACKOFF=15 -e HINDSIGHT_API_RETAIN_LLM_INITIAL_BACKOFF=15 \
+  -e HINDSIGHT_API_LLM_MAX_RETRIES=8 -e HINDSIGHT_API_RETAIN_LLM_MAX_RETRIES=8 \
+  -e HINDSIGHT_API_WORKER_MAX_SLOTS=3 -e HINDSIGHT_API_ENABLE_AUTO_CONSOLIDATION=false \
+  -v $HOME/.hindsight-docker:/home/hindsight/.pg0 ghcr.io/vectorize-io/hindsight:latest
+
+# 2. Backend
+cd backend && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+cp ../.env.example .env   # add your keys
+uvicorn app.main:app --port 8000
+
+# 3. Frontend
+cd frontend && npm install && npm run dev   # http://localhost:3000
+```
+Check Hindsight first: `python scripts/verify_hindsight.py` prints PASS or FAIL for every call the app makes.
+
+Then click **Load company history**. On a free Groq plan, Hindsight needs about 45 minutes to read all 56 documents. Do it the day before; the Docker volume keeps the memory. `GET /api/preflight` shows how many are still pending. Then run `python scripts/rehearse.py --replay` to save the answers and the learning curve.
+
+### Groq free plan
+Tested with a free-plan key on 2026-12-17. What we found, and the setting that handles each:
+- Each Groq model allows **8,000 tokens per minute** on the free plan, counted per model. One Hindsight fact extraction uses 3,400 to 5,600 tokens. So the work is spread over three models: Hindsight's fact extraction and reflect on `gpt-oss-120b`, observations on `qwen3.8-27b`. The app's own calls use `gpt-oss-20b`, falling back to `qwen3.8-27b`. Each model also allows **100 requests per day** per key, so the app and Hindsight never share a daily budget.
+- Automatic consolidation is off (`HINDSIGHT_API_ENABLE_AUTO_CONSOLIDATION=false`). Each consolidation pass retries large requests that the free plan refuses, and burns the daily budget.
+- Hindsight asks Groq for `service_tier: auto` by default, which the free plan refuses, so startup fails. Fix: `HINDSIGHT_API_LLM_GROQ_SERVICE_TIER=on_demand`.
+- On a rate limit, Groq says "try again in 5 seconds", but its headers also give the reset time of the daily request allowance, which is an hour or more away. Hindsight waits for the longest, so the whole queue stops for an hour. Fix: a `MAX_BACKOFF` of 86400, which makes Hindsight retry every 15 to 60 seconds instead.
+- Several retains at once all hit the same per-minute limit, and their retry waits keep doubling. Fix: `HINDSIGHT_API_WORKER_MAX_SLOTS=3` (2 are reserved for consolidation, so 1 retain runs at a time).
+- `qwen/qwen3-32b`, the old fallback model, no longer exists on Groq. The default is now `qwen/qwen3.8-27b`.
+- Retains go through Hindsight's background queue (`retain_async`), which waits out rate limits. A direct retain returns HTTP 500 on a Groq 429.
+- Hindsight's reflect agent sends about 23,000 tokens in one request, and the free plan refuses any request over 8,000 (HTTP 413). Hindsight retries it for minutes before it gives up, and mental-model refreshes hit the same cap. Fix: `USE_REFLECT=0` in `backend/.env`. The board then recalls the memories from Hindsight and asks the LLM itself, and the failure patterns are counted from recalled memories. With a paid plan, leave `USE_REFLECT=1` to use reflect and mental models.
+
+A paid Groq plan (Dev tier) removes most of this.
+
+## How the board checks the model against memory
+The model writes the forecast. Checks then hold it to what Hindsight remembers. Each one reads only recalled memories, so the replay cannot see the future, and each one shows its working on the card.
+
+0. **Reference class (first).** The board reads three conditions from the proposal: one named owner, a spike first, key-person risk. It finds the past decisions in memory of the same kind of work (build, buy, migration, launch...) with the same conditions. It reads each one's conditions and slip ratio from Hindsight with one tag-filtered recall (`decision:D-0xx`).
+   - Narrowest class first: the same kind with every known condition. Then the same kind with fewer conditions (key-person risk is dropped first, then spike). Then the kind alone. Only then other kinds with the same conditions. A class needs at least 2 decisions. The kind stays longest because it predicts slip best: in the history every build slipped 1.7x to 1.9x, and every purchase landed within 1.2x.
+   - *Slip ratio* = actual weeks ÷ estimated weeks. D-020: 22 ÷ 9 = 2.4.
+   - *Expected weeks* = team estimate × median slip ratio of the class. The median is the middle value, so one wild outlier cannot drag it; a mean would.
+   - *On-time chance* = (k + 1) ÷ (n + 2), with k of the n decisions within 115% of their estimate. This is Laplace's rule of succession: it keeps a small sample away from 0% and 100%.
+   - Example, P-A (a migration with no named owner, no spike, key-person risk; estimate 8 weeks): the class is D-003 (2.1x) and D-020 (2.4x). Median (2.1 + 2.4) ÷ 2 = 2.25, so 8 × 2.25 = 18 weeks. On time 0 of 2, so (0 + 1) ÷ (2 + 2) = 25%.
+   - Example, P-B (a build with a named owner; estimate 6): the class is the four past builds D-004, D-010, D-018, D-024 (1.7x to 1.9x). Median 1.85, so 6 × 1.85 = 11.1 weeks. On time 0 of 4, so 1 ÷ 6 = 16.7%.
+   - The rewrite goes through the same checks. P-A's rewrite adds a spike and one owner, so it moves into the class of migrations with both (D-001, D-006, D-012, D-019, D-023, D-026, all 1.1x to 1.2x).
+   - Why: in the first real replay the model chose which precedents to cite, and its grounding over-forecast some decisions and copied the estimate on others. The reference class ignores the model's choice and uses only what memory says about matching decisions. If no class of 2 exists, check 1 runs instead.
+1. **Slip ratios (fallback).** Models tend to repeat the team's own estimate. The board reads each *similar* precedent's slip ratio from memory.
+   - *Slip ratio* = actual weeks ÷ estimated weeks. D-020: 22 ÷ 9 = 2.4.
+   - If the model's number is within 5% of the estimate and the median ratio is 1.3 or more: expected weeks = estimate × median slip ratio.
+   - *Similar* and *contrast* precedents are kept apart. A vendor purchase that landed on time is a contrast case for a build: it shows what to do instead, and does not predict the build.
+   - Hindsight words each outcome its own way ("slip ratio 2.4x", "slip ratio of 2.1x", "estimated 10 weeks but took 21"). The parser reads all of them (`_ratio_of`).
+2. **On-time chance.** If k of n similar precedents landed within 115% of their estimate, the chance is capped at (k + 1) ÷ (n + 2). This is Laplace's rule of succession: it keeps a small sample away from 0% and 100%. Example: 0 of 3 → 1 ÷ 5 = 20%.
+3. **Incidents.** On time is not the same as safe. D-011 shipped on time and double-applied a fee waiver to 412 merchants (INC-2388). Before the model decides, the board recalls each precedent's incident history by its tag (`decision:D-011`) and puts it in the prompt. Afterwards it checks the similar precedents the model cited and every decision in the reference class. A precedent with an incident blocks a plain "go". If half the class or more caused incidents, the plan must answer that, whatever the verdict. P-C's class is six past launches; four of them (D-007, D-011, D-022, D-027) landed on time and still caused incidents. The check ignores negations such as "no customer-facing incidents".
+4. **Taught notes.** A fact taught live is stored as a note in Hindsight. "Remember and ask again" keeps the forecast on screen and asks the model only how many weeks the note adds, given the project's real dates. Re-running the whole forecast would mix the note's effect with run-to-run noise. The model works out how many weeks the absence overlaps the project (all of the overlap with no backup, a quarter of it with a named backup). The on-time chance then shrinks at least in proportion: p after = p before × weeks before ÷ weeks after. Example: 25% × 18 ÷ 30.4 = 14.8%.
+
+5. **Precedent lines from memory.** The model's summary of a past decision can be wrong. In one run it said three decisions "landed on time" when they had slipped about 2x. Each cited decision is therefore described again from Hindsight: its kind, conditions, slip ratio and incidents. Its label also comes from memory: *In the reference class*, *Same kind of work, but it had ...*, or *Different kind of work*. The model's own words stay in the answer as `model_said`.
+6. **Pre-mortem facts.** The pre-mortem gets the reference class, its slip ratios and the incidents as fixed facts, with durations in weeks.
+
+The rewrite step gets the calendar too: every date must come after the proposal date, and it retries once if it writes a past date.
+
+## Stage safety net
+Live demos fail on venue Wi-Fi. Hindsight Board saves every good live answer and serves it if a live call fails.
+
+- **Live first.** Ask, pre-mortem, rewrite and patterns run live with a 40 second limit (`LIVE_TIMEOUT_SECONDS`; real free-plan calls took 15 to 53 seconds). A good answer is saved to `backend/data/demo_cache.json`, keyed by the proposal text and how many notes were taught.
+- **Saved if live fails.** If Hindsight or Groq fails or is slow, the same question gets its saved answer. The screen shows a small line: "Saved answer from rehearsal". The reason is in its tooltip.
+- **Replay.** If the live replay errors or sends nothing for 45 seconds, the saved run plays instead.
+- **Offline mode.** `DEMO_MODE=saved uvicorn app.main:app --port 8000` never touches the network. Every click answers from saved answers.
+- **Rehearse.** With the backend running on real Hindsight and Groq:
+  ```bash
+  python scripts/rehearse.py --reset --replay
+  ```
+  It clicks through every proposal, the pre-mortem, the rewrite, patterns, and the teach step, and then removes the taught note again. It ends with `READY` or a list of what is missing. `GET /api/preflight` gives the same report.
+
+Answers from the stub LLM or fake store are never saved.
+
+## Tests
+`cd backend && USE_FAKE_MEMORY=1 DEV_STUB=1 pytest` (43 tests, including the Band agent tests when `band-sdk` is installed) runs offline with a keyword-matching fake store and a stub LLM. These exist only for CI. The demo runs on real Hindsight.
+
+## The dataset
+Halcyon Pay is fictional. `seed_data.py` holds 28 decisions across 2024 to 2026 with hidden patterns the agent is never told: unowned migrations slip about 2x, custom builds of commodity tools slip about 1.8x, buying lands on time, launches in the last three weeks of a quarter cause incidents, and a spike plus one owner keeps slip near 15%.
+
+## Edge cases handled
+- Models that fail JSON or function calling: JSON mode, tolerant parser, repair retry, fallback model.
+- `reflect` off (`USE_REFLECT=0`) or its structured output missing: the board uses `recall` plus a direct LLM call.
+- Out-of-range forecasts are clamped. Missing fields get defaults.
+- Same-day events order outcomes before decisions in the replay, so there is no leakage.

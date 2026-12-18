@@ -1,0 +1,107 @@
+"""Band agents, driven through band-sdk's own FakeAgentTools room (which enforces Band's
+rule that every message mentions someone). Skipped when band-sdk is not installed."""
+import asyncio
+import os
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+os.environ["USE_FAKE_MEMORY"] = "1"
+os.environ["DEV_STUB"] = "1"
+
+import pytest
+
+pytest.importorskip("band")
+from band.runtime.messages import PlatformMessage  # noqa: E402
+from band.testing import FakeAgentTools  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "band"))
+import board_agents as ba  # noqa: E402
+from app.memory import FakeStore, retain_outcome, retain_proposal  # noqa: E402
+from app.seed_data import DECISIONS  # noqa: E402
+from app.stub_llm import StubLLM  # noqa: E402
+
+USER = {"id": "user-1", "name": "Priya", "handle": "priya", "type": "User", "role": "owner", "status": "active"}
+
+
+@pytest.fixture(autouse=True)
+def memory(monkeypatch):
+    llm = StubLLM()
+    store = FakeStore(llm)
+    for d in DECISIONS:
+        retain_proposal(store, ba.BANK, d)
+        retain_outcome(store, ba.BANK, d)
+    monkeypatch.setattr(ba, "llm", llm)
+    monkeypatch.setattr(ba, "store", store)
+    return store
+
+
+def say(name, content, sender_type="User", sender_id="user-1"):
+    tools = FakeAgentTools(participants=[USER], room_id="room-1", agent_id=f"agent-{name}")
+    msg = PlatformMessage(id="m1", room_id="room-1", content=content, sender_id=sender_id, sender_type=sender_type,
+                          sender_name="Priya", message_type="text", metadata={}, created_at=datetime.now(timezone.utc))
+    adapter = ba.BoardAgent(name, *ba.AGENTS[name])
+    asyncio.run(adapter.on_message(msg, tools, [], None, None, is_session_bootstrap=True, room_id="room-1"))
+    return tools
+
+
+def test_clean_removes_every_mention_form():
+    assert ba.clean("@[[3f2a-uuid]] Move billing @skeptic to Kafka, @org/historian 8 weeks") == "Move billing to Kafka, 8 weeks"
+
+
+def test_skeptic_replies_to_the_sender_with_a_forecast():
+    tools = say("skeptic", "@skeptic Migrate search to OpenSearch. Platform team owns it. 6 weeks, no spike.")
+    (m,) = tools.messages_sent
+    assert m["mentions"] == ["user-1"] and "weeks" in m["content"] and "Verdict" in m["content"]
+
+
+def test_historian_cites_past_decisions():
+    tools = say("historian", "@[[agent-historian]] Migrate the search pipeline with no owner and no spike")
+    (m,) = tools.messages_sent
+    assert m["content"].startswith("Closest precedents") and "D-0" in m["content"]
+
+
+def test_scribe_retains_the_clean_text(memory):
+    say("scribe", "@scribe D-029 took 14 weeks, slipped. Nobody owned the cutover.")
+    saved = [m.text for m in memory.banks[ba.BANK] if "Band" in m.text]
+    assert saved == ["Outcome reported in Band: D-029 took 14 weeks, slipped. Nobody owned the cutover."]
+
+
+def test_agents_ignore_other_agents_so_they_cannot_loop():
+    tools = say("skeptic", "@skeptic what do you think?", sender_type="Agent", sender_id="agent-historian")
+    assert tools.messages_sent == []
+
+
+def test_empty_mention_gets_usage_help():
+    (m,) = say("scribe", "@scribe").messages_sent
+    assert "@scribe D-029" in m["content"]
+
+
+def test_memory_failure_still_replies(monkeypatch):
+    def broken(text):
+        raise ConnectionError("down")
+    monkeypatch.setitem(ba.AGENTS, "historian", (broken, ba.historian_saved))
+    (m,) = say("historian", "@historian Rewrite payouts in Rust, 7 weeks").messages_sent
+    assert "could not reach memory" in m["content"] and m["mentions"] == ["user-1"]
+
+
+def test_offline_skeptic_answers_a_demo_proposal_from_the_saved_run(monkeypatch):
+    from app import demo_cache
+    from app.seed_data import PROPOSALS
+    monkeypatch.setattr(demo_cache, "DEMO_MODE", "saved")
+    p = next(x for x in PROPOSALS if x["id"] == "P-A")
+    saved = demo_cache.lookup(demo_cache.key_for("advise", p))
+    if not saved:
+        pytest.skip("no saved P-A answer in demo_cache.json")
+    (m,) = say("skeptic", "@skeptic " + p["text"]).messages_sent
+    weeks = saved["payload"]["with_memory"]["expected_weeks"]
+    assert f"Expect {weeks} weeks" in m["content"] and "Saved answer from rehearsal" in m["content"]
+    (h,) = say("historian", "@historian " + p["title"]).messages_sent
+    assert "Closest precedents" in h["content"] and m["mentions"] == ["user-1"]
+
+
+def test_offline_skeptic_is_honest_about_other_proposals(monkeypatch):
+    from app import demo_cache
+    monkeypatch.setattr(demo_cache, "DEMO_MODE", "saved")
+    (m,) = say("skeptic", "@skeptic Rebuild the mobile app in Flutter. 10 weeks.").messages_sent
+    assert "only the four demo proposals" in m["content"]

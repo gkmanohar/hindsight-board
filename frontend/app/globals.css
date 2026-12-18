@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #eef1f4;
+  --panel: #ffffff;
+  --ink: #14213d;
+  --muted: #5b6784;
+  --line: #d3d9e2;
+  --memory: #0b7a75;
+  --slip: #c2255c;
+  --estimate: #8a94ab;
+}
+
+@theme inline {
+  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
+}
+
+body { background: var(--paper); color: var(--ink); font-family: "Instrument Sans Variable", system-ui, sans-serif; }
+h1, h2, h3, .display { font-family: "Bricolage Grotesque Variable", system-ui, sans-serif; letter-spacing: -0.02em; }
+button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px solid var(--memory); outline-offset: 2px; }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.grow { transform-origin: left; animation: grow .7s cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .grow { animation: none; } }

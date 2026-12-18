@@ -1,0 +1,2 @@
+-r ../backend/requirements.txt
+band-sdk==9.3.0

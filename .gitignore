@@ -1,0 +1,18 @@
+# Dependencies and builds
+.venv/
+node_modules/
+.next/
+__pycache__/
+*.pyc
+.pytest_cache/
+frontend/next-env.d.ts
+frontend/tsconfig.tsbuildinfo
+
+# Secrets: never commit these
+.env
+backend/.env
+agent_config.yaml
+
+# Large local files (the demo video goes on YouTube)
+*.mp4
+*.zip

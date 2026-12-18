@@ -1,0 +1,7 @@
+hindsight-client
+fastapi
+uvicorn[standard]
+httpx
+pydantic
+python-dotenv
+pytest
