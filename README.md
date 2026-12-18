@@ -15,6 +15,7 @@ Built for Hack with Hyderabad 4.0 on [Hindsight](https://github.com/vectorize-io
 | Member 1: Reddit post (r/LLMDevs) | https://www.reddit.com/r/LLMDevs/comments/1ynwg8h/i_stopped_letting_the_llm_forecast_memory_of_past/ |
 | **Member 2:** article, "How I Tested Whether My Agent Learns: Replaying 28 Decisions with Hindsight" | https://www.linkedin.com/pulse/how-i-tested-whether-my-agent-learns-replaying-28-donthula-gczsf |
 | Member 2: LinkedIn post | https://lnkd.in/p/dUD8S2HS |
+| Member 2: Reddit post (r/LLMDevs) | https://www.reddit.com/r/LLMDevs/comments/1ynwt7i/how_i_tested_whether_my_agent_learns_replaying_28/ |
 
 Links still to come are tracked in [`content/SUBMISSION_LINKS.md`](content/SUBMISSION_LINKS.md) as they go live. Article drafts are in [`content/`](content/).
 
