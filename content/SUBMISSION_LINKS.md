@@ -22,7 +22,7 @@ Open each link in a private browser window before submitting: it must load witho
 | Item | Link | Status |
 |---|---|---|
 | Article (LinkedIn Articles) | https://www.linkedin.com/pulse/how-i-tested-whether-my-agent-learns-replaying-28-donthula-gczsf | Done |
-| LinkedIn post | | To do |
+| LinkedIn post | https://lnkd.in/p/dUD8S2HS | Done. Add the two comments |
 | Reddit (r/aiagents) | | To do |
 
 ## Member 3 (trust)
