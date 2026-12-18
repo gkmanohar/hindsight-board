@@ -6,6 +6,9 @@ Built for Hack with Hyderabad 4.0 on [Hindsight](https://github.com/vectorize-io
 
 **Demo video (3:50):** https://youtu.be/Fwr81ZF-FGs
 
+**Articles:**
+- [I Stopped Letting the LLM Forecast. Hindsight Memory Does It Now.](https://www.linkedin.com/pulse/i-stopped-letting-llm-forecast-hindsight-memory-does-now-manohar-ggubf/)
+
 ## The problem
 Every engineering and product team writes ADRs and post-mortems. Nobody reads them before the next decision. The same failure repeats: no named owner, no spike, a vendor ignored, a launch in freeze week.
 

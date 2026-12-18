@@ -38,7 +38,7 @@ Write-up in the first comment. Thanks @Code.in.
 
 First comment:
 ```text
-Full write-up: [YOUR ARTICLE URL]
+Full write-up: https://www.linkedin.com/pulse/i-stopped-letting-llm-forecast-hindsight-memory-does-now-manohar-ggubf/
 ```
 
 Second comment:

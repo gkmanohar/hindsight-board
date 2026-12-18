@@ -114,7 +114,7 @@ Hindsight docs: https://hindsight.vectorize.io/
 What is agent memory: https://vectorize.io/what-is-agent-memory
 
 Articles:
-[ARTICLE 1 URL]
+https://www.linkedin.com/pulse/i-stopped-letting-llm-forecast-hindsight-memory-does-now-manohar-ggubf/
 [ARTICLE 2 URL]
 [ARTICLE 3 URL]
 
