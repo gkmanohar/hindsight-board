@@ -4,10 +4,16 @@ An agent that remembers every decision a company made and how each one turned ou
 
 Built for Hack with Hyderabad 4.0 on [Hindsight](https://github.com/vectorize-io/hindsight).
 
-**Demo video (3:50):** https://youtu.be/Fwr81ZF-FGs
+## Published content
 
-**Articles:**
-- [I Stopped Letting the LLM Forecast. Hindsight Memory Does It Now.](https://www.linkedin.com/pulse/i-stopped-letting-llm-forecast-hindsight-memory-does-now-manohar-ggubf/)
+| What | Link |
+|---|---|
+| Demo video (3:50) | https://youtu.be/Fwr81ZF-FGs |
+| Article: I Stopped Letting the LLM Forecast. Hindsight Memory Does It Now. | https://www.linkedin.com/pulse/i-stopped-letting-llm-forecast-hindsight-memory-does-now-manohar-ggubf/ |
+| LinkedIn post | https://lnkd.in/p/dFqUS4P7 |
+| Reddit post (r/LLMDevs) | https://www.reddit.com/r/LLMDevs/comments/1ynwg8h/i_stopped_letting_the_llm_forecast_memory_of_past/ |
+
+The other two members' articles and posts are listed in [`content/SUBMISSION_LINKS.md`](content/SUBMISSION_LINKS.md) as they go live. Article drafts are in [`content/`](content/).
 
 ## The problem
 Every engineering and product team writes ADRs and post-mortems. Nobody reads them before the next decision. The same failure repeats: no named owner, no spike, a vendor ignored, a launch in freeze week.

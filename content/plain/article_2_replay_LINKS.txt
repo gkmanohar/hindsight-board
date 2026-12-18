@@ -1,0 +1,8 @@
+Select these words in the published article and press the editor's link button. The first three are required by the content guide.
+
+"Hindsight for agent memory"  ->  https://github.com/vectorize-io/hindsight
+"Hindsight documentation"  ->  https://hindsight.vectorize.io/
+"what agent memory is"  ->  https://vectorize.io/what-is-agent-memory
+"on GitHub"  ->  https://github.com/gkmanohar/hindsight-board
+"4-minute demo video"  ->  https://youtu.be/Fwr81ZF-FGs
+"Code.in"  ->  tag their page: type @Code.in and pick it from the list
