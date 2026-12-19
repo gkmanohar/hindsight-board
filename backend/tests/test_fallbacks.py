@@ -387,3 +387,11 @@ def test_precedents_are_described_from_memory():
     assert d020["why_it_matters"] == "In the reference class."
     apply_memory_facts(store, "facts", f, p)
     assert d014["model_said"] == "landed on time"  # applying twice keeps the model's original words
+
+
+def test_offline_mode_explains_how_to_judge_a_new_proposal(monkeypatch):
+    """A judge who types their own proposal in saved mode gets told what to do, not a bare failure."""
+    from app import demo_cache
+    monkeypatch.setattr(demo_cache, "DEMO_MODE", "saved")
+    with pytest.raises(demo_cache.NoAnswer, match="four demo proposals"):
+        demo_cache.live_or_saved("advise|never-seen-proposal", lambda: {"x": 1})

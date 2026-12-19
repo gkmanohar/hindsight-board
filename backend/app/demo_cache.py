@@ -93,4 +93,8 @@ def live_or_saved(key: str, fn: Callable[[], dict], *, fallback_key: str | None 
         hit = lookup(k) if k else None
         if hit:
             return {**hit["payload"], "source": "saved", "saved_at": hit["saved_at"], "fallback_reason": reason}
+    if DEMO_MODE == "saved":
+        raise NoAnswer("offline mode (DEMO_MODE=saved) has saved answers only for the four demo proposals "
+                       "and their follow-ups. To judge your own proposal, run the backend live with a Groq key "
+                       "and Hindsight (README: Run it)")
     raise NoAnswer(f"{reason}; no saved answer for this question yet")
