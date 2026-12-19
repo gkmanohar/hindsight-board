@@ -1,0 +1,5 @@
+# Copy this file to agent_config.yaml (git ignores that name) and fill in the values
+# from app.band.ai > Agents > Connect remote agent. Never commit the real file.
+historian: {agent_id: "YOUR_HISTORIAN_AGENT_ID", api_key: "YOUR_HISTORIAN_API_KEY"}
+skeptic:   {agent_id: "YOUR_SKEPTIC_AGENT_ID", api_key: "YOUR_SKEPTIC_API_KEY"}
+scribe:    {agent_id: "YOUR_SCRIBE_AGENT_ID", api_key: "YOUR_SCRIBE_API_KEY"}

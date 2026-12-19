@@ -4,6 +4,24 @@ An agent that remembers every decision a company made and how each one turned ou
 
 Built for Hack with Hyderabad 4.0 on [Hindsight](https://github.com/vectorize-io/hindsight).
 
+[![Demo video](https://img.youtube.com/vi/Fwr81ZF-FGs/hqdefault.jpg)](https://youtu.be/Fwr81ZF-FGs)
+
+*3:50 demo. Click to watch.*
+
+![Same proposal, without memory and with Hindsight memory](content/images/split_screen_P-A.png)
+
+## Try it in 2 minutes (no keys)
+Saved mode answers from the rehearsal run, with no Groq key and no Hindsight. After the install, it makes no network calls.
+```bash
+cd backend && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+DEMO_MODE=saved uvicorn app.main:app --port 8000
+```
+In a second terminal:
+```bash
+cd frontend && npm install && npm run dev
+```
+Open http://localhost:3000. Windows PowerShell: activate with `.venv\Scripts\Activate.ps1` and start with `$env:DEMO_MODE="saved"; uvicorn app.main:app --port 8000`. Full live setup: [Run it](#run-it).
+
 ## Published content
 
 | What | Link |
@@ -55,7 +73,7 @@ Every engineering and product team writes ADRs and post-mortems. Nobody reads th
    Two independent runs give the same picture: no better than the team at the start, when memory holds 2 or 3 outcomes, and about a third of the no-memory miss by the end. On-time calibration (Brier score, lower is better): 0.224 and 0.242 with memory, 0.249 without.
    *Fairness note:* the reference class was designed after a first replay on these same 28 decisions, so these runs show the method works on this history; they are not a test on unseen data.
 6. **Teach it live.** Add one fact ("Dmitri is on leave in January") and ask again. The note joins the evidence the board reads.
-7. **Band room.** `@historian`, `@skeptic` and `@scribe` answer in a Band room from the same Hindsight bank (`band/board_agents.py`). Setup steps are in `DEMO_AND_CONTENT.md`.
+7. **Band room.** `@historian`, `@skeptic` and `@scribe` answer in a Band room from the same Hindsight bank. See [Band agents](#band-agents).
 8. **Bring your own.** Paste any proposal and judge it.
 
 ## Run it
@@ -144,8 +162,34 @@ Live demos fail on venue Wi-Fi. Hindsight Board saves every good live answer and
 
 Answers from the stub LLM or fake store are never saved.
 
+## Band agents
+The board also works where the team already talks. Three Band agents share the web app's Hindsight bank (`band/board_agents.py`):
+
+| Agent | What it does | Hindsight call |
+|---|---|---|
+| `@historian` | Lists the closest past decisions, with dates | `recall` |
+| `@skeptic` | Forecast, on-time chance, verdict and changes, citing decision IDs | `recall` plus the reference class (`reflect` on a paid plan) |
+| `@scribe` | Stores an outcome you report ("@scribe D-029 took 14 weeks, slipped"), so the next forecast uses it | `retain` |
+
+Rules the agents follow: they answer people only, never other agents, so two agents cannot reply to each other forever. Every reply mentions the sender, because Band rejects a message with no mention. If memory is slow or down, they still reply, from the saved rehearsal answers or with a clear message.
+
+![Band agents answering P-A in the Band SDK test room](content/images/band_room_offline.png)
+
+**Run it offline, no Band account needed.** This uses the real agent classes inside band-sdk's own test room (`FakeAgentTools`), which enforces Band's message rules:
+```bash
+pip install -r band/requirements.txt
+python band/offline_demo.py
+```
+**Connect to a real Band room.**
+1. In app.band.ai, under Agents, choose Connect remote agent and create `historian`, `skeptic` and `scribe`.
+2. Copy `band/agent_config.example.yaml` to `band/agent_config.yaml` and fill in each agent's ID and API key. Git ignores this file; never commit it.
+3. From the `band/` folder: `python board_agents.py` (add `DEMO_MODE=saved` to run without Hindsight or Groq). It prints `OK ... online`, or `FAIL` with the reason for each agent.
+4. Create a room with you and the three agents, and post a proposal with `@skeptic`.
+
+Tests: `tests/test_band_agents.py` (9 tests) covers mention cleaning, replies to the sender, the no-loop rule, usage help, memory failure, and the offline answers.
+
 ## Tests
-`cd backend && USE_FAKE_MEMORY=1 DEV_STUB=1 pytest` (43 tests, including the Band agent tests when `band-sdk` is installed) runs offline with a keyword-matching fake store and a stub LLM. These exist only for CI. The demo runs on real Hindsight.
+`cd backend && USE_FAKE_MEMORY=1 DEV_STUB=1 pytest` (45 tests, 9 of them for the Band agents, which run when `band-sdk` is installed) runs offline with a keyword-matching fake store and a stub LLM. These exist only for CI. The demo runs on real Hindsight.
 
 ## The dataset
 Halcyon Pay is fictional. `seed_data.py` holds 28 decisions across 2024 to 2026 with hidden patterns the agent is never told: unowned migrations slip about 2x, custom builds of commodity tools slip about 1.8x, buying lands on time, launches in the last three weeks of a quarter cause incidents, and a spike plus one owner keeps slip near 15%.

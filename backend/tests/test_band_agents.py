@@ -95,7 +95,7 @@ def test_offline_skeptic_answers_a_demo_proposal_from_the_saved_run(monkeypatch)
         pytest.skip("no saved P-A answer in demo_cache.json")
     (m,) = say("skeptic", "@skeptic " + p["text"]).messages_sent
     weeks = saved["payload"]["with_memory"]["expected_weeks"]
-    assert f"Expect {weeks} weeks" in m["content"] and "Saved answer from rehearsal" in m["content"]
+    assert f"Expect {ba._num(weeks)} weeks" in m["content"] and "Saved answer from rehearsal" in m["content"]
     (h,) = say("historian", "@historian " + p["title"]).messages_sent
     assert "Closest precedents" in h["content"] and m["mentions"] == ["user-1"]
 

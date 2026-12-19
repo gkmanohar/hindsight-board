@@ -7,7 +7,7 @@ Three Band agents share one Hindsight bank:
 
 Setup (Band quickstart, docs.band.ai/quickstart):
   1. In app.band.ai > Agents > Connect remote agent, create historian, skeptic and scribe.
-  2. Put their IDs and API keys in band/agent_config.yaml (never commit it):
+  2. Copy agent_config.example.yaml to agent_config.yaml and fill in IDs and API keys (never commit it):
        historian: {agent_id: "...", api_key: "..."}
        skeptic:   {agent_id: "...", api_key: "..."}
        scribe:    {agent_id: "...", api_key: "..."}
@@ -20,7 +20,8 @@ LLM choosing tools. SimpleAdapter hands us the raw message (not Band's formatted
 model prompt) and the room tools directly, so the reply is posted for certain.
 
 Tested offline with the SDK's FakeAgentTools room and a real Hindsight server
-(tests/test_band_agents.py). Not yet run against a live Band account.
+(tests/test_band_agents.py). offline_demo.py prints a full room conversation with no account.
+Not yet run against a live Band account.
 
 Without Hindsight (DEMO_MODE=saved, or memory unreachable), @historian and @skeptic answer the
 four demo proposals from backend/data/demo_cache.json and say so. @scribe needs live memory.
@@ -97,13 +98,29 @@ def saved_advice(text: str) -> dict | None:
 SAVED_NOTE = "\n(Saved answer from rehearsal: live memory is not reachable from this machine.)"
 
 
+def _short(text: str, limit: int = 220) -> str:
+    """Cut a memory to about limit characters at a word boundary, so no word is chopped."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    return text[:limit].rsplit(" ", 1)[0].rstrip(",;:") + " ..."
+
+
+def _num(x) -> str:
+    """18.0 -> 18, 16.7 -> 16.7, so replies read like a person wrote them."""
+    try:
+        return f"{float(x):g}"
+    except (TypeError, ValueError):
+        return str(x)
+
+
 def historian(text: str) -> str:
     if demo_cache.DEMO_MODE == "saved":
         raise ConnectionError("offline mode")
     mems = gather_evidence(store, BANK, _proposal(text))[:5]
     if not mems:
         return "I have no memory of anything like this. Treat the estimate as a guess."
-    lines = [f"- {m.date or 'undated'}: {m.text[:220]}" for m in mems]
+    lines = [f"- {m.date or 'undated'}: {_short(m.text)}" for m in mems]
     return "Closest precedents in memory:\n" + "\n".join(lines)
 
 
@@ -111,7 +128,7 @@ def historian_saved(text: str) -> str | None:
     adv = saved_advice(text)
     if not adv:
         return None
-    lines = [f"- {m.get('date') or 'undated'}: {m['text'][:220]}" for m in adv["evidence"][:5]]
+    lines = [f"- {m.get('date') or 'undated'}: {_short(m['text'])}" for m in adv["evidence"][:5]]
     return "Closest precedents in memory:\n" + "\n".join(lines) + SAVED_NOTE
 
 
@@ -129,7 +146,7 @@ def skeptic_saved(text: str) -> str | None:
 def _say(f: dict) -> str:
     cites = ", ".join(p["decision_id"] for p in f["precedents"]) or "no precedent"
     changes = "\n".join(f"- {c}" for c in f["required_changes"]) or "- none"
-    return (f"{f['headline']}\nExpect {f['expected_weeks']} weeks, {f['p_on_time']}% chance of landing within plan. "
+    return (f"{f['headline']}\nExpect {_num(f['expected_weeks'])} weeks, {_num(f['p_on_time'])}% chance of landing within plan. "
             f"Verdict: {f['verdict'].replace('_', ' ')}. Based on {cites}.\nChange before you start:\n{changes}")
 
 

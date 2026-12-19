@@ -103,7 +103,7 @@ Band Desktop is required by the brief. The product goes further: three Band agen
 
 Set up once:
 1. In app.band.ai, under Agents, choose Connect remote agent and create `historian`, `skeptic` and `scribe`.
-2. Put each agent's ID and API key in `band/agent_config.yaml`. Never commit this file.
+2. Copy `band/agent_config.example.yaml` to `band/agent_config.yaml` and put each agent's ID and API key in it. Never commit this file. (No account yet? `python band/offline_demo.py` runs the agents in the Band SDK test room.)
 3. Install the dependencies:
    ```bash
    pip install -r band/requirements.txt
