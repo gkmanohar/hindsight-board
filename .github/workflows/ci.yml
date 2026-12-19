@@ -1,0 +1,45 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: pip install -r backend/requirements.txt band-sdk==9.3.0
+      - name: Tests (fake memory, stub LLM, no keys)
+        working-directory: backend
+        env:
+          USE_FAKE_MEMORY: "1"
+          DEV_STUB: "1"
+        run: pytest -q
+      - name: Band agents in the Band SDK test room
+        env:
+          DEMO_MODE: saved
+        run: python band/offline_demo.py
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build

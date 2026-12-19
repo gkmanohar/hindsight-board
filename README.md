@@ -1,5 +1,7 @@
 # Hindsight Board
 
+[![CI](https://github.com/gkmanohar/hindsight-board/actions/workflows/ci.yml/badge.svg)](https://github.com/gkmanohar/hindsight-board/actions/workflows/ci.yml)
+
 An agent that remembers every decision a company made and how each one turned out. Before a team starts something new, the board recalls similar past decisions, names the assumptions that failed last time, and forecasts the real duration.
 
 Built for Hack with Hyderabad 4.0 on [Hindsight](https://github.com/vectorize-io/hindsight).

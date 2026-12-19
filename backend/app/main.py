@@ -4,12 +4,12 @@ from __future__ import annotations
 import json
 import os
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from . import config, demo_cache
 from .demo_cache import NoAnswer, key_for, live_or_saved
@@ -36,12 +36,19 @@ taught = 0  # notes taught since the last reset; part of the saved-answer key
 taught_docs: list[str] = []  # their document ids, so rehearsal can remove them again
 
 
+
+def _utc_now() -> datetime:
+    """Current UTC time without tzinfo, the same form as the seeded decision dates."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
 class ProposalIn(BaseModel):
     id: str = "custom"
     title: str
     team: str = "Platform"
     kind: str = "migration"
-    date: str = datetime.utcnow().date().isoformat()
+    # default_factory: today's date per request, not the date the server started
+    date: str = Field(default_factory=lambda: datetime.now(timezone.utc).date().isoformat())
     text: str
     predicted_weeks: float = 8
     confidence: float = 80
@@ -216,9 +223,9 @@ def teach(t: TeachIn):
     taught += 1
     if OFFLINE:
         return {"retained": True, "source": "saved"}
-    doc = f"note-{datetime.utcnow().strftime('%Y%m%d%H%M%S%f')}"
+    doc = f"note-{_utc_now().strftime('%Y%m%d%H%M%S%f')}"
     try:
-        store.retain(config.MAIN_BANK, t.text, context=t.context, timestamp=datetime.utcnow(),
+        store.retain(config.MAIN_BANK, t.text, context=t.context, timestamp=_utc_now(),
                      document_id=doc, tags=["source:user"])
     except Exception as exc:
         # The note could not reach Hindsight. Keep the count, so the next answer can come
