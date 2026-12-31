@@ -2,7 +2,8 @@
 
 Three Band agents share one Hindsight bank:
   @historian  recalls what happened last time (Hindsight recall)
-  @skeptic    gives the forecast, verdict and required changes (Hindsight recall, or reflect with USE_REFLECT=1)
+  @skeptic    gives the forecast, verdict and required changes (Hindsight recall, or reflect with USE_REFLECT=1).
+              A task in hours ("@skeptic 6h task by developer 58") is forecast from the real SiP company's memory.
   @scribe     records outcomes back into memory: "@scribe D-029 took 14 weeks, slipped"
 
 Setup (Band quickstart, docs.band.ai/quickstart):
@@ -42,7 +43,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 from band import Agent  # noqa: E402
 from band.core.simple_adapter import SimpleAdapter  # noqa: E402
 
-from app import config, demo_cache  # noqa: E402
+from app import config, demo_cache, history_api, sip_demo  # noqa: E402
 from app.agents import advise_with_memory, gather_evidence  # noqa: E402
 from app.seed_data import PROPOSALS  # noqa: E402
 from app.llm import GroqLLM  # noqa: E402
@@ -132,13 +133,52 @@ def historian_saved(text: str) -> str | None:
     return "Closest precedents in memory:\n" + "\n".join(lines) + SAVED_NOTE
 
 
+# "6h", "6.5 hours" and "developer 58" / "person 58" / "by 58": a task for the real-company memory.
+_HOURS = re.compile(r"(\d+(?:\.\d+)?)\s*(?:h|hrs?|hours?)\b", re.I)
+_PERSON = re.compile(r"\b(?:by\s+)?(?:developer|dev|person)\s+([\w.-]+)|\bby\s+([\w.-]+)", re.I)
+
+
+def is_task(text: str) -> bool:
+    """A task in hours, not a proposal that happens to mention hours ("24h support")."""
+    return bool(_HOURS.search(text) and re.search(r"\btask\b", text, re.I) and not re.search(r"\bweeks?\b", text, re.I))
+
+
+def task_forecast(text: str) -> str:
+    """Forecast a task in hours from the real SiP company's Hindsight memory, through the same code as the app
+    (so the offline answers saved in rehearsal work here too)."""
+    hours = float(_HOURS.search(text).group(1))
+    m = _PERSON.search(text)
+    person = (m.group(1) or m.group(2)) if m else sip_demo.active_developers()[0]
+    before = dict(history_api._state)
+    history_api._state.update(store=store, offline=demo_cache.DEMO_MODE == "saved")
+    try:
+        f = history_api.forecast("sip", history_api.ForecastIn(estimate=hours, person=person))
+    except history_api.HTTPException as exc:
+        return f"I could not forecast that from the real-company memory: {exc.detail}."
+    finally:
+        history_api._state.update(before)  # this process may also serve the app
+    if f["median_ratio"] is None:
+        return f"Real-company memory has too few past tasks of this size before {f['estimated_on']}, so the {_num(hours)}h estimate stands."
+    who = f"developer {person}'s" if f["tier"] == ["person", "size"] else "everyone's"
+    low, high = f.get("range") or (None, None)
+    likely = f", likely {_num(low)}h to {_num(high)}h" if low is not None else ""
+    saved = SAVED_NOTE if f.get("source") == "saved" else ""
+    return (f"Real company (SiP) memory: a {_num(hours)}h task by developer {person} should take about {_num(f['expected'])}h{likely}, "
+            f"{_num(f['p_on_time'])}% chance of landing within 115% of the estimate. "
+            f"Based on {f['n']} of {who} recent {f['size']} tasks, which took a median {_num(f['median_ratio'])}x their estimate.{saved}")
+
+
 def skeptic(text: str) -> str:
+    if is_task(text):
+        return task_forecast(text)
     if demo_cache.DEMO_MODE == "saved":
         raise ConnectionError("offline mode")
     return _say(advise_with_memory(store, llm, BANK, _proposal(text))[0])
 
 
 def skeptic_saved(text: str) -> str | None:
+    if is_task(text):
+        return None  # task_forecast already falls back to the saved answer itself
     adv = saved_advice(text)
     return _say(adv["with_memory"]) + SAVED_NOTE if adv else None
 
@@ -159,7 +199,8 @@ def scribe(text: str) -> str:
 
 USAGE = {
     "historian": "Post a proposal with @historian and I will find the closest past decisions.",
-    "skeptic": "Post a proposal with @skeptic, with an estimate in weeks, and I will forecast it from history.",
+    "skeptic": ("Post a proposal with @skeptic, with an estimate in weeks, and I will forecast it from history. "
+                "Or a task in hours, for example: @skeptic 6h task by developer 58."),
     "scribe": "Tell me how a decision turned out, for example: @scribe D-029 took 14 weeks, slipped.",
 }
 

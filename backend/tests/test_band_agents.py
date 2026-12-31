@@ -105,3 +105,29 @@ def test_offline_skeptic_is_honest_about_other_proposals(monkeypatch):
     monkeypatch.setattr(demo_cache, "DEMO_MODE", "saved")
     (m,) = say("skeptic", "@skeptic Rebuild the mobile app in Flutter. 10 weeks.").messages_sent
     assert "only the four demo proposals" in m["content"]
+
+
+def _load_sip(store):
+    from app import history, sip_demo
+    for t in sip_demo.selection():
+        store.retain(sip_demo.BANK, history.task_text(t), context="completed task",
+                     timestamp=datetime.combine(t.completed_on, datetime.min.time()), document_id=t.id, tags=history.task_tags(t))
+    history.forget_cache(sip_demo.BANK)
+
+
+def test_skeptic_forecasts_a_task_in_hours_from_the_real_company(memory):
+    _load_sip(memory)
+    reply = say("skeptic", "@skeptic 6h task by developer 58").messages_sent[0]
+    assert reply["mentions"] == ["user-1"]
+    assert "Real company (SiP) memory: a 6h task by developer 58" in reply["content"] and "likely" in reply["content"]
+
+
+def test_proposals_that_mention_hours_still_get_the_board():
+    assert not ba.is_task("Run 24h support for the launch, estimate 6 weeks")
+    assert ba.is_task("6.5 hours task for person 58") and ba.is_task("task: 4h by dev 58")
+
+
+def test_person_is_read_from_common_phrasings():
+    for text in ("6h task by developer 58", "task 6h developer 58", "6h task by 58", "6 hours task for person 58"):
+        m = ba._PERSON.search(text)
+        assert (m.group(1) or m.group(2)) == "58", text

@@ -183,7 +183,7 @@ The board also works where the team already talks. Three Band agents share the w
 | Agent | What it does | Hindsight call |
 |---|---|---|
 | `@historian` | Lists the closest past decisions, with dates | `recall` |
-| `@skeptic` | Forecast, on-time chance, verdict and changes, citing decision IDs | `recall` plus the reference class (`reflect` on a paid plan) |
+| `@skeptic` | Forecast, on-time chance, verdict and changes, citing decision IDs. A task in hours ("@skeptic 6h task by developer 58") is forecast from the real SiP company's memory, with its likely range | `recall` plus the reference class (`reflect` on a paid plan); tagged documents for SiP |
 | `@scribe` | Stores an outcome you report ("@scribe D-029 took 14 weeks, slipped"), so the next forecast uses it | `retain` |
 
 Rules the agents follow: they answer people only, never other agents, so two agents cannot reply to each other forever. Every reply mentions the sender, because Band rejects a message with no mention. If memory is slow or down, they still reply, from the saved rehearsal answers or with a clear message.
