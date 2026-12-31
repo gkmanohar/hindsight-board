@@ -1,0 +1,41 @@
+{
+ "period": "2010-end",
+ "frozen_in_commit": "887e0f5",
+ "method": {
+  "tiers": [
+   [
+    "developer",
+    "size"
+   ],
+   [
+    "size"
+   ]
+  ],
+  "last": 30,
+  "min_n": 3,
+  "on_time_limit": 1.15
+ },
+ "summary": {
+  "tasks": 865,
+  "estimate": {
+   "mae_hours": 7.2,
+   "median_pct_error": 42.9,
+   "within_25pct": 311,
+   "mean_abs_log_error": 0.634
+  },
+  "memory": {
+   "mae_hours": 6.5,
+   "median_pct_error": 42.3,
+   "within_25pct": 301,
+   "mean_abs_log_error": 0.628
+  },
+  "brier": {
+   "estimate_says_on_time": 0.323,
+   "company_rate": 0.219,
+   "memory": 0.212
+  },
+  "memory_better_tasks": 336,
+  "memory_worse_tasks": 331
+ },
+ "attribution": "SiP Task Effort Estimation, 2019, Dr Stephen Cullum / Software in Partnership Limited. CC BY-NC-ND 4.0. https://github.com/Derek-Jones/SiP_dataset"
+}
