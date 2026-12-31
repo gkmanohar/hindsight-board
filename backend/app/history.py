@@ -24,7 +24,7 @@ from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from .forecast_math import ON_TIME_LIMIT, median, on_time_chance, pick_class
+from .forecast_math import ON_TIME_LIMIT, RANGE, median, on_time_chance, pick_class, quantile
 from .memory import Memory, MemoryStore
 
 TIERS = (("person", "size"), ("size",))
@@ -308,6 +308,7 @@ def forecast(store: MemoryStore, bank: str, *, estimate: float, person: str, est
         ratios = [x["ratio"] for x in cls]
         m = median(ratios)
         k = sum(1 for r in ratios if r <= ON_TIME_LIMIT)
+        out["range"] = [round(estimate * quantile(ratios, RANGE[0]), 1), round(estimate * quantile(ratios, RANGE[1]), 1)]
         out.update(expected=round(estimate * m, 1), p_on_time=round(100 * on_time_chance(ratios), 1),
                    median_ratio=round(m, 2), on_time=k, n=len(cls),
                    note=("Same person, same size of work." if used == ("person", "size")

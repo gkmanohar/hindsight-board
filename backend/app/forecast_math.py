@@ -19,6 +19,20 @@ def median(values: Iterable[float]) -> float:
     return vals[mid] if len(vals) % 2 else (vals[mid - 1] + vals[mid]) / 2
 
 
+RANGE = (0.1, 0.9)  # likely range: 10th to 90th percentile of past actual ÷ estimate
+
+
+def quantile(values: Sequence[float], p: float) -> float:
+    """Linear interpolation between order statistics (the usual 'type 7' quantile). quantile(xs, 0.5) is the median."""
+    xs = sorted(values)
+    if not xs:
+        raise ValueError("quantile of no values")
+    k = (len(xs) - 1) * p
+    lo = int(k)
+    hi = min(lo + 1, len(xs) - 1)
+    return xs[lo] + (xs[hi] - xs[lo]) * (k - lo)
+
+
 def on_time_chance(ratios: Sequence[float], limit: float = ON_TIME_LIMIT) -> float:
     """Laplace's rule of succession: (k + 1) ÷ (n + 2). Keeps a small sample away from 0 and 1."""
     k = sum(1 for r in ratios if r <= limit)

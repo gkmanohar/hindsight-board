@@ -107,3 +107,15 @@ def test_loader_skips_tasks_already_stored_or_queued():
         time.sleep(0.01)
     job = loader.status(bank)
     assert job["queued"] == 2 and job["skipped_existing"] == 2
+
+
+def test_quantile_and_likely_range():
+    from app.forecast_math import quantile
+    assert quantile([1, 2, 3, 4, 5], 0.5) == 3 and quantile([1, 2, 3, 4, 5], 0.1) == pytest.approx(1.4)
+    assert quantile([7], 0.9) == 7
+    store, bank = FakeStore(), "history-range"
+    tasks = [h.HistoryTask(f"T-{i}", "t", "Bug", "p", 4, 4 * r, date(2024, 1, i), date(2024, 1, i + 1))
+             for i, r in enumerate([0.5, 1, 1, 1.5, 2, 3], start=1)]
+    _load(store, bank, tasks)
+    f = h.forecast(store, bank, estimate=4, person="p", estimated_on=date(2024, 3, 1), evidence=False)
+    assert f["range"][0] < f["expected"] < f["range"][1] and f["range"] == [3.0, 10.0]

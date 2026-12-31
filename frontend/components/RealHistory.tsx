@@ -29,6 +29,7 @@ function ForecastCard({ f, children }: { f: HistoryForecast; children?: React.Re
         <div>
           <p className="text-xs uppercase tracking-wide text-[var(--memory)]">Hindsight memory says</p>
           <p className="display text-4xl font-bold text-[var(--memory)]">{hours(f.expected)}</p>
+          {f.range && <p className="text-sm">likely {hours(f.range[0])} to {hours(f.range[1])}</p>}
           {f.p_on_time !== null && <p className="text-sm text-[var(--muted)]">{f.p_on_time}% chance of landing within 115% of the estimate</p>}
         </div>
         <div>
@@ -185,6 +186,13 @@ export default function RealHistory() {
                 <tr className="border-t border-[var(--line)]"><td className="py-1">Tasks within 25% of the real hours</td><td className="font-semibold">{s.estimate.within_25pct}</td><td>{s.memory.within_25pct}</td></tr>
               </tbody>
             </table>
+            {curve?.range_coverage && curve.range_coverage.test.pct !== null && (
+              <p className="mt-3 text-xs text-[var(--muted)]">
+                <b className="text-[var(--ink)]">Likely range</b> (10th to 90th percentile of the past tasks it used): the real hours fell inside it
+                for {curve.range_coverage.test.inside} of {curve.range_coverage.test.tasks} test tasks ({curve.range_coverage.test.pct}%), and {curve.range_coverage.design.pct}% of design tasks.
+                Added after the method was frozen, so both periods are shown.
+              </p>
+            )}
             <p className="mt-3 text-xs text-[var(--muted)]">
               A real but modest win: memory cuts the average miss by {Math.round(100 * (1 - s.memory.mae_hours / s.estimate.mae_hours))}%, mostly on the big misses.
               These developers estimated small tasks well, so memory does not beat them on typical tasks.

@@ -14,6 +14,7 @@ from datetime import date, timedelta
 from functools import lru_cache
 
 from . import sip
+from .forecast_math import RANGE, quantile
 from .history import HistoryTask, from_sip
 
 BANK = "history-sip"
@@ -67,6 +68,22 @@ def target_view(t: sip.Task) -> dict:
             "estimated_on": t.estimated_on.isoformat()}
 
 
+def range_coverage(start_year: int, end_year: int) -> dict:
+    """How often the likely range (10th to 90th percentile of the class's ratios) contained the real hours.
+    Added after the method was frozen, so it is reported for the design years and the test years side by side."""
+    n = inside = 0
+    for t, past in sip.walk(list(tasks()), start_year):
+        if t.estimated_on.year > end_year:
+            break
+        ids = set(sip.forecast(t, past)["class"])
+        ratios = [x.ratio for x in past if x.id in ids]
+        if len(ratios) < sip.MIN_N:
+            continue
+        n += 1
+        inside += t.estimate * quantile(ratios, RANGE[0]) <= t.actual <= t.estimate * quantile(ratios, RANGE[1])
+    return {"tasks": n, "inside": inside, "pct": round(100 * inside / n, 1) if n else None}
+
+
 def curve(bucket: int = 50) -> dict:
     """The frozen method over all 865 test tasks, in date order: running mean hours error, estimate against memory.
     Computed at run time from the original data files (their license allows no modified copy in the repo)."""
@@ -77,4 +94,5 @@ def curve(bucket: int = 50) -> dict:
         m_sum += abs(r["expected"] - r["actual"])
         if i % bucket == 0 or i == len(rows):
             points.append({"n": i, "date": r["estimated_on"], "estimate": round(e_sum / i, 2), "memory": round(m_sum / i, 2)})
-    return {"summary": result["summary"], "points": points, "attribution": sip.ATTRIBUTION, "frozen_in_commit": "887e0f5"}
+    return {"summary": result["summary"], "points": points, "attribution": sip.ATTRIBUTION, "frozen_in_commit": "887e0f5",
+            "range_coverage": {"design": range_coverage(2006, 2009), "test": range_coverage(sip.TEST_FROM_YEAR, 2014)}}

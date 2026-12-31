@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import threading
 from datetime import date, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
@@ -24,6 +25,8 @@ loader = history.Loader()
 
 def init(store, offline: bool) -> None:
     _state["store"], _state["offline"] = store, offline
+    # The real-company result takes a few seconds to compute from the original files: do it once, off the request path.
+    threading.Thread(target=_sip_curve, daemon=True, name="sip-curve").start()
 
 
 def _store():
