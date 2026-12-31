@@ -214,6 +214,7 @@ and the hours it really took. Every past task is one Hindsight memory, with its 
 
 - expected hours = estimate × median(actual ÷ estimate). Example: 10 h × median 1.3 = 13 h.
 - on-time chance = (k + 1) ÷ (n + 2), where k of n past tasks took at most 1.15 × their estimate. Example: (14 + 1) ÷ (23 + 2) = 60%.
+- likely range = estimate × (10th to 90th percentile of the same ratios). Example: ratios 0.5, 1, 1, 1.5, 2, 3 and a 4 h estimate give 3 h to 10 h. It contained the real hours for 74.9% of the 865 test tasks (74.2% of design tasks); it was added after the frozen test, so both periods are reported.
 
 **The test.** The method was chosen on 2004 to 2009 only, then frozen in git
 ([commit 887e0f5](https://github.com/gkmanohar/hindsight-board/commit/887e0f5)) before its one run on 2010 to 2014:
