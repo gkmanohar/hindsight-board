@@ -96,6 +96,7 @@ def test_preflight_lists_sip_tasks_without_a_saved_forecast(client, tmp_path, mo
     monkeypatch.setattr(demo_cache, "PATH", tmp_path / "empty.json")
     missing = client.get("/api/preflight").json()["missing"]
     assert [m for m in missing if m.startswith("history ")] == [f"history T-{t.id}" for t in sip_demo.targets()]
+    assert len([m for m in missing if m.startswith("recall ")]) == len(history_api.EXAMPLE_QUESTIONS)
 
 
 def test_example_jira_export_learns_each_persons_habit(client):
@@ -129,3 +130,15 @@ def test_recorded_outcome_goes_into_memory_and_the_next_forecast_uses_it(client)
     assert after["class"][-1]["id"] == "R-1" and after["estimated_on"] == r.json()["as_of"]
     assert after["expected"] >= before["expected"]
     assert client.get("/api/history").json()[0]["as_of"] == r.json()["as_of"]
+
+
+def test_ask_the_memory_directly(client):
+    client.post("/api/history/sip/load")
+    _wait(sip_demo.BANK, len(sip_demo.selection()))
+    r = client.post("/api/history/sip/recall", json={"query": "documentation"}).json()
+    assert r["memories"] and all("When:" not in m["text"] for m in r["memories"])
+    assert all(t.split(":")[0] + ":" in history_api.SHOWN_TAGS for m in r["memories"] for t in m["tags"])
+    dev = sip_demo.active_developers()[0]
+    only = client.post("/api/history/sip/recall", json={"query": "task", "person": dev}).json()
+    assert only["memories"] and all(f"person:{dev}" in m["tags"] for m in only["memories"])
+    assert client.post("/api/history/sip/recall", json={"query": "x"}).status_code == 422

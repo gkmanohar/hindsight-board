@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Curve, HistoryForecast, HistoryItem, HistoryTarget, LoadStatus, get, post } from "@/lib/api";
+import { Curve, HistoryForecast, HistoryItem, HistoryTarget, LoadStatus, Recalled, get, post } from "@/lib/api";
 
 const REPO = "https://github.com/gkmanohar/hindsight-board";
 
@@ -98,6 +98,8 @@ export default function RealHistory() {
   const [upFile, setUpFile] = useState<File | null>(null);
   const [status, setStatus] = useState<LoadStatus | null>(null);
   const [actual, setActual] = useState(0);
+  const [question, setQuestion] = useState("");
+  const [recalled, setRecalled] = useState<Recalled | null>(null);
   const [learn, setLearn] = useState<{ id: string; before: HistoryForecast; after: HistoryForecast | null; waiting: boolean } | null>(null);
 
   const load = () => get<HistoryItem[]>("/api/history").then(setItems).catch((e) => setErr(e.message));
@@ -147,6 +149,10 @@ export default function RealHistory() {
     }
     setLearn({ id: r.task.id, before, after: null, waiting: false });
     throw new Error("Hindsight has not stored it after 5 minutes. On a free Groq plan it can wait for a rate limit; try the forecast again later.");
+  });
+  const ask = (q: string) => run("recall", async () => {
+    setQuestion(q);
+    setRecalled(await post<Recalled>(`/api/history/${hid}/recall`, { query: q }));
   });
   const upload = () => run("upload", async () => {
     if (!upFile) throw new Error("Choose a CSV file first.");
@@ -265,6 +271,38 @@ export default function RealHistory() {
             </p>
           )}
         </ForecastCard>
+      )}
+
+      {h && (
+        <section className="mt-6 rounded-lg border border-[var(--line)] bg-white p-4">
+          <h3 className="font-semibold">Ask the memory directly</h3>
+          <p className="mt-1 text-xs text-[var(--muted)]">Any question, answered by Hindsight&apos;s recall over this history: several search methods, then reranking. No language model is involved, so what you see is what memory holds.</p>
+          <form className="mt-3 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (question.trim().length >= 3) ask(question.trim()); }}>
+            <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="tasks that took much longer than estimated" aria-label="Question for memory"
+              className="min-w-64 flex-1 rounded border border-[var(--line)] px-2 py-1 text-sm" />
+            <button disabled={!!busy || question.trim().length < 3} className="rounded bg-[var(--memory)] px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-50">{busy === "recall" ? "Recalling…" : "Recall"}</button>
+          </form>
+          {h.examples && h.examples.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2 text-xs">
+              {h.examples.map((q) => <button key={q} onClick={() => ask(q)} disabled={!!busy} className="rounded-full border border-[var(--line)] px-3 py-1 hover:border-[var(--memory)] disabled:opacity-50">{q}</button>)}
+            </div>
+          )}
+          {recalled && (
+            <ul className="mt-3 space-y-2 text-sm">
+              {recalled.memories.length === 0 && <li className="text-[var(--muted)]">Nothing in memory matches.</li>}
+              {recalled.memories.map((m, i) => (
+                <li key={i} className="border-l-2 border-[var(--memory)] pl-3">
+                  {m.text}
+                  <div className="mt-0.5 flex flex-wrap gap-1 text-xs text-[var(--muted)]">
+                    {m.date && <span>{m.date}</span>}
+                    {m.tags.map((g) => <span key={g} className="rounded bg-[var(--paper)] px-1.5">{g}</span>)}
+                  </div>
+                </li>
+              ))}
+              {recalled.source === "saved" && <li className="text-xs text-[var(--muted)]">Saved answer from the live rehearsal.</li>}
+            </ul>
+          )}
+        </section>
       )}
 
       <details className="mt-6 rounded-lg border border-[var(--line)] bg-white p-4">

@@ -103,6 +103,8 @@ if a.history:
     else:
         for t in sip["targets"]:
             step(f"SiP {t['id']} forecast", "POST", "/api/history/sip/forecast", {"task_id": t["id"]})
+        for q in sip.get("examples", []):
+            step(f"SiP recall: {q[:24]}", "POST", "/api/history/sip/recall", {"query": q})
         for person in sip["people"]:
             step(f"SiP new 6h task, developer {person}", "POST", "/api/history/sip/forecast", {"estimate": 6, "person": person})
 

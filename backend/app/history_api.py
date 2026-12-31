@@ -100,6 +100,7 @@ def list_histories():
         "stored": _stored(sip_demo.BANK), "as_of": _as_of("sip").isoformat(), "people": sip_people,
         "targets": [sip_demo.target_view(t) for t in sip_demo.targets()],
         "backtest": _sip_curve()["summary"], "attribution": sip_demo.sip.ATTRIBUTION,
+        "examples": list(EXAMPLE_QUESTIONS),
     }]
     for hid, meta in _uploads().items():
         items.append({"id": hid, "name": meta["name"], "kind": "upload", "bank": f"history-{hid}",
@@ -162,8 +163,9 @@ def _key(hid: str, r: dict) -> str:
 def missing_saved() -> list[str]:
     """SiP demo tasks with no saved forecast yet (for the pre-flight check)."""
     saved = set(demo_cache.keys())
-    return [f"history {b.task_id}" for b in (ForecastIn(task_id=f"T-{x.id}") for x in sip_demo.targets())
-            if _key("sip", _resolve("sip", b)) not in saved]
+    out = [f"history {b.task_id}" for b in (ForecastIn(task_id=f"T-{x.id}") for x in sip_demo.targets())
+           if _key("sip", _resolve("sip", b)) not in saved]
+    return out + [f"recall '{q}'" for q in EXAMPLE_QUESTIONS if _recall_key("sip", q, None) not in saved]
 
 
 @router.post("/{hid}/forecast")
@@ -189,6 +191,50 @@ def forecast(hid: str, body: ForecastIn):
             reason = ("offline mode has saved forecasts only for the demo tasks and the examples from rehearsal. "
                       "Run the backend live with Hindsight to forecast a new task")
         raise HTTPException(502, f"forecast failed: {reason}")
+
+
+# ---- Ask the memory directly -----------------------------------------------------------------
+
+class RecallIn(BaseModel):
+    query: str = Field(min_length=3, max_length=200)
+    person: str | None = None
+
+
+SHOWN_TAGS = ("person:", "size:", "work:", "est:", "act:", "done:")
+
+
+def _recall_key(hid: str, query: str, tags: list[str] | None) -> str:
+    return f"recall:{hid}:{hashlib.sha1(json.dumps([query.lower(), tags]).encode()).hexdigest()[:12]}"
+
+
+@router.post("/{hid}/recall")
+def recall(hid: str, body: RecallIn):
+    """Any question, answered by Hindsight's recall over this history (no LLM call), with each memory's date and tags."""
+    bank = _bank(hid)
+    query = " ".join(body.query.split())
+    tags = [f"person:{history._slug(body.person)}"] if body.person else None
+    key = _recall_key(hid, query, tags)
+
+    def live():
+        mems = _store().recall(bank, query, limit=8, tags=tags)
+        out, seen = [], set()
+        for m in mems:
+            text = history._META.split(m.text)[0].strip()
+            if text in seen:
+                continue
+            seen.add(text)
+            out.append({"text": text, "date": m.date, "document_id": m.document_id,
+                        "tags": [t for t in m.tags if t.startswith(SHOWN_TAGS)]})
+        return {"query": query, "person": body.person, "memories": out}
+
+    try:
+        return live_or_saved(key, live)
+    except NoAnswer as exc:
+        reason = ("offline mode has saved answers only for the example questions" if _state["offline"] else str(exc))
+        raise HTTPException(502, f"recall failed: {reason}")
+
+
+EXAMPLE_QUESTIONS = ("tasks that took much longer than estimated", "server installs and upgrades", "documentation and specifications")
 
 
 # ---- Record what happened ---------------------------------------------------------------------
