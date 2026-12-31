@@ -54,7 +54,11 @@ How they connect: formula 2 picks the decisions. Formulas 1 and 3 give the weeks
 **2:35 Learning curve.** Click **Play saved run**. "This replay started with an empty memory and walked 28 decisions in date order, forecasting each before its outcome was stored. It ran on real Groq and Hindsight. Over the first 8 decisions it is no better than the team: 2.25 weeks average miss, because memory holds only 2 or 3 outcomes. Over the last 8 it misses by 1.38 weeks. Without memory: 3.62. The team's own estimates: 3.88. A second run gave 1.24."
 *(Run, saved: first 8 → last 8 average miss: with memory 2.25 → 1.38, no memory 2.75 → 3.62, team 2.25 → 3.88. All 28: 2.04 vs 3.21. Brier 0.224 with memory vs 0.249 without. Second run, same code: 2.9 → 1.24, all 28 2.02, Brier 0.242.)*
 
-**2:50 Band (if time).** Show the Band room: paste a proposal with @skeptic. "Same memory, where the team already talks."
+**2:45 Real company (swap in for the vault at 2:10 if time is short).** Click **Real company** in the top bar. "Everything so far was a fictional company. This is a real one: SiP, a UK software firm that published its task estimates and real hours from 2004 to 2014. We froze the method in git, then tested it once on 865 tasks it had never seen. Average miss: 7.2 hours for the estimates, 6.5 from memory." Click **T-14247**. "A 14-hour support task. Memory reads 27 past tasks of that size, finished before this estimate was made: they took a median 0.66x their estimate. Forecast 9.2 hours, likely 1.8 to 20.6." Click **Reveal what happened**: "It took 9.88." Then, honestly: "It is not magic. T-14349, a 50-hour task, took 75.6. Memory said 38.6, and the real time fell outside its range. The range holds the real time about 3 times in 4: 74.9% on the test years."
+*(Data: SiP dataset, CC BY-NC-ND 4.0, frozen method in commit 887e0f5. T-14247: class 27 (size band), median 0.66, expected 9.2, range 1.8 to 20.6, 75.9% on time, actual 9.88. T-14349: class 29 of developer 58's tasks, median 0.77, expected 38.6, range 3.9 to 68.1, actual 75.63. Range coverage 74.9% test, 74.2% design.)*
+If a judge asks, type their own task in the box under the targets, or click **Record what happened** to store a finished task's real hours and watch the next forecast use it.
+
+**2:50 Band (if time).** Show the Band room: paste a proposal with @skeptic. "Same memory, where the team already talks." Or type "@skeptic 6h task by developer 58" for a forecast from the real company's memory.
 
 **2:55 Close.** "Every company has this memory. Nobody reads it. Hindsight Board does."
 
@@ -65,21 +69,23 @@ How they connect: formula 2 picks the decisions. Formulas 1 and 3 give the weeks
 - Memory (25%): split screen; reference class, incidents and precedent lines all read from Hindsight; live teaching changes the forecast by a stated formula; patterns counted from memory; real replay learning curve.
 - Technical (20%): tests, defensive LLM client, fallback path, no data leakage in the replay.
 - UX (15%): one page, one story.
-- Impact (10%): any team with ADRs and post-mortems. Path: ingest from Notion, Confluence, Jira.
+- Impact (10%): any team with ADRs and post-mortems, or a Jira export: the CSV upload builds a team's own memory in minutes. Tested on a real company's 10 years of tasks.
 
 ## Before you present
 1. Run `python scripts/verify_hindsight.py`. Every line must say PASS.
 2. Run `python scripts/rehearse.py` with real Hindsight and Groq, then `python scripts/demo_numbers.py`. Add `--replay` only with a fresh Groq key and about 30 minutes to spare: the replay uses about 56 requests on gpt-oss-20b and 56 retains on gpt-oss-120b (see "Groq free plan" in the README).
 3. Check that the four proposals give sensible answers.
-4. Copy `backend/data/demo_cache.json` somewhere safe. It is your backup demo.
+4. Run `python scripts/rehearse.py --history`: it saves the real-company forecasts and the "Ask the memory" examples for offline use.
+5. Copy `backend/data/demo_cache.json` somewhere safe. It is your backup demo.
 
 **The saved replay is real.** `backend/data/replay_cache.json` is the Dec 18 run on real Groq and Hindsight (bank `replay-1797578011`, 25 minutes). A second run (bank `replay-1797571757`) gave the same picture: last 8 average miss 1.24..
 
 ## At the venue
-1. Run `rehearse.py` once more on the venue network. It must end with `READY`.
-2. If Hindsight or Groq fails during the demo, keep going. The app shows the saved answer with a small "Saved answer from rehearsal" line. Say it plainly if a judge asks: "the venue network dropped, so this is the answer it gave in rehearsal."
-3. If the network is dead before you start, restart the backend with `DEMO_MODE=saved`. The header shows **Offline mode**. Tell the judges you are showing rehearsal answers, then use the remaining time on the pre-mortem, the patterns and the learning curve.
-4. Do not click **Teach** before the demo. `rehearse.py` removes its own note, but a note you add by hand stays in memory.
+1. Run `rehearse.py` once more on the venue network. It must end with `READY`. Then click **Stage check** in the app header: every line must pass.
+2. On a projector, click **Large text** in the top bar. The choice is remembered.
+3. If Hindsight or Groq fails during the demo, keep going. The app shows the saved answer with a small "Saved answer from rehearsal" line. Say it plainly if a judge asks: "the venue network dropped, so this is the answer it gave in rehearsal."
+4. If the network is dead before you start, restart the backend with `DEMO_MODE=saved`. The header shows **Offline mode**. Tell the judges you are showing rehearsal answers, then use the remaining time on the pre-mortem, the patterns and the learning curve.
+5. Do not click **Teach** before the demo. `rehearse.py` removes its own note, but a note you add by hand stays in memory.
 
 ## Content deliverables
 Everything for the three members is in `content/`. Start with `content/TEAM_CHECKLIST.md`.
@@ -126,7 +132,7 @@ Stage line (2:50, if time): "Same memory, where the team already talks." Post on
 - *"Isn't this just RAG?"* RAG returns documents. Hindsight extracts dated facts from each document and tags them by decision. The board reads each past decision's conditions, slip ratio and incidents from those facts, builds a reference class and computes the forecast from it. On a paid Groq plan the same code can also use reflect and a mental model.
 - *"Why not let the model forecast?"* It did, and the card shows its number. In the first real replay the model copied the team's estimate on some decisions and over-shot on others. The reference class replaced its guess with what memory says about matching decisions.
 - *"How good is the on-time chance?"* Better, but less so than the weeks. Brier 0.224 and 0.242 in two runs, against 0.249 without memory. With 2 to 6 decisions per class, the chance moves in coarse steps.
-- *"Did you tune it on the test data?"* Yes, and we say so. The reference class was designed after a first replay on these 28 decisions. Two later runs reproduce the result, but a fair test needs a company's real history that we have not seen.
-- *"Is the data real?"* Synthetic, built with hidden patterns the agent is never told. The patterns panel shows it found them. Real use: ingest ADRs and post-mortems from Confluence or Notion.
+- *"Did you tune it on the test data?"* Yes, and we say so. The reference class was designed after a first replay on these 28 decisions. Two later runs reproduce the result. That is why we added a fair test: a real company's task history (SiP). We froze the method in git first, then ran it once on 865 tasks from 2010 to 2014 that we had not used. Average miss fell from 7.2 to 6.5 hours, Brier from 0.219 to 0.212. The estimates landed within 25% slightly more often (311 vs 301 tasks), and we show that too.
+- *"Is the data real?"* The Halcyon decisions are synthetic, built with hidden patterns the agent is never told; the patterns panel shows it found them. The Real company section is real: SiP's published tasks with estimates and real hours. Your own team's Jira or CSV export works the same way.
 - *"Does it just predict slips for everything?"* No. Ask about the vault purchase: it says go.
 - *"What stops it inventing history?"* A bank directive forbids it, and every cited ID is visible next to the memory it came from.
