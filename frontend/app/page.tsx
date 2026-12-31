@@ -110,6 +110,19 @@ export default function Home() {
   const [pm, setPm] = useState<Premortem | null>(null);
   const [better, setBetter] = useState<Improved | null>(null);
   const [custom, setCustom] = useState<Proposal>(BLANK);
+  // Projector mode: every size is in rem, so a bigger root font scales the whole page. Remembered per browser.
+  const [large, setLarge] = useState(false);
+  useEffect(() => {
+    const on = localStorage.getItem("hb-large") === "1";
+    setLarge(on);
+    document.documentElement.style.fontSize = on ? "125%" : "";
+  }, []);
+  const toggleLarge = () => {
+    const on = !large;
+    setLarge(on);
+    localStorage.setItem("hb-large", on ? "1" : "0");
+    document.documentElement.style.fontSize = on ? "125%" : "";
+  };
 
   useEffect(() => {
     get<Record<string, string | number>>("/api/health").then(setHealth).catch((e) => setErr(`Backend not reachable at ${API}: ${e.message}`));
@@ -201,6 +214,9 @@ export default function Home() {
         {[["judge", "Judge a proposal"], ["learn", "Does it learn?"], ["real", "Real company"], ["patterns", "Patterns"]].map(([id, label]) => (
           <a key={id} href={`#${id}`} className="whitespace-nowrap rounded px-3 py-1 font-medium hover:bg-white">{label}</a>
         ))}
+        <button onClick={toggleLarge} aria-pressed={large} className="ml-auto whitespace-nowrap rounded px-3 py-1 font-medium hover:bg-white" title="Bigger text for a projector">
+          {large ? "Normal text" : "Large text"}
+        </button>
       </nav>
       {err && <p role="alert" className="mt-4 rounded border border-[var(--slip)] bg-white p-3 text-[var(--slip)]">{err}</p>}
 
