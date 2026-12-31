@@ -1,0 +1,35 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0;width:1600px;height:960px;background:#f5f7fa;font-family:system-ui,sans-serif;color:#14213d}
+h1{font-size:34px;margin:36px 0 6px 60px} p.sub{margin:0 0 0 60px;color:#5b6475;font-size:20px}
+.box{position:absolute;background:#fff;border:2px solid #14213d;border-radius:14px;padding:16px 20px;box-sizing:border-box}
+.box h3{margin:0 0 8px;font-size:22px}.box div{font-size:16px;line-height:1.45;color:#333}
+.mem{border-color:#0f766e;background:#ecfdf5}.llm{border-color:#9333ea;background:#faf5ff}.code{border-color:#c2410c;background:#fff7ed}
+svg{position:absolute;left:0;top:0}
+.lbl{font-size:15px;fill:#14213d}
+</style></head><body>
+<h1>Hindsight Board: how a forecast is made</h1>
+<p class="sub">Memory and code produce every number. The model writes the reasons.</p>
+<div class="box" style="left:60px;top:160px;width:300px;height:170px"><h3>Next.js page</h3><div>Proposals (no memory vs memory), post-mortem, rewrite, teach a note, replay chart, real company, ask the memory, CSV upload, stage check</div></div>
+<div class="box" style="left:470px;top:160px;width:330px;height:170px"><h3>FastAPI backend</h3><div>/api/advise, /premortem, /improve, /reconsider, /patterns, /replay<br>/api/history: forecast, recall, outcome, upload</div></div>
+<div class="box mem" style="left:960px;top:140px;width:580px;height:300px"><h3>Hindsight memory (one bank per company)</h3><div><b>retain</b>: each decision, outcome or finished task, with date, document_id and tags (exact numbers in tags for tasks)<br><b>recall</b>: tag-filtered (<code>any_strict</code>) and plain<br><b>documents</b>: list outcomes and tasks with their tags<br><b>operations</b>: load progress; <b>delete</b>: forget taught notes<br><br>Halcyon Pay: 28 decisions of a fictional company<br>SiP: real tasks, 2004 to 2014 (125 for the demo)<br>Your team: any Jira or CSV export</div></div>
+<div class="box code" style="left:470px;top:400px;width:420px;height:260px"><h3>Code, no model: decisions</h3><div>1. Conditions: named owner, spike, key-person risk<br>2. Reference class: same kind + same conditions<br>3. Expected weeks = estimate × median slip<br>4. On time = (k + 1) ÷ (n + 2)<br>5. Incident check over the class<br>6. Taught note: p × old weeks ÷ new weeks</div></div>
+<div class="box code" style="left:470px;top:690px;width:420px;height:230px"><h3>Code, no model: real tasks</h3><div>Class: same person + same size band, 30 most recent finished before the estimate date (else same size band)<br>Expected hours = estimate × median ratio<br>Likely range = estimate × 10th to 90th percentile<br>Tested once on 865 unseen tasks, frozen in git first</div></div>
+<div class="box llm" style="left:960px;top:500px;width:580px;height:180px"><h3>Groq LLM (gpt-oss-20b)</h3><div>Writes the headline, the reasons and the required changes for proposals.<br>Writes the post-mortem and the rewrite (both checked again against memory).<br>Not used for real-task forecasts or "ask the memory".</div></div>
+<div class="box" style="left:60px;top:430px;width:300px;height:190px"><h3>Replay test</h3><div>28 decisions in date order. Forecast first, then retain the outcome. Fresh bank each run. Score: average miss, Brier.</div></div>
+<div class="box" style="left:60px;top:690px;width:300px;height:230px"><h3>Band agents</h3><div>@historian: recall<br>@skeptic: forecast a proposal, or a task in hours from the real company<br>@scribe: retain an outcome<br>Same code and memory as the app</div></div>
+<svg width="1600" height="960"><defs><marker id="a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#14213d"/></marker></defs>
+<g stroke="#14213d" stroke-width="2.5" fill="none" marker-end="url(#a)">
+<line x1="360" y1="245" x2="465" y2="245"/>
+<line x1="800" y1="220" x2="955" y2="220"/>
+<line x1="955" y1="300" x2="805" y2="300"/>
+<line x1="635" y1="330" x2="635" y2="395"/>
+<line x1="890" y1="590" x2="955" y2="590"/>
+<line x1="210" y1="430" x2="210" y2="335"/>
+<line x1="360" y1="800" x2="465" y2="800"/>
+<polyline points="1540,400 1572,400 1572,805 895,805"/>
+</g>
+<text x="815" y="210" class="lbl">recall, retain</text><text x="830" y="322" class="lbl">past decisions</text>
+<text x="648" y="360" class="lbl">profiles</text><text x="893" y="580" class="lbl">facts</text>
+<text x="372" y="788" class="lbl">same code</text><text x="1180" y="795" class="lbl">tasks with their tags</text>
+</svg>
+</body></html>
