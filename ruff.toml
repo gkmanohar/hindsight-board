@@ -1,0 +1,11 @@
+# Lint: likely bugs (F, B) and basic style (E, W). Line length is not enforced.
+target-version = "py311"
+[lint]
+select = ["E", "F", "W", "B"]
+ignore = ["E501"]
+
+[lint.per-file-ignores]
+# Frozen test method (commit 887e0f5): left byte-for-byte as tested.
+"backend/app/sip.py" = ["B905"]
+# Short test helpers read better on one line.
+"backend/tests/*" = ["E702", "E731", "E741"]

@@ -193,7 +193,7 @@ def forecast(hid: str, body: ForecastIn):
         if _state["offline"]:
             reason = ("offline mode has saved forecasts only for the demo tasks and the examples from rehearsal. "
                       "Run the backend live with Hindsight to forecast a new task")
-        raise HTTPException(502, f"forecast failed: {reason}")
+        raise HTTPException(502, f"forecast failed: {reason}") from exc
 
 
 # ---- Ask the memory directly -----------------------------------------------------------------
@@ -234,7 +234,7 @@ def recall(hid: str, body: RecallIn):
         return live_or_saved(key, live)
     except NoAnswer as exc:
         reason = ("offline mode has saved answers only for the example questions" if _state["offline"] else str(exc))
-        raise HTTPException(502, f"recall failed: {reason}")
+        raise HTTPException(502, f"recall failed: {reason}") from exc
 
 
 EXAMPLE_QUESTIONS = ("tasks that took much longer than estimated", "server installs and upgrades", "documentation and specifications")

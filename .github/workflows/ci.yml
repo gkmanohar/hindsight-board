@@ -17,6 +17,8 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Install
         run: pip install -r backend/requirements.txt band-sdk==9.3.0
+      - name: Lint (ruff.toml)
+        run: pip install ruff==0.17.8 && ruff check backend band scripts
       - name: Tests (fake memory, stub LLM, no keys)
         working-directory: backend
         env:

@@ -5,7 +5,7 @@ os.environ["DEV_STUB"] = "1"
 from app.agents import normalize, on_time, advise_with_memory, advise_without_memory, improve, premortem
 from app.llm import extract_json
 from app.memory import FakeStore, outcome_text, proposal_text, retain_outcome, retain_proposal
-from app.replay import replay, summarize, timeline
+from app.replay import replay, timeline
 from app.seed_data import DECISIONS, PROPOSALS
 from app.stub_llm import StubLLM
 

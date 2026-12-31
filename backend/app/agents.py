@@ -103,7 +103,9 @@ def normalize(raw: dict[str, Any], p: dict) -> dict[str, Any]:
     weeks = max(0.5, min(num(raw.get("expected_weeks"), p["predicted_weeks"]), 104))
     p_on = max(0.0, min(num(raw.get("p_on_time"), 50), 100))
     verdict = raw.get("verdict") if raw.get("verdict") in VERDICTS else "go_with_changes"
-    clean_list = lambda v: [str(x) for x in v] if isinstance(v, list) else []
+    def clean_list(v):
+        return [str(x) for x in v] if isinstance(v, list) else []
+
     precedents = []
     for item in raw.get("precedents") or []:
         if isinstance(item, dict) and _DID.fullmatch(str(item.get("decision_id", "")).strip()):

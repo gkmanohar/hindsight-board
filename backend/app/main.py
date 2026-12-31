@@ -15,7 +15,7 @@ from . import config, demo_cache, history_api
 from .demo_cache import NoAnswer, key_for, live_or_saved
 from .agents import (advise_with_memory, advise_without_memory, improve, patterns_from_recall, premortem,
                      reconsider_with_notes)
-from .llm import GroqLLM, LLMError
+from .llm import GroqLLM
 from .memory import (ensure_bank_safe, make_store, retain_outcome, retain_proposal)
 from .replay import load_cache, replay, save_cache
 from .seed_data import DECISIONS, PEOPLE, PROPOSALS
@@ -158,7 +158,7 @@ def seed():
             for j in jobs:
                 j.result()
     except Exception as exc:
-        raise HTTPException(502, f"memory store error: {exc}")
+        raise HTTPException(502, f"memory store error: {exc}") from exc
     return {"retained_documents": len(jobs), "bank": config.MAIN_BANK, "store": store.name,
             "pending": _pending()}
 
@@ -184,7 +184,7 @@ def advise(p: ProposalIn):
     try:
         return live_or_saved(key_for("advise", prop, taught), live, fallback_key=key_for("advise", prop))
     except NoAnswer as exc:
-        raise HTTPException(502, f"advice failed: {exc}")
+        raise HTTPException(502, f"advice failed: {exc}") from exc
 
 
 @app.post("/api/reconsider")
@@ -198,7 +198,7 @@ def reconsider(body: FollowIn):
     try:
         return live_or_saved(key_for("reconsider", prop, taught), live)
     except NoAnswer as exc:
-        raise HTTPException(502, f"reconsider failed: {exc}")
+        raise HTTPException(502, f"reconsider failed: {exc}") from exc
 
 
 @app.post("/api/premortem")
@@ -210,7 +210,7 @@ def premortem_ep(body: FollowIn):
                              lambda: premortem(store, llm, config.MAIN_BANK, prop, body.with_memory),
                              fallback_key=key_for("premortem", prop))
     except NoAnswer as exc:
-        raise HTTPException(502, f"pre-mortem failed: {exc}")
+        raise HTTPException(502, f"pre-mortem failed: {exc}") from exc
 
 
 @app.post("/api/improve")
@@ -222,7 +222,7 @@ def improve_ep(body: FollowIn):
                              lambda: improve(store, llm, config.MAIN_BANK, prop, body.with_memory),
                              fallback_key=key_for("improve", prop))
     except NoAnswer as exc:
-        raise HTTPException(502, f"rewrite failed: {exc}")
+        raise HTTPException(502, f"rewrite failed: {exc}") from exc
 
 
 @app.post("/api/teach")
@@ -273,7 +273,7 @@ def patterns(refresh: bool = False):
     try:
         return live_or_saved(key_for("patterns"), live)
     except NoAnswer as exc:
-        raise HTTPException(502, f"patterns failed: {exc}")
+        raise HTTPException(502, f"patterns failed: {exc}") from exc
 
 
 @app.get("/api/replay/cached")

@@ -286,7 +286,6 @@ def test_conditions_are_read_from_hindsight_wording():
 
 
 def test_reference_class_forecasts_from_matching_past_decisions():
-    from datetime import datetime
     from app.agents import _PROFILES, apply_reference_class
     from app.memory import FakeStore, retain_outcome, retain_proposal
     from app.seed_data import DECISIONS
