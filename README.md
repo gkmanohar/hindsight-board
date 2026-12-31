@@ -59,6 +59,12 @@ Every engineering and product team writes ADRs and post-mortems. Nobody reads th
 | tag-filtered `recall` for incidents | `agents.py: incident_history` | On time is not safe: finds the incidents of cited and matching decisions |
 | the same profiles, grouped and counted | `agents.py: patterns_from_recall` | Failure patterns across 28 decisions, every number traceable to decision IDs, no LLM call |
 | `delete_document` | `memory.py: forget` | Removes a taught note after a rehearsal |
+| `retain_async` with exact numbers in `tags` (`person:`, `size:`, `est:`, `act:`, `done:`) | `history.py: task_tags`, `Loader` | Every real SiP task, or every row of an uploaded CSV, is one dated memory. The numbers live in tags, so they come back exact |
+| `list documents` (tags only), filtered by date | `history.py: memory_tasks, forecast` | The real-company forecast reads its reference class from memory, using only tasks finished before the estimate date. A test shows it equals the frozen, tested method |
+| tag-filtered `recall` on the class's `task:` tags | `history.py: recall_evidence` | Shows what Hindsight recalls about the exact past tasks behind each forecast |
+| plain `recall`, optionally filtered by `person:` | `history_api.py: recall` | "Ask the memory directly": any question over the real company's tasks, no LLM in the loop |
+| `retain` of a finished task's real hours | `history_api.py: record_outcome` | "Record what happened": the next forecast learns from it |
+| operations list (pending, processing) | `memory.py: pending, queued_documents` | Load progress, and no task is ever queued twice |
 | `reflect` with `response_schema` (paid plan) | `agents.py: advise_with_memory` | Structured forecast with precedents. Turns on with `USE_REFLECT=1` |
 | Mental model (paid plan) | `memory.py: patterns` | A failure-pattern model Hindsight keeps current. Turns on with `USE_REFLECT=1` |
 
