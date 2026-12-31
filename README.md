@@ -49,6 +49,8 @@ Links still to come are tracked in [`content/SUBMISSION_LINKS.md`](content/SUBMI
 Every engineering and product team writes ADRs and post-mortems. Nobody reads them before the next decision. The same failure repeats: no named owner, no spike, a vendor ignored, a launch in freeze week.
 
 ## How Hindsight memory is used
+![How a forecast is made: Hindsight memory and code produce every number; the model writes the reasons](content/images/architecture.png)
+
 | Hindsight feature | Where | Why |
 |---|---|---|
 | `create_bank` with mission and disposition | `memory.py: ensure_bank` | The bank acts as a skeptical institutional memory that cites decision IDs |
