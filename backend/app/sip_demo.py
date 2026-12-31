@@ -3,7 +3,9 @@
 Targets: the most recent 2014 tasks over 8 hours, one per developer (at most 4). The board forecasts them
 from memory as if on their estimate date, then reveals what really happened.
 Memory: each target's class, plus what a new task typed in the demo needs: the 30 most recent tasks of the
-4 most active developers (2013 on) in each size band, and the 30 most recent tasks of each size band.
+most active developer (2013 on) in each size band, and the 30 most recent tasks of each size band.
+That is 125 tasks: one free-plan Groq day. (The 4 most active developers would need 312, two days, and the
+most active developer did 302 of the 323 tasks estimated from 2013 on.)
 """
 from __future__ import annotations
 
@@ -17,6 +19,7 @@ from .history import HistoryTask, from_sip
 BANK = "history-sip"
 NAME = "SiP (real company, 2004-2014)"
 BANDS = ("<=2h", "<=8h", "<=24h", ">24h")
+DEMO_PEOPLE = 1  # developers offered for a new task typed in the demo
 
 
 @lru_cache(maxsize=1)
@@ -40,7 +43,7 @@ def as_of() -> date:
     return max(t.completed_on for t in tasks()) + timedelta(days=1)
 
 
-def active_developers(n: int = 4) -> list[str]:
+def active_developers(n: int = DEMO_PEOPLE) -> list[str]:
     return [d for d, _ in Counter(t.developer for t in tasks() if t.estimated_on.year >= 2013).most_common(n)]
 
 
