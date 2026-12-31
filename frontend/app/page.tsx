@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import WeeksBar from "@/components/WeeksBar";
 import Highlighted from "@/components/Highlighted";
+import RealHistory from "@/components/RealHistory";
 import { API, Advice, Forecast, Improved, OutcomeEvent, Premortem, Proposal, Sourced, Summary, get, post } from "@/lib/api";
 
 const BLANK: Proposal = { id: "custom", title: "Write your own", team: "Platform", kind: "migration", date: new Date().toISOString().slice(0, 10), text: "", predicted_weeks: 6, confidence: 80 };
@@ -323,6 +324,8 @@ export default function Home() {
       {summary && (
         <p className="mt-3 max-w-3xl text-lg">Across the last {summary.window} decisions the board missed by <b>{summary.mae_last.on} weeks</b> on average. Without memory it missed by {summary.mae_last.off}. The teams' own estimates missed by {summary.mae_last.team}.</p>
       )}
+
+      <RealHistory />
 
       <h2 className="mt-14 text-3xl font-semibold">Patterns it found by itself</h2>
       <p className="mt-2 max-w-2xl text-[var(--muted)]">Nobody told the board these. It recalls every past decision from Hindsight, reads its owner, spike, key-person risk, slip ratio and incidents, then groups and counts. No model writes these numbers, so each one traces to the decisions listed with it.</p>

@@ -1,0 +1,208 @@
+"""API for team history: the real SiP company, CSV uploads, and forecasts read from Hindsight memory."""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from datetime import date, timedelta
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+
+from . import demo_cache, history, sip_demo
+from .demo_cache import NoAnswer, live_or_saved
+
+router = APIRouter(prefix="/api/history")
+UPLOADS = Path(__file__).resolve().parent.parent / "data" / "uploads"  # git-ignored: a team's own data
+MAX_UPLOADS = 20
+_state: dict[str, Any] = {"store": None, "offline": False}
+loader = history.Loader()
+
+
+def init(store, offline: bool) -> None:
+    _state["store"], _state["offline"] = store, offline
+
+
+def _store():
+    return _state["store"]
+
+
+# ---- Histories --------------------------------------------------------------------------------
+
+def _uploads() -> dict[str, dict]:
+    out = {}
+    for f in sorted(UPLOADS.glob("*.json")) if UPLOADS.exists() else []:
+        try:
+            meta = json.loads(f.read_text())
+            out[meta["id"]] = meta
+        except (OSError, ValueError, KeyError):
+            continue
+    return out
+
+
+def _upload_tasks(meta: dict) -> list[history.HistoryTask]:
+    return [history.HistoryTask(t["id"], t["title"], t["work_type"], t["person"], t["estimate"], t["actual"],
+                                date.fromisoformat(t["estimated_on"]), date.fromisoformat(t["completed_on"]))
+            for t in meta["tasks"]]
+
+
+def _bank(hid: str) -> str:
+    if hid == "sip":
+        return sip_demo.BANK
+    if hid not in _uploads():
+        raise HTTPException(404, f"No history named {hid!r}.")
+    return f"history-{hid}"
+
+
+def _stored(bank: str) -> int | None:
+    """How many tasks memory holds, or None if Hindsight cannot be reached (or the app is offline)."""
+    if _state["offline"]:
+        return None
+    try:
+        return len(history.memory_tasks(_store(), bank))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+@lru_cache(maxsize=1)
+def _sip_curve() -> dict:
+    return sip_demo.curve()
+
+
+@router.get("")
+def list_histories():
+    sip_people = sip_demo.active_developers()
+    items = [{
+        "id": "sip", "name": sip_demo.NAME, "kind": "real", "bank": sip_demo.BANK,
+        "tasks_in_source": len(sip_demo.tasks()), "selected_for_memory": len(sip_demo.selection()),
+        "stored": _stored(sip_demo.BANK), "as_of": sip_demo.as_of().isoformat(), "people": sip_people,
+        "targets": [sip_demo.target_view(t) for t in sip_demo.targets()],
+        "backtest": _sip_curve()["summary"], "attribution": sip_demo.sip.ATTRIBUTION,
+    }]
+    for hid, meta in _uploads().items():
+        items.append({"id": hid, "name": meta["name"], "kind": "upload", "bank": f"history-{hid}",
+                      "tasks_in_source": len(meta["tasks"]), "selected_for_memory": len(meta["tasks"]),
+                      "stored": _stored(f"history-{hid}"), "as_of": meta["as_of"], "people": meta["people"][:12],
+                      "targets": [], "report": meta["report"]})
+    return items
+
+
+@router.get("/sip/curve")
+def sip_curve():
+    return _sip_curve()
+
+
+@router.get("/{hid}/status")
+def status(hid: str):
+    bank = _bank(hid)
+    out = {"job": loader.status(bank), "stored": _stored(bank), "pending": None}
+    if not _state["offline"]:
+        try:
+            out["pending"] = _store().pending(bank)
+        except Exception:  # noqa: BLE001
+            pass
+    return out
+
+
+# ---- Forecast ---------------------------------------------------------------------------------
+
+class ForecastIn(BaseModel):
+    task_id: str | None = None          # a SiP target: forecast it as of its estimate date, then reveal
+    estimate: float | None = Field(default=None, gt=0, le=10_000)
+    person: str | None = None
+    title: str = ""
+    estimated_on: str | None = None     # ISO date; default: the history's "as of" day
+
+
+def _resolve(hid: str, body: ForecastIn) -> dict:
+    if hid == "sip" and body.task_id:
+        t = next((t for t in sip_demo.targets() if f"T-{t.id}" == body.task_id), None)
+        if t is None:
+            raise HTTPException(404, f"{body.task_id} is not one of the demo tasks.")
+        return {"estimate": t.estimate, "person": t.developer, "title": t.summary, "estimated_on": t.estimated_on,
+                "actual": t.actual, "task": sip_demo.target_view(t)}
+    if body.estimate is None or not (body.person or "").strip():
+        raise HTTPException(422, "Give an estimate in hours and a person, or a task_id.")
+    as_of = sip_demo.as_of() if hid == "sip" else date.fromisoformat(_uploads()[hid]["as_of"])
+    try:
+        when = date.fromisoformat(body.estimated_on) if body.estimated_on else as_of
+    except ValueError:
+        raise HTTPException(422, "estimated_on must be a date like 2014-12-05.") from None
+    return {"estimate": body.estimate, "person": body.person.strip(), "title": body.title.strip()[:200],
+            "estimated_on": when, "actual": None, "task": None}
+
+
+@router.post("/{hid}/forecast")
+def forecast(hid: str, body: ForecastIn):
+    bank = _bank(hid)
+    r = _resolve(hid, body)
+    basis = json.dumps([hid, r["estimate"], r["person"], r["estimated_on"].isoformat(), r["title"]])
+    key = f"history:{hid}:{hashlib.sha1(basis.encode()).hexdigest()[:12]}"
+
+    def live():
+        f = history.forecast(_store(), bank, estimate=r["estimate"], person=r["person"], title=r["title"],
+                             estimated_on=r["estimated_on"], actual=r["actual"])
+        if not f["class"] and f["memory_tasks_before"] == 0:
+            raise RuntimeError("memory for this history is empty or still loading")
+        complete = hid != "sip" or f["memory_tasks_total"] >= len(sip_demo.selection())
+        return {**f, "task": r["task"], "history": hid, "memory_complete": complete}
+
+    try:
+        # A forecast from half-loaded memory is shown, but never saved as a rehearsal answer.
+        return live_or_saved(key, live, save_if=lambda out: out.get("memory_complete", False))
+    except NoAnswer as exc:
+        reason = str(exc)
+        if _state["offline"]:
+            reason = ("offline mode has saved forecasts only for the demo tasks and the examples from rehearsal. "
+                      "Run the backend live with Hindsight to forecast a new task")
+        raise HTTPException(502, f"forecast failed: {reason}")
+
+
+# ---- Upload -----------------------------------------------------------------------------------
+
+class UploadIn(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    csv: str = Field(min_length=1)
+    unit: str | None = None  # hours, days or seconds; default: detected
+
+
+@router.post("/upload")
+def upload(body: UploadIn):
+    if _state["offline"]:
+        raise HTTPException(400, "Uploading a history needs live Hindsight. Offline mode only replays saved answers.")
+    try:
+        tasks, report = history.parse_csv(body.csv, body.unit)
+    except history.ImportError_ as exc:
+        raise HTTPException(422, str(exc)) from None
+    existing = _uploads()
+    hid = re.sub(r"[^a-z0-9]+", "-", body.name.lower()).strip("-")[:30] or "team"
+    if hid == "sip":
+        hid = "sip-upload"
+    if hid not in existing and len(existing) >= MAX_UPLOADS:
+        raise HTTPException(400, f"At most {MAX_UPLOADS} uploaded histories. Delete one in backend/data/uploads.")
+    people = [p for p, _ in sorted(_count(t.person for t in tasks).items(), key=lambda kv: -kv[1])]
+    meta = {"id": hid, "name": body.name.strip(), "report": report, "people": people,
+            "as_of": (max(t.completed_on for t in tasks) + timedelta(days=1)).isoformat(),
+            "tasks": [t.to_dict() for t in tasks]}
+    UPLOADS.mkdir(parents=True, exist_ok=True)
+    (UPLOADS / f"{hid}.json").write_text(json.dumps(meta))
+    job = loader.start(_store(), f"history-{hid}", tasks, body.name.strip())
+    return {"id": hid, "report": report, "job": job}
+
+
+@router.post("/sip/load")
+def load_sip():
+    """Queue the SiP demo tasks into memory (skips ones already stored)."""
+    if _state["offline"]:
+        raise HTTPException(400, "Loading memory needs live Hindsight.")
+    return loader.start(_store(), sip_demo.BANK, sip_demo.selection(), sip_demo.NAME)
+
+
+def _count(xs) -> dict:
+    out: dict = {}
+    for x in xs:
+        out[x] = out.get(x, 0) + 1
+    return out

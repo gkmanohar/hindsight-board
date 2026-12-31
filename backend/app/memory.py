@@ -64,7 +64,7 @@ def _mem(id_, text, type_="world", date=None, doc=None, tags=None) -> Memory:
 class MemoryStore(Protocol):
     name: str
 
-    def ensure_bank(self, bank_id: str) -> None: ...
+    def ensure_bank(self, bank_id: str, name: str = ..., mission: str = ..., directives: bool = True) -> None: ...
     def retain(self, bank_id: str, content: str, *, context: str, timestamp: datetime,
                document_id: str, tags: list[str], wait: bool = True) -> None: ...
     def pending(self, bank_id: str) -> int: ...
@@ -103,11 +103,14 @@ class HindsightStore:
             self._local.client = c
         return c
 
-    def ensure_bank(self, bank_id: str) -> None:
+    def ensure_bank(self, bank_id: str, name: str = "Halcyon Pay decision memory", mission: str = BANK_MISSION,
+                    directives: bool = True) -> None:
         self.client.create_bank(
-            bank_id=bank_id, name="Halcyon Pay decision memory", mission=BANK_MISSION,
+            bank_id=bank_id, name=name, mission=mission,
             disposition={"skepticism": 4, "literalism": 3, "empathy": 2},
         )
+        if not directives:
+            return
         for name, content in DIRECTIVES:
             try:
                 self.client.create_directive(bank_id=bank_id, name=name, content=content, priority=1)
@@ -241,7 +244,7 @@ class FakeStore:
         self.banks: dict[str, list[Memory]] = {}
         self.llm = llm
 
-    def ensure_bank(self, bank_id):
+    def ensure_bank(self, bank_id, name=None, mission=None, directives=True):
         self.banks.setdefault(bank_id, [])
 
     def pending(self, bank_id):

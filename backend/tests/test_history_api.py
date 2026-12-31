@@ -1,0 +1,91 @@
+"""History API on the fake store: list, forecast a real SiP task from memory, upload a CSV."""
+import os
+import time
+
+os.environ["USE_FAKE_MEMORY"] = "1"
+os.environ["DEV_STUB"] = "1"
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import history, history_api, main, sip_demo
+
+
+@pytest.fixture()
+def client(tmp_path, monkeypatch):
+    monkeypatch.setattr(history_api, "UPLOADS", tmp_path / "uploads")
+    monkeypatch.setattr(history_api, "loader", history.Loader())
+    return TestClient(main.app)
+
+
+def _wait(bank, n, timeout=20):
+    end = time.time() + timeout
+    while time.time() < end:
+        if len(history.memory_tasks(main.store, bank, fresh=True)) >= n:
+            return
+        time.sleep(0.05)
+    raise AssertionError(f"{bank} did not reach {n} tasks")
+
+
+def test_sip_is_listed_with_its_test_result(client):
+    items = client.get("/api/history").json()
+    sip = items[0]
+    assert sip["id"] == "sip" and sip["kind"] == "real" and sip["backtest"]["tasks"] == 865
+    assert sip["targets"] and sip["people"]
+
+
+def test_sip_target_forecast_comes_from_memory_and_reveals_the_actual(client):
+    assert client.post("/api/history/sip/load").status_code == 200
+    _wait(sip_demo.BANK, len(sip_demo.selection()))
+    target = sip_demo.targets()[0]
+    f = client.post("/api/history/sip/forecast", json={"task_id": f"T-{target.id}"}).json()
+    assert f["class"] and f["actual"] == target.actual and f["task"]["id"] == f"T-{target.id}"
+    assert "memory_error" in f and "estimate_error" in f
+
+
+def test_new_sip_task_typed_in_the_demo(client):
+    client.post("/api/history/sip/load")
+    _wait(sip_demo.BANK, len(sip_demo.selection()))
+    dev = sip_demo.active_developers()[0]
+    f = client.post("/api/history/sip/forecast", json={"estimate": 6, "person": dev, "title": "Add export"}).json()
+    assert f["tier"] == ["person", "size"] and f["n"] == 30 and f["estimated_on"] == sip_demo.as_of().isoformat()
+
+
+def test_upload_csv_then_forecast(client):
+    rows = "\n".join(f"P-{i},Task {i},Story,Asha,4,{6 + i % 3},2024-01-{i:02d},2024-01-{i + 1:02d}" for i in range(1, 11))
+    r = client.post("/api/history/upload", json={"name": "Payments team", "csv": "id,title,type,assignee,estimate,actual,created,resolved\n" + rows})
+    assert r.status_code == 200, r.text
+    hid = r.json()["id"]
+    assert hid == "payments-team" and r.json()["report"]["tasks"] == 10
+    _wait("history-payments-team", 10)
+    f = client.post(f"/api/history/{hid}/forecast", json={"estimate": 4, "person": "Asha"}).json()
+    assert f["n"] == 10 and f["expected"] > 4
+    assert any(h["id"] == hid for h in client.get("/api/history").json())
+
+
+def test_bad_csv_and_bad_requests_get_clear_errors(client):
+    r = client.post("/api/history/upload", json={"name": "x", "csv": "name,owner\na,b\n"})
+    assert r.status_code == 422 and "estimate" in r.json()["detail"]
+    assert client.post("/api/history/nope/forecast", json={"estimate": 3, "person": "a"}).status_code == 404
+    assert client.post("/api/history/sip/forecast", json={"title": "no estimate"}).status_code == 422
+    assert client.post("/api/history/sip/forecast", json={"task_id": "T-1"}).status_code == 404
+
+
+def test_forecast_from_half_loaded_memory_is_never_saved(client, tmp_path, monkeypatch):
+    from datetime import datetime
+    from app import demo_cache
+    monkeypatch.setattr(demo_cache, "RECORD", True)
+    monkeypatch.setattr(demo_cache, "PATH", tmp_path / "cache.json")
+    main.store.delete_bank(sip_demo.BANK)
+    sel = sip_demo.selection()
+    for t in sel[:20]:
+        main.store.retain(sip_demo.BANK, history.task_text(t), context="completed task",
+                          timestamp=datetime.combine(t.completed_on, datetime.min.time()), document_id=t.id, tags=history.task_tags(t))
+    history.forget_cache(sip_demo.BANK)
+    target = f"T-{sip_demo.targets()[0].id}"
+    f = client.post("/api/history/sip/forecast", json={"task_id": target}).json()
+    assert f["memory_complete"] is False and demo_cache.keys() == []
+    client.post("/api/history/sip/load")
+    _wait(sip_demo.BANK, len(sel))
+    f = client.post("/api/history/sip/forecast", json={"task_id": target}).json()
+    assert f["memory_complete"] is True and len(demo_cache.keys()) == 1

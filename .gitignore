@@ -16,3 +16,5 @@ agent_config.yaml
 # Large local files (the demo video goes on YouTube)
 *.mp4
 *.zip
+# A team's own uploaded history stays on its machine
+backend/data/uploads/

@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import config, demo_cache
+from . import config, demo_cache, history_api
 from .demo_cache import NoAnswer, key_for, live_or_saved
 from .agents import (advise_with_memory, advise_without_memory, improve, patterns_from_recall, premortem,
                      reconsider_with_notes)
@@ -32,6 +32,8 @@ else:
     llm = GroqLLM()
 store = make_store(llm)
 OFFLINE = demo_cache.DEMO_MODE == "saved"
+history_api.init(store, OFFLINE)
+app.include_router(history_api.router)
 taught = 0  # notes taught since the last reset; part of the saved-answer key
 taught_docs: list[str] = []  # their document ids, so rehearsal can remove them again
 

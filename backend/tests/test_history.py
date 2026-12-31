@@ -1,0 +1,93 @@
+"""Team history: CSV import, memory format, and the forecast read back from memory.
+The key test: loading the real SiP tasks into memory and forecasting from memory gives exactly the
+numbers of the frozen, tested method in sip.py."""
+import os
+from datetime import date, datetime
+
+os.environ["USE_FAKE_MEMORY"] = "1"
+os.environ["DEV_STUB"] = "1"
+
+import pytest
+
+from app import history as h, sip
+from app.memory import FakeStore
+
+
+def _load(store, bank, tasks):
+    store.ensure_bank(bank)
+    for t in tasks:
+        store.retain(bank, h.task_text(t), context="completed task", timestamp=datetime.combine(t.completed_on, datetime.min.time()),
+                     document_id=t.id, tags=h.task_tags(t))
+    h.forget_cache(bank)
+
+
+def test_tags_round_trip():
+    t = h.HistoryTask("T-7", "Fix login", "Bug", "Asha Rao", 5, 7.5, date(2024, 1, 2), date(2024, 1, 5))
+    back = h.from_tags(t.id, h.task_tags(t))
+    assert back["estimate"] == 5 and back["actual"] == 7.5 and back["done"] == date(2024, 1, 5)
+    assert back["person"] == "asha-rao" and back["size"] == "<=8h" and back["id"] == "T-7"
+
+
+def test_memory_forecast_reproduces_the_tested_sip_method():
+    tasks = sip.load()
+    store, bank = FakeStore(), "history-sip-test"
+    _load(store, bank, [h.from_sip(t) for t in tasks])
+    checked = 0
+    for t, past in sip.walk(tasks, sip.TEST_FROM_YEAR):
+        direct = sip.forecast(t, past)
+        mem = h.forecast(store, bank, estimate=t.estimate, person=t.developer, estimated_on=t.estimated_on, evidence=False)
+        assert mem["expected"] == pytest.approx(direct["expected"], abs=0.06), t.id  # rounding only
+        assert [c["id"] for c in mem["class"]] == [f"T-{i}" for i in direct["class"]], t.id
+        checked += 1
+        if checked >= 150:
+            break
+    assert checked == 150
+
+
+def test_forecast_uses_only_tasks_completed_before_the_estimate():
+    store, bank = FakeStore(), "history-time"
+    old = [h.HistoryTask(f"T-{i}", "old", "Bug", "p1", 4, 8, date(2024, 1, i), date(2024, 1, i + 1)) for i in range(1, 6)]
+    future = [h.HistoryTask(f"T-{i}", "future", "Bug", "p1", 4, 2, date(2024, 3, 1), date(2024, 3, 9)) for i in range(10, 20)]
+    _load(store, bank, old + future)
+    f = h.forecast(store, bank, estimate=4, person="p1", estimated_on=date(2024, 2, 1), evidence=False)
+    assert f["n"] == 5 and f["expected"] == 8.0 and f["tier"] == ["person", "size"]
+
+
+def test_too_little_memory_leaves_the_estimate():
+    store, bank = FakeStore(), "history-empty"
+    store.ensure_bank(bank)
+    f = h.forecast(store, bank, estimate=10, person="x", estimated_on=date(2024, 1, 1), evidence=False)
+    assert f["expected"] == 10 and f["p_on_time"] is None and "estimate stands" in f["note"]
+
+
+def test_csv_generic_columns():
+    text = ("id,title,type,assignee,estimate,actual,created,resolved\n"
+            "A-1,Add SSO,Story,Asha,8,12,2024-01-02,2024-01-09\n"
+            "A-2,Fix bug,Bug,Ravi,2,1.5,2024-01-03,2024-01-04\n"
+            "A-3,No numbers,Bug,Ravi,,,2024-01-03,2024-01-04\n")
+    tasks, rep = h.parse_csv(text)
+    assert [t.id for t in tasks] == ["A-1", "A-2"] and tasks[0].actual == 12 and tasks[0].person == "Asha"
+    assert rep["skipped"] == {"no estimate or no actual": 1} and rep["unit"] == "hours"
+
+
+def test_csv_jira_export_in_seconds_and_text_durations():
+    text = ("Issue key,Summary,Issue Type,Assignee,Original Estimate,Time Spent,Created,Resolved\n"
+            "PAY-10,Refund flow,Story,Asha,28800,43200,12/Jan/24 9:15 AM,19/Jan/24 5:00 PM\n")
+    tasks, rep = h.parse_csv(text)
+    assert rep["unit"] == "seconds" and tasks[0].estimate == 8 and tasks[0].actual == 12
+    assert tasks[0].estimated_on == date(2024, 1, 12) and tasks[0].completed_on == date(2024, 1, 19)
+    assert h._parse_hours("1d 4h", "hours") == 12 and h._parse_hours("30m", "hours") == 0.5
+
+
+def test_csv_errors_say_what_to_fix():
+    with pytest.raises(h.ImportError_, match="estimate and actual"):
+        h.parse_csv("name,owner\na,b\n")
+    with pytest.raises(h.ImportError_, match="No row has both"):
+        h.parse_csv("estimate,actual\n0,5\n,\n")
+    with pytest.raises(h.ImportError_, match="empty"):
+        h.parse_csv("")
+
+
+def test_csv_without_dates_uses_row_order():
+    tasks, rep = h.parse_csv("estimate;actual\n4;6\n4;5\n")
+    assert rep["used_row_order"] and tasks[0].estimated_on < tasks[1].estimated_on

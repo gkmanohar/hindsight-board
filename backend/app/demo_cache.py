@@ -74,7 +74,8 @@ class NoAnswer(Exception):
     """Live failed and nothing was saved for this question."""
 
 
-def live_or_saved(key: str, fn: Callable[[], dict], *, fallback_key: str | None = None) -> dict:
+def live_or_saved(key: str, fn: Callable[[], dict], *, fallback_key: str | None = None,
+                  save_if: Callable[[dict], bool] | None = None) -> dict:
     """Run fn live with a time limit. On success save and return it with source="live".
     On failure or timeout return the saved answer with source="saved"."""
     reason = "offline mode"
@@ -82,7 +83,8 @@ def live_or_saved(key: str, fn: Callable[[], dict], *, fallback_key: str | None 
         fut = _pool.submit(fn)
         try:
             out = fut.result(timeout=LIVE_TIMEOUT_SECONDS)
-            record(key, out)
+            if save_if is None or save_if(out):  # e.g. not while memory is still loading
+                record(key, out)
             return {**out, "source": "live"}
         except FutureTimeout:
             reason = f"live call took over {LIVE_TIMEOUT_SECONDS:.0f}s"
