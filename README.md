@@ -190,8 +190,44 @@ python band/offline_demo.py
 
 Tests: `tests/test_band_agents.py` (9 tests) covers mention cleaning, replies to the sender, the no-loop rule, usage help, memory failure, and the offline answers.
 
+## Real history: a real company, and your own team
+The 28 Halcyon decisions are synthetic. To check the idea on data the board never saw, it also reads a real company:
+**Software in Partnership (SiP)**, 3,867 finished software tasks from 2004 to 2014, each with the developer's estimate
+and the hours it really took. Every past task is one Hindsight memory, with its exact numbers in tags
+(`person:`, `size:`, `est:`, `act:`, `done:`). A forecast recalls the tasks finished before the new estimate's date.
+
+**The method** (`backend/app/sip.py`): take the 30 most recent past tasks by the same person in the same size band
+(at least 3), or else by anyone in that size band.
+
+- expected hours = estimate × median(actual ÷ estimate). Example: 10 h × median 1.3 = 13 h.
+- on-time chance = (k + 1) ÷ (n + 2), where k of n past tasks took at most 1.15 × their estimate. Example: (14 + 1) ÷ (23 + 2) = 60%.
+
+**The test.** The method was chosen on 2004 to 2009 only, then frozen in git
+([commit 887e0f5](https://github.com/gkmanohar/hindsight-board/commit/887e0f5)) before its one run on 2010 to 2014:
+
+| 865 tasks it never saw | Developer's estimate | Hindsight memory |
+|---|---|---|
+| Average miss in hours (the measure fixed in advance) | 7.20 | **6.50** (10% lower) |
+| On-time calibration, Brier (lower is better; baseline is the company's recent on-time rate) | 0.219 | **0.212** |
+| Tasks within 25% of the real hours | **311** | 301 |
+
+A real but modest win. Memory helps most on the big misses; these developers estimated small tasks well.
+`python scripts/sip_backtest.py` reproduces it. A test checks that the forecast read back from Hindsight memory
+gives the same numbers as the frozen method.
+
+**In the app:** pick a real 2014 task, see the forecast from memory, then reveal what really happened. Or type a new task.
+`python scripts/load_sip_memory.py` puts the demo tasks (312, chosen by fixed rules in `backend/app/sip_demo.py`) into Hindsight.
+
+**Your own team:** upload a CSV. A Jira export (Original Estimate, Time Spent, Assignee, Created, Resolved) works as it is,
+and so does any CSV with `estimate` and `actual` columns in hours. Each row becomes a Hindsight memory on your machine;
+uploads stay out of git.
+
+Data: SiP Task Effort Estimation, 2019, Dr Stephen Cullum / Software in Partnership Limited, CC BY-NC-ND 4.0,
+[github.com/Derek-Jones/SiP_dataset](https://github.com/Derek-Jones/SiP_dataset). The original files are in
+`backend/data/sip/` unchanged (see its LICENSE.md and README.md).
+
 ## Tests
-`cd backend && USE_FAKE_MEMORY=1 DEV_STUB=1 pytest` (46 tests, 9 of them for the Band agents, which run when `band-sdk` is installed) runs offline with a keyword-matching fake store and a stub LLM. These exist only for CI. The demo runs on real Hindsight.
+`cd backend && USE_FAKE_MEMORY=1 DEV_STUB=1 pytest` (60 tests, 9 of them for the Band agents, which run when `band-sdk` is installed) runs offline with a keyword-matching fake store and a stub LLM. These exist only for CI. The demo runs on real Hindsight.
 
 ## The dataset
 Halcyon Pay is fictional. `seed_data.py` holds 28 decisions across 2024 to 2026 with hidden patterns the agent is never told: unowned migrations slip about 2x, custom builds of commodity tools slip about 1.8x, buying lands on time, launches in the last three weeks of a quarter cause incidents, and a spike plus one owner keeps slip near 15%.
