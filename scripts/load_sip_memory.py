@@ -27,9 +27,14 @@ if not args.status:
         time.sleep(1)
     print("queue:", loader.status(sip_demo.BANK))
 while True:
-    stored = len(history.memory_tasks(store, sip_demo.BANK, fresh=True))
-    pending = store.pending(sip_demo.BANK)
-    print(f"{time.strftime('%H:%M:%S')} stored {stored} of {len(want)}, pending {pending}", flush=True)
+    try:
+        stored = len(history.memory_tasks(store, sip_demo.BANK, fresh=True))
+        pending = store.pending(sip_demo.BANK)
+    except Exception as exc:  # noqa: BLE001  Hindsight restarting: the queued tasks wait inside it
+        print(f"{time.strftime('%H:%M:%S')} Hindsight not answering ({type(exc).__name__}); trying again in a minute", flush=True)
+        stored = pending = None
+    if stored is not None:
+        print(f"{time.strftime('%H:%M:%S')} stored {stored} of {len(want)}, pending {pending}", flush=True)
     if args.status or pending == 0:
         break
     time.sleep(60)

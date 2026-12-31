@@ -89,3 +89,10 @@ def test_forecast_from_half_loaded_memory_is_never_saved(client, tmp_path, monke
     _wait(sip_demo.BANK, len(sel))
     f = client.post("/api/history/sip/forecast", json={"task_id": target}).json()
     assert f["memory_complete"] is True and len(demo_cache.keys()) == 1
+
+
+def test_preflight_lists_sip_tasks_without_a_saved_forecast(client, tmp_path, monkeypatch):
+    from app import demo_cache
+    monkeypatch.setattr(demo_cache, "PATH", tmp_path / "empty.json")
+    missing = client.get("/api/preflight").json()["missing"]
+    assert [m for m in missing if m.startswith("history ")] == [f"history T-{t.id}" for t in sip_demo.targets()]

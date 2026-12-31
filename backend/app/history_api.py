@@ -135,12 +135,23 @@ def _resolve(hid: str, body: ForecastIn) -> dict:
             "estimated_on": when, "actual": None, "task": None}
 
 
+def _key(hid: str, r: dict) -> str:
+    basis = json.dumps([hid, r["estimate"], r["person"], r["estimated_on"].isoformat(), r["title"]])
+    return f"history:{hid}:{hashlib.sha1(basis.encode()).hexdigest()[:12]}"
+
+
+def missing_saved() -> list[str]:
+    """SiP demo tasks with no saved forecast yet (for the pre-flight check)."""
+    saved = set(demo_cache.keys())
+    return [f"history {b.task_id}" for b in (ForecastIn(task_id=f"T-{x.id}") for x in sip_demo.targets())
+            if _key("sip", _resolve("sip", b)) not in saved]
+
+
 @router.post("/{hid}/forecast")
 def forecast(hid: str, body: ForecastIn):
     bank = _bank(hid)
     r = _resolve(hid, body)
-    basis = json.dumps([hid, r["estimate"], r["person"], r["estimated_on"].isoformat(), r["title"]])
-    key = f"history:{hid}:{hashlib.sha1(basis.encode()).hexdigest()[:12]}"
+    key = _key(hid, r)
 
     def live():
         f = history.forecast(_store(), bank, estimate=r["estimate"], person=r["person"], title=r["title"],

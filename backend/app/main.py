@@ -102,6 +102,7 @@ def preflight():
         missing.append("patterns")
     if PROPOSALS and not any(x.startswith(f"reconsider:{PROPOSALS[0]['id']}:") for x in saved):
         missing.append(f"{PROPOSALS[0]['id']}.reconsider (teach step)")
+    missing += history_api.missing_saved()
     return {"checks": checks, "saved_answers": coverage, "replay_saved": replay_saved,
             "missing": missing, "ready": not missing and all(not str(v).startswith("FAIL") for v in checks.values())}
 

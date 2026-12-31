@@ -367,7 +367,7 @@ class Loader:
         job = self.jobs[bank]
         try:
             ensure_history_bank(store, bank, name)
-            have = {d["id"] for d in store.documents(bank)}
+            have = {d["id"] for d in store.documents(bank)} | store.queued_documents(bank)
             for t in sorted(tasks, key=lambda t: (t.completed_on, t.id)):
                 if t.id in have:
                     job["skipped_existing"] += 1

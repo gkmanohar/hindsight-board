@@ -89,6 +89,12 @@ docker run --rm -p 8888:8888 -p 9999:9999 \
   -e HINDSIGHT_API_LLM_GROQ_SERVICE_TIER=on_demand \
   -e HINDSIGHT_API_RETAIN_LLM_PROVIDER=groq -e HINDSIGHT_API_RETAIN_LLM_API_KEY=$GROQ_API_KEY \
   -e HINDSIGHT_API_RETAIN_LLM_MODEL=openai/gpt-oss-120b -e HINDSIGHT_API_RETAIN_LLM_MAX_CONCURRENT=1 \
+  -e HINDSIGHT_API_RETAIN_LLM_1_PROVIDER=groq -e HINDSIGHT_API_RETAIN_LLM_1_API_KEY=$GROQ_API_KEY \
+  -e HINDSIGHT_API_RETAIN_LLM_1_MODEL=openai/gpt-oss-20b \
+  -e HINDSIGHT_API_RETAIN_LLM_2_PROVIDER=groq -e HINDSIGHT_API_RETAIN_LLM_2_API_KEY=$GROQ_API_KEY \
+  -e HINDSIGHT_API_RETAIN_LLM_2_MODEL=qwen/qwen3.8-27b \
+  -e HINDSIGHT_API_RETAIN_LLM_STRATEGY='{"mode": "round-robin", "cooldown_seconds": 120}' \
+  -e HINDSIGHT_API_RETAIN_MAX_COMPLETION_TOKENS=6000 \
   -e HINDSIGHT_API_CONSOLIDATION_LLM_PROVIDER=groq -e HINDSIGHT_API_CONSOLIDATION_LLM_API_KEY=$GROQ_API_KEY \
   -e HINDSIGHT_API_CONSOLIDATION_LLM_MODEL=qwen/qwen3.8-27b -e HINDSIGHT_API_CONSOLIDATION_LLM_MAX_CONCURRENT=1 \
   -e HINDSIGHT_API_LLM_MAX_BACKOFF=86400 -e HINDSIGHT_API_RETAIN_LLM_MAX_BACKOFF=86400 \
@@ -108,11 +114,12 @@ cd frontend && npm install && npm run dev   # http://localhost:3000
 ```
 Check Hindsight first: `python scripts/verify_hindsight.py` prints PASS or FAIL for every call the app makes.
 
-Then click **Load company history**. On a free Groq plan, Hindsight needs about 45 minutes to read all 56 documents. Do it the day before; the Docker volume keeps the memory. `GET /api/preflight` shows how many are still pending. Then run `python scripts/rehearse.py --replay` to save the answers and the learning curve.
+Then click **Load company history**. On a free Groq plan, Hindsight needs about 45 minutes to read all 56 documents. Do it the day before; the Docker volume keeps the memory. `GET /api/preflight` shows how many are still pending. Then run `python scripts/rehearse.py --replay` to save the answers and the learning curve. For the real-history section, also run `python scripts/load_sip_memory.py` (312 tasks, about an hour), then `python scripts/rehearse.py --history` to save its forecasts.
 
 ### Groq free plan
 Tested with a free-plan key on 2026-12-17. What we found, and the setting that handles each:
 - Each Groq model allows **8,000 tokens per minute** on the free plan, counted per model. One Hindsight fact extraction uses 3,400 to 5,600 tokens. So the work is spread over three models: Hindsight's fact extraction and reflect on `gpt-oss-120b`, observations on `qwen3.8-27b`. The app's own calls use `gpt-oss-20b`, falling back to `qwen3.8-27b`. Each model also allows **100 requests per day** per key, so the app and Hindsight never share a daily budget.
+- Fact extraction rotates across all three models (`RETAIN_LLM_1_*`, `RETAIN_LLM_2_*`, `RETAIN_LLM_STRATEGY` round-robin), so loading the 312 real SiP tasks takes about an hour instead of stalling on one model's limit. A model that hits its limit waits 2 minutes before its next turn. `qwen3.8-27b` refuses Hindsight's default output size of 64,000 tokens, so `RETAIN_MAX_COMPLETION_TOKENS=6000`. Load history the day before a demo: the rotation uses the same daily budget as the app's own calls, and that budget resets daily.
 - Automatic consolidation is off (`HINDSIGHT_API_ENABLE_AUTO_CONSOLIDATION=false`). Each consolidation pass retries large requests that the free plan refuses, and burns the daily budget.
 - Hindsight asks Groq for `service_tier: auto` by default, which the free plan refuses, so startup fails. Fix: `HINDSIGHT_API_LLM_GROQ_SERVICE_TIER=on_demand`.
 - On a rate limit, Groq says "try again in 5 seconds", but its headers also give the reset time of the daily request allowance, which is an hour or more away. Hindsight waits for the longest, so the whole queue stops for an hour. Fix: a `MAX_BACKOFF` of 86400, which makes Hindsight retry every 15 to 60 seconds instead.

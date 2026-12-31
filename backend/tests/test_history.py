@@ -91,3 +91,19 @@ def test_csv_errors_say_what_to_fix():
 def test_csv_without_dates_uses_row_order():
     tasks, rep = h.parse_csv("estimate;actual\n4;6\n4;5\n")
     assert rep["used_row_order"] and tasks[0].estimated_on < tasks[1].estimated_on
+
+
+def test_loader_skips_tasks_already_stored_or_queued():
+    class Store(FakeStore):
+        def queued_documents(self, bank_id):
+            return {"T-2"}
+    store, bank = Store(), "history-loader"
+    tasks = [h.HistoryTask(f"T-{i}", "t", "Bug", "p", 2, 3, date(2024, 1, i), date(2024, 1, i + 1)) for i in range(1, 5)]
+    _load(store, bank, tasks[:1])
+    loader = h.Loader()
+    loader.start(store, bank, tasks, "x")
+    import time
+    while loader.status(bank)["state"] == "running":
+        time.sleep(0.01)
+    job = loader.status(bank)
+    assert job["queued"] == 2 and job["skipped_existing"] == 2

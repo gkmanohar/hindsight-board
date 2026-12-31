@@ -74,6 +74,7 @@ class MemoryStore(Protocol):
     def delete_bank(self, bank_id: str) -> None: ...
     def forget(self, bank_id: str, document_id: str) -> None: ...
     def documents(self, bank_id: str) -> list[dict]: ...
+    def queued_documents(self, bank_id: str) -> set[str]: ...
 
 
 # Consolidated observations can carry a trailing "(mentioned_at=...)" tag. It is noise on screen.
@@ -145,6 +146,23 @@ class HindsightStore:
             if r.status_code == 200:
                 total += int(r.json().get("total") or 0)
         return total
+
+    def queued_documents(self, bank_id):
+        """Document ids of retains still waiting or running, so a second load does not queue them twice."""
+        out: set[str] = set()
+        for status in ("pending", "processing"):
+            offset = 0
+            while True:
+                r = self._http("GET", f"/v1/default/banks/{bank_id}/operations",
+                               params={"status": status, "type": "retain", "limit": 100, "offset": offset, "exclude_parents": "true"})
+                if r.status_code != 200:
+                    break
+                body = r.json()
+                out |= {o["document_id"] for o in body.get("operations", []) if o.get("document_id")}
+                offset += 100
+                if offset >= int(body.get("total") or 0):
+                    break
+        return out
 
     def _http(self, method, path, **kw):
         import httpx
@@ -249,6 +267,9 @@ class FakeStore:
 
     def pending(self, bank_id):
         return 0
+
+    def queued_documents(self, bank_id):
+        return set()
 
     def retain(self, bank_id, content, *, context, timestamp, document_id, tags, wait=True):
         self.banks.setdefault(bank_id, []).append(

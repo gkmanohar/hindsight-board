@@ -8,6 +8,7 @@ night before and again at the venue, with real Hindsight and a real Groq key:
 --reset   delete the bank and load history again first (a clean start; the script also removes
           the note it teaches, so this is only needed if an earlier run was interrupted)
 --replay  also run the full 28-decision live replay and save it (takes a few minutes)
+--history also forecast the real SiP demo tasks from Hindsight memory and save the answers
 --teach   the note to teach after the first proposal, as in the demo script
 It ends with the pre-flight report. "READY" means every click on stage has a saved answer.
 """
@@ -24,6 +25,7 @@ ap.add_argument("--api", default="http://localhost:8000")
 ap.add_argument("--reset", action="store_true")
 ap.add_argument("--replay", action="store_true")
 ap.add_argument("--reuse", default="", help="comma list of proposal ids whose saved board answer is reused (saves Groq requests)")
+ap.add_argument("--history", action="store_true", help="also save forecasts for the real SiP tasks (load them first: scripts/load_sip_memory.py)")
 ap.add_argument("--teach", default="Dmitri Volkov is on leave Jan 5 to Apr 1.")
 a = ap.parse_args()
 c = httpx.Client(base_url=a.api, timeout=900)  # free-plan Groq calls can wait minutes
@@ -93,6 +95,16 @@ if a.replay:
                     print(f"\nFAIL  replay: {ev['message']}")
                 if ev["type"] == "done":
                     print(f"\rok    {'full replay saved':<34} {time.time() - t:5.1f}s")
+
+if a.history:
+    sip = next(h for h in c.get("/api/history").json() if h["id"] == "sip")
+    if sip["stored"] is None or sip["stored"] < sip["selected_for_memory"]:
+        print(f"FAIL  SiP memory has {sip['stored']} of {sip['selected_for_memory']} tasks. Run scripts/load_sip_memory.py and wait.")
+    else:
+        for t in sip["targets"]:
+            step(f"SiP {t['id']} forecast", "POST", "/api/history/sip/forecast", {"task_id": t["id"]})
+        for person in sip["people"]:
+            step(f"SiP new 6h task, developer {person}", "POST", "/api/history/sip/forecast", {"estimate": 6, "person": person})
 
 pf = c.get("/api/preflight").json()
 print("\nPre-flight:", json.dumps(pf["checks"]))
