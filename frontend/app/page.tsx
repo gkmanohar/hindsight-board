@@ -5,6 +5,7 @@ import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, X
 import WeeksBar from "@/components/WeeksBar";
 import Highlighted from "@/components/Highlighted";
 import RealHistory from "@/components/RealHistory";
+import StageCheck from "@/components/StageCheck";
 import { API, Advice, Forecast, Improved, OutcomeEvent, Premortem, Proposal, Sourced, Summary, get, post } from "@/lib/api";
 
 const BLANK: Proposal = { id: "custom", title: "Write your own", team: "Platform", kind: "migration", date: new Date().toISOString().slice(0, 10), text: "", predicted_weeks: 6, confidence: 80 };
@@ -193,6 +194,7 @@ export default function Home() {
           {health ? <>Memory: <b>{String(health.memory_store)}</b> · Model: <b>{String(health.llm)}</b>{health.demo_mode === "saved" && <> · <b>Offline mode</b></>}</> : "Connecting…"}
           <div><button onClick={seed} disabled={!!busy} className="mt-2 rounded bg-[var(--ink)] px-3 py-1.5 text-white disabled:opacity-50">{busy === "seed" ? "Loading 28 decisions…" : "Load company history"}</button></div>
           {seedNote && <div className="mt-1 text-xs">{seedNote}</div>}
+          <StageCheck />
         </div>
       </header>
       <nav aria-label="Sections" className="sticky top-0 z-10 -mx-5 mt-6 flex gap-1 overflow-x-auto border-b border-[var(--line)] bg-[var(--paper)]/95 px-5 py-2 text-sm backdrop-blur">

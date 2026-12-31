@@ -84,7 +84,13 @@ def preflight():
             store.recall(config.MAIN_BANK, "migration owner", limit=1)
             checks["hindsight"] = "ok"
         except Exception as exc:
-            checks["hindsight"] = f"FAIL {exc.__class__.__name__}: {str(exc)[:120]}"
+            text = str(exc)
+            if "404" in text or "Not Found" in text:
+                checks["hindsight"] = "FAIL company history not loaded yet: click Load company history"
+            elif "Connect" in exc.__class__.__name__ or "refused" in text.lower():
+                checks["hindsight"] = f"FAIL Hindsight not reachable at {config.HINDSIGHT_URL}"
+            else:
+                checks["hindsight"] = f"FAIL {exc.__class__.__name__}: {text.splitlines()[0][:100]}"
     pending = 0 if OFFLINE else _pending()
     if pending is None:
         checks["memory_loading"] = "FAIL could not read Hindsight's queue; check again"

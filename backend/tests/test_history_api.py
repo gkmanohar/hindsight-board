@@ -107,3 +107,11 @@ def test_example_jira_export_learns_each_persons_habit(client):
     ravi = client.post("/api/history/example-payments-team/forecast", json={"estimate": 6, "person": "Ravi"}).json()
     asha = client.post("/api/history/example-payments-team/forecast", json={"estimate": 6, "person": "Asha"}).json()
     assert ravi["tier"] == ["person", "size"] and ravi["expected"] > asha["expected"]
+
+
+def test_preflight_says_what_to_do_when_the_bank_is_missing(client, monkeypatch):
+    def missing(*a, **k):
+        raise RuntimeError("(404) Reason: Not Found HTTP response headers: <...>")
+    monkeypatch.setattr(main.store, "recall", missing)
+    monkeypatch.setattr(main, "OFFLINE", False)
+    assert client.get("/api/preflight").json()["checks"]["hindsight"] == "FAIL company history not loaded yet: click Load company history"
