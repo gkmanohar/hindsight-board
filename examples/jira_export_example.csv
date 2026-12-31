@@ -1,0 +1,61 @@
+Issue key,Summary,Issue Type,Assignee,Original Estimate,Time Spent,Created,Resolved
+PAY-101,KYC form (1),Task,Ravi,10800,16200,08/Jan/25 09:30 AM,09/Jan/25 09:30 AM
+PAY-102,Login timeout fix (2),Story,Asha,28800,25200,11/Jan/25 09:30 AM,12/Jan/25 09:30 AM
+PAY-103,Card vault cleanup (3),Task,Asha,28800,23400,12/Jan/25 09:30 AM,13/Jan/25 09:30 AM
+PAY-104,Refund export (4),Story,Meera,28800,61200,15/Jan/25 09:30 AM,18/Jan/25 09:30 AM
+PAY-105,Fraud rule (5),Story,Asha,28800,39600,16/Jan/25 09:30 AM,18/Jan/25 09:30 AM
+PAY-106,Invoice PDF (6),Task,Meera,14400,19800,18/Jan/25 09:30 AM,19/Jan/25 09:30 AM
+PAY-107,Invoice PDF (7),Story,Meera,10800,10800,20/Jan/25 09:30 AM,21/Jan/25 09:30 AM
+PAY-108,Settlement CSV (8),Task,Meera,10800,12600,23/Jan/25 09:30 AM,24/Jan/25 09:30 AM
+PAY-109,Login timeout fix (9),Task,Ravi,14400,14400,24/Jan/25 09:30 AM,25/Jan/25 09:30 AM
+PAY-110,Webhook retries (10),Task,Ravi,28800,46800,27/Jan/25 09:30 AM,29/Jan/25 09:30 AM
+PAY-111,Payout report (11),Bug,Asha,7200,7200,29/Jan/25 09:30 AM,30/Jan/25 09:30 AM
+PAY-112,KYC form (12),Task,Ravi,7200,12600,31/Jan/25 09:30 AM,01/Feb/25 09:30 AM
+PAY-113,Login timeout fix (13),Bug,Ravi,28800,45000,01/Feb/25 09:30 AM,03/Feb/25 09:30 AM
+PAY-114,Invoice PDF (14),Task,Ravi,43200,75600,04/Feb/25 09:30 AM,08/Feb/25 09:30 AM
+PAY-115,Refund export (15),Story,Ravi,14400,19800,06/Feb/25 09:30 AM,07/Feb/25 09:30 AM
+PAY-116,Login timeout fix (16),Story,Ravi,10800,21600,08/Feb/25 09:30 AM,09/Feb/25 09:30 AM
+PAY-117,Fraud rule (17),Bug,Ravi,21600,43200,10/Feb/25 09:30 AM,12/Feb/25 09:30 AM
+PAY-118,Payout report (18),Story,Meera,21600,25200,11/Feb/25 09:30 AM,12/Feb/25 09:30 AM
+PAY-119,Webhook retries (19),Bug,Asha,43200,34200,13/Feb/25 09:30 AM,15/Feb/25 09:30 AM
+PAY-120,Payout report (20),Task,Asha,10800,10800,16/Feb/25 09:30 AM,17/Feb/25 09:30 AM
+PAY-121,Fraud rule (21),Bug,Meera,28800,48600,18/Feb/25 09:30 AM,20/Feb/25 09:30 AM
+PAY-122,Refund export (22),Story,Ravi,21600,30600,20/Feb/25 09:30 AM,21/Feb/25 09:30 AM
+PAY-123,Login timeout fix (23),Story,Asha,10800,10800,21/Feb/25 09:30 AM,22/Feb/25 09:30 AM
+PAY-124,Login timeout fix (24),Story,Meera,10800,19800,23/Feb/25 09:30 AM,24/Feb/25 09:30 AM
+PAY-125,Invoice PDF (25),Bug,Meera,21600,21600,26/Feb/25 09:30 AM,27/Feb/25 09:30 AM
+PAY-126,Settlement CSV (26),Bug,Ravi,7200,7200,28/Feb/25 09:30 AM,01/Mar/25 09:30 AM
+PAY-127,Fraud rule (27),Story,Ravi,7200,14400,01/Mar/25 09:30 AM,02/Mar/25 09:30 AM
+PAY-128,Fraud rule (28),Bug,Asha,28800,23400,03/Mar/25 09:30 AM,04/Mar/25 09:30 AM
+PAY-129,Card vault cleanup (29),Task,Meera,57600,79200,06/Mar/25 09:30 AM,10/Mar/25 09:30 AM
+PAY-130,Card vault cleanup (30),Bug,Meera,57600,72000,07/Mar/25 09:30 AM,10/Mar/25 09:30 AM
+PAY-131,Refund export (31),Story,Meera,57600,54000,10/Mar/25 09:30 AM,12/Mar/25 09:30 AM
+PAY-132,Settlement CSV (32),Task,Ravi,21600,23400,12/Mar/25 09:30 AM,13/Mar/25 09:30 AM
+PAY-133,Invoice PDF (33),Task,Ravi,14400,23400,14/Mar/25 09:30 AM,15/Mar/25 09:30 AM
+PAY-134,Login timeout fix (34),Bug,Asha,21600,30600,15/Mar/25 09:30 AM,16/Mar/25 09:30 AM
+PAY-135,Ledger index (35),Bug,Meera,57600,64800,17/Mar/25 09:30 AM,20/Mar/25 09:30 AM
+PAY-136,Invoice PDF (36),Bug,Ravi,43200,57600,19/Mar/25 09:30 AM,22/Mar/25 09:30 AM
+PAY-137,KYC form (37),Story,Meera,10800,16200,22/Mar/25 09:30 AM,23/Mar/25 09:30 AM
+PAY-138,Card vault cleanup (38),Story,Meera,28800,45000,24/Mar/25 09:30 AM,26/Mar/25 09:30 AM
+PAY-139,Webhook retries (39),Task,Asha,14400,10800,26/Mar/25 09:30 AM,27/Mar/25 09:30 AM
+PAY-140,Fraud rule (40),Story,Ravi,57600,81000,28/Mar/25 09:30 AM,01/Apr/25 09:30 AM
+PAY-141,Payout report (41),Task,Meera,10800,14400,30/Mar/25 09:30 AM,31/Mar/25 09:30 AM
+PAY-142,Invoice PDF (42),Task,Asha,57600,72000,01/Apr/25 09:30 AM,04/Apr/25 09:30 AM
+PAY-143,Fraud rule (43),Story,Asha,28800,30600,02/Apr/25 09:30 AM,03/Apr/25 09:30 AM
+PAY-144,Fraud rule (44),Story,Asha,10800,7200,05/Apr/25 09:30 AM,06/Apr/25 09:30 AM
+PAY-145,Settlement CSV (45),Task,Asha,21600,23400,07/Apr/25 09:30 AM,08/Apr/25 09:30 AM
+PAY-146,Fraud rule (46),Story,Meera,57600,59400,09/Apr/25 09:30 AM,12/Apr/25 09:30 AM
+PAY-147,Login timeout fix (47),Task,Ravi,10800,16200,11/Apr/25 09:30 AM,12/Apr/25 09:30 AM
+PAY-148,Payout report (48),Bug,Asha,21600,12600,13/Apr/25 09:30 AM,14/Apr/25 09:30 AM
+PAY-149,Payout report (49),Task,Asha,21600,19800,14/Apr/25 09:30 AM,15/Apr/25 09:30 AM
+PAY-150,KYC form (50),Story,Ravi,28800,43200,17/Apr/25 09:30 AM,19/Apr/25 09:30 AM
+PAY-151,Fraud rule (51),Task,Meera,14400,18000,19/Apr/25 09:30 AM,20/Apr/25 09:30 AM
+PAY-152,Login timeout fix (52),Bug,Ravi,28800,61200,20/Apr/25 09:30 AM,23/Apr/25 09:30 AM
+PAY-153,Ledger index (53),Task,Ravi,7200,14400,22/Apr/25 09:30 AM,23/Apr/25 09:30 AM
+PAY-154,Webhook retries (54),Story,Ravi,21600,39600,24/Apr/25 09:30 AM,26/Apr/25 09:30 AM
+PAY-155,Login timeout fix (55),Bug,Meera,10800,12600,26/Apr/25 09:30 AM,27/Apr/25 09:30 AM
+PAY-156,Fraud rule (56),Bug,Asha,28800,43200,29/Apr/25 09:30 AM,01/May/25 09:30 AM
+PAY-157,Login timeout fix (57),Story,Ravi,28800,30600,30/Apr/25 09:30 AM,01/May/25 09:30 AM
+PAY-158,Webhook retries (58),Bug,Ravi,7200,12600,02/May/25 09:30 AM,03/May/25 09:30 AM
+PAY-159,Webhook retries (59),Story,Meera,43200,41400,04/May/25 09:30 AM,06/May/25 09:30 AM
+PAY-160,Fraud rule (60),Bug,Asha,7200,9000,06/May/25 09:30 AM,07/May/25 09:30 AM

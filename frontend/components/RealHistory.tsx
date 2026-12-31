@@ -77,6 +77,7 @@ function ForecastCard({ f }: { f: HistoryForecast }) {
           </ul>
         </div>
       )}
+      {f.memory_complete === false && <p className="mt-2 text-xs text-[var(--slip)]">Hindsight is still reading this history ({f.memory_tasks_total} tasks so far), so this forecast can change.</p>}
       {f.source === "saved" && <p className="mt-2 text-xs text-[var(--muted)]" title={f.fallback_reason}>Saved answer from the live rehearsal. The live call did not answer in time, or the app runs offline.</p>}
     </section>
   );

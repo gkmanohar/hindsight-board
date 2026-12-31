@@ -96,3 +96,14 @@ def test_preflight_lists_sip_tasks_without_a_saved_forecast(client, tmp_path, mo
     monkeypatch.setattr(demo_cache, "PATH", tmp_path / "empty.json")
     missing = client.get("/api/preflight").json()["missing"]
     assert [m for m in missing if m.startswith("history ")] == [f"history T-{t.id}" for t in sip_demo.targets()]
+
+
+def test_example_jira_export_learns_each_persons_habit(client):
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[2] / "examples" / "jira_export_example.csv").read_text()
+    r = client.post("/api/history/upload", json={"name": "Example payments team", "csv": text})
+    assert r.status_code == 200 and r.json()["report"]["unit"] == "seconds"
+    _wait("history-example-payments-team", 60)
+    ravi = client.post("/api/history/example-payments-team/forecast", json={"estimate": 6, "person": "Ravi"}).json()
+    asha = client.post("/api/history/example-payments-team/forecast", json={"estimate": 6, "person": "Asha"}).json()
+    assert ravi["tier"] == ["person", "size"] and ravi["expected"] > asha["expected"]
