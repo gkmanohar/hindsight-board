@@ -11,7 +11,7 @@ function hours(h: number) {
 }
 
 /** One forecast read from memory, with the arithmetic shown and, for a past task, a reveal of what happened. */
-function ForecastCard({ f }: { f: HistoryForecast }) {
+function ForecastCard({ f, children }: { f: HistoryForecast; children?: React.ReactNode }) {
   const [revealed, setRevealed] = useState(false);
   useEffect(() => setRevealed(false), [f]);
   const known = f.actual !== undefined;
@@ -77,6 +77,7 @@ function ForecastCard({ f }: { f: HistoryForecast }) {
           </ul>
         </div>
       )}
+      {children}
       {f.memory_complete === false && <p className="mt-2 text-xs text-[var(--slip)]">Hindsight is still reading this history ({f.memory_tasks_total} tasks so far), so this forecast can change.</p>}
       {f.source === "saved" && <p className="mt-2 text-xs text-[var(--muted)]" title={f.fallback_reason}>Saved answer from the live rehearsal. The live call did not answer in time, or the app runs offline.</p>}
     </section>
@@ -96,6 +97,8 @@ export default function RealHistory() {
   const [upName, setUpName] = useState("");
   const [upFile, setUpFile] = useState<File | null>(null);
   const [status, setStatus] = useState<LoadStatus | null>(null);
+  const [actual, setActual] = useState(0);
+  const [learn, setLearn] = useState<{ id: string; before: HistoryForecast; after: HistoryForecast | null; waiting: boolean } | null>(null);
 
   const load = () => get<HistoryItem[]>("/api/history").then(setItems).catch((e) => setErr(e.message));
   useEffect(() => {
@@ -125,7 +128,26 @@ export default function RealHistory() {
     try { await fn(); } catch (e) { setErr((e as Error).message); } finally { setBusy(""); }
   }
   const forecastTarget = (t: HistoryTarget) => run(t.id, async () => setFc(await post<HistoryForecast>(`/api/history/${hid}/forecast`, { task_id: t.id })));
-  const forecastNew = () => run("new", async () => setFc(await post<HistoryForecast>(`/api/history/${hid}/forecast`, { estimate: est, person, title })));
+  const forecastNew = () => run("new", async () => { setLearn(null); setActual(0); setFc(await post<HistoryForecast>(`/api/history/${hid}/forecast`, { estimate: est, person, title })); });
+  // "Record what happened": the real hours go into Hindsight, then the same task is forecast again once memory has them.
+  const record = () => run("record", async () => {
+    if (!fc || !(actual > 0)) throw new Error("Enter the real hours first.");
+    const before = fc;
+    const r = await post<{ task: { id: string } }>(`/api/history/${hid}/outcome`, { estimate: est, actual, person, title });
+    setLearn({ id: r.task.id, before, after: null, waiting: true });
+    for (let i = 0; i < 60; i++) {
+      const again = await post<HistoryForecast>(`/api/history/${hid}/forecast`, { estimate: est, person, title });
+      if (again.class.some((c) => c.id === r.task.id)) {
+        setLearn({ id: r.task.id, before, after: again, waiting: false });
+        setFc(again);
+        load();
+        return;
+      }
+      await new Promise((ok) => setTimeout(ok, 5000));
+    }
+    setLearn({ id: r.task.id, before, after: null, waiting: false });
+    throw new Error("Hindsight has not stored it after 5 minutes. On a free Groq plan it can wait for a rate limit; try the forecast again later.");
+  });
   const upload = () => run("upload", async () => {
     if (!upFile) throw new Error("Choose a CSV file first.");
     if (upFile.size > 5_000_000) throw new Error("The file is over 5 MB. Export fewer rows, for example one year.");
@@ -225,7 +247,25 @@ export default function RealHistory() {
 
       {busy && busy !== "upload" && busy !== "new" && <p className="mt-3 text-sm text-[var(--muted)]">Recalling past tasks from Hindsight…</p>}
       {err && <p className="mt-3 rounded bg-red-50 px-3 py-2 text-sm text-[var(--slip)]">{err}</p>}
-      {fc && <ForecastCard f={fc} />}
+      {fc && (
+        <ForecastCard f={fc}>
+          {!fc.task && fc.source !== "saved" && !learn && (
+            <div className="mt-3 flex flex-wrap items-end gap-3 rounded bg-[var(--paper)] p-3">
+              <p className="w-full text-sm font-medium">The task is done? Record what happened, and memory learns from it.</p>
+              <label className="text-xs">Real hours
+                <input type="number" min={0.25} step={0.25} value={actual || ""} onChange={(e) => setActual(Number(e.target.value))} className="mt-1 block w-24 rounded border border-[var(--line)] bg-white px-2 py-1 text-sm" />
+              </label>
+              <button onClick={record} disabled={!!busy || !(actual > 0)} className="rounded bg-[var(--ink)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Record and remember</button>
+            </div>
+          )}
+          {learn && (
+            <p className="mt-3 rounded bg-[var(--paper)] px-3 py-2 text-sm">
+              {learn.waiting && <>Saved as <b>{learn.id}</b>. Hindsight is reading it…</>}
+              {learn.after && <><b className="text-[var(--memory)]">Memory learned from {learn.id}.</b> The same task now forecasts {hours(learn.after.expected)} (was {hours(learn.before.expected)}){learn.after.p_on_time !== null && learn.before.p_on_time !== null && <>, on-time chance {learn.after.p_on_time}% (was {learn.before.p_on_time}%)</>}.</>}
+            </p>
+          )}
+        </ForecastCard>
+      )}
 
       <details className="mt-6 rounded-lg border border-[var(--line)] bg-white p-4">
         <summary className="cursor-pointer text-sm font-medium">Load your team&apos;s own history (CSV)</summary>

@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -49,6 +49,25 @@ def _upload_tasks(meta: dict) -> list[history.HistoryTask]:
             for t in meta["tasks"]]
 
 
+def _recorded_path(hid: str) -> Path:
+    return UPLOADS / "recorded" / f"{hid}.json"
+
+
+def _recorded(hid: str) -> list[dict]:
+    """Outcomes recorded in the app ("Record what happened"), kept on this machine only."""
+    try:
+        return json.loads(_recorded_path(hid).read_text())
+    except (OSError, ValueError):
+        return []
+
+
+def _as_of(hid: str) -> date:
+    """The day a new task is estimated on: after the history's last task and after any outcome recorded in the app."""
+    base = sip_demo.as_of() if hid == "sip" else date.fromisoformat(_uploads()[hid]["as_of"])
+    rec = _recorded(hid)
+    return max([base] + [date.fromisoformat(r["completed_on"]) + timedelta(days=1) for r in rec])
+
+
 def _bank(hid: str) -> str:
     if hid == "sip":
         return sip_demo.BANK
@@ -78,14 +97,14 @@ def list_histories():
     items = [{
         "id": "sip", "name": sip_demo.NAME, "kind": "real", "bank": sip_demo.BANK,
         "tasks_in_source": len(sip_demo.tasks()), "selected_for_memory": len(sip_demo.selection()),
-        "stored": _stored(sip_demo.BANK), "as_of": sip_demo.as_of().isoformat(), "people": sip_people,
+        "stored": _stored(sip_demo.BANK), "as_of": _as_of("sip").isoformat(), "people": sip_people,
         "targets": [sip_demo.target_view(t) for t in sip_demo.targets()],
         "backtest": _sip_curve()["summary"], "attribution": sip_demo.sip.ATTRIBUTION,
     }]
     for hid, meta in _uploads().items():
         items.append({"id": hid, "name": meta["name"], "kind": "upload", "bank": f"history-{hid}",
                       "tasks_in_source": len(meta["tasks"]), "selected_for_memory": len(meta["tasks"]),
-                      "stored": _stored(f"history-{hid}"), "as_of": meta["as_of"], "people": meta["people"][:12],
+                      "stored": _stored(f"history-{hid}"), "as_of": _as_of(hid).isoformat(), "people": meta["people"][:12],
                       "targets": [], "report": meta["report"]})
     return items
 
@@ -126,7 +145,7 @@ def _resolve(hid: str, body: ForecastIn) -> dict:
                 "actual": t.actual, "task": sip_demo.target_view(t)}
     if body.estimate is None or not (body.person or "").strip():
         raise HTTPException(422, "Give an estimate in hours and a person, or a task_id.")
-    as_of = sip_demo.as_of() if hid == "sip" else date.fromisoformat(_uploads()[hid]["as_of"])
+    as_of = _as_of(hid)
     try:
         when = date.fromisoformat(body.estimated_on) if body.estimated_on else as_of
     except ValueError:
@@ -170,6 +189,36 @@ def forecast(hid: str, body: ForecastIn):
             reason = ("offline mode has saved forecasts only for the demo tasks and the examples from rehearsal. "
                       "Run the backend live with Hindsight to forecast a new task")
         raise HTTPException(502, f"forecast failed: {reason}")
+
+
+# ---- Record what happened ---------------------------------------------------------------------
+
+class OutcomeIn(BaseModel):
+    estimate: float = Field(gt=0, le=10_000)
+    actual: float = Field(gt=0, le=10_000)
+    person: str = Field(min_length=1, max_length=60)
+    title: str = Field(default="", max_length=200)
+
+
+@router.post("/{hid}/outcome")
+def record_outcome(hid: str, body: OutcomeIn):
+    """A task estimated today has finished: its real hours go into Hindsight memory, so the next forecast learns from it."""
+    bank = _bank(hid)
+    if _state["offline"]:
+        raise HTTPException(400, "Recording an outcome needs live Hindsight. Offline mode only replays saved answers.")
+    when = _as_of(hid)
+    rec = _recorded(hid)
+    task = history.HistoryTask(f"R-{len(rec) + 1}", body.title.strip() or "Recorded in the app", "Recorded",
+                               body.person.strip(), body.estimate, body.actual, when, when)
+    _store().retain(bank, history.task_text(task), context="completed task, recorded in the app",
+                    timestamp=datetime.combine(when, datetime.min.time()), document_id=task.id,
+                    tags=history.task_tags(task), wait=False)
+    history.forget_cache(bank)
+    rec.append(task.to_dict())
+    _recorded_path(hid).parent.mkdir(parents=True, exist_ok=True)
+    _recorded_path(hid).write_text(json.dumps(rec))
+    return {"task": task.to_dict(), "as_of": _as_of(hid).isoformat(),
+            "note": "Hindsight is reading it now. The next forecast includes it once it is stored."}
 
 
 # ---- Upload -----------------------------------------------------------------------------------

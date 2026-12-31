@@ -115,3 +115,17 @@ def test_preflight_says_what_to_do_when_the_bank_is_missing(client, monkeypatch)
     monkeypatch.setattr(main.store, "recall", missing)
     monkeypatch.setattr(main, "OFFLINE", False)
     assert client.get("/api/preflight").json()["checks"]["hindsight"] == "FAIL company history not loaded yet: click Load company history"
+
+
+def test_recorded_outcome_goes_into_memory_and_the_next_forecast_uses_it(client):
+    client.post("/api/history/sip/load")
+    _wait(sip_demo.BANK, len(sip_demo.selection()))
+    dev = sip_demo.active_developers()[0]
+    before = client.post("/api/history/sip/forecast", json={"estimate": 6, "person": dev}).json()
+    r = client.post("/api/history/sip/outcome", json={"estimate": 6, "actual": 30, "person": dev, "title": "Add export"})
+    assert r.status_code == 200, r.text
+    assert r.json()["task"]["id"] == "R-1" and r.json()["as_of"] > before["estimated_on"]
+    after = client.post("/api/history/sip/forecast", json={"estimate": 6, "person": dev}).json()
+    assert after["class"][-1]["id"] == "R-1" and after["estimated_on"] == r.json()["as_of"]
+    assert after["expected"] >= before["expected"]
+    assert client.get("/api/history").json()[0]["as_of"] == r.json()["as_of"]
