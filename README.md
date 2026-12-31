@@ -12,6 +12,12 @@ Built for Hack with Hyderabad 4.0 on [Hindsight](https://github.com/vectorize-io
 
 ![Same proposal, without memory and with Hindsight memory](content/images/split_screen_P-A.png)
 
+**Tested on a real company.** 3,867 real software tasks from Software in Partnership (2004 to 2014) are Hindsight memories.
+On 865 tasks the method never saw, memory cut the average miss from 7.2 to 6.5 hours, and the method was frozen in git
+before that one run. See [Real history](#real-history-a-real-company-and-your-own-team).
+
+![Real history: tested on 865 tasks the method never saw](content/images/real_history.png)
+
 ## Try it in 2 minutes (no keys)
 Saved mode answers from the rehearsal run, with no Groq key and no Hindsight. After the install, it makes no network calls.
 ```bash
