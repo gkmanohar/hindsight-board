@@ -138,7 +138,7 @@ export default function RealHistory() {
   const s = curve?.summary;
   return (
     <div>
-      <h2 className="mt-14 text-3xl font-semibold">Real history: does it hold on data it never saw?</h2>
+      <h2 id="real" className="mt-14 scroll-mt-16 text-3xl font-semibold">Real history: does it hold on data it never saw?</h2>
       <p className="mt-2 max-w-3xl text-[var(--muted)]">
         The 28 decisions above are synthetic. This is a real company: {s ? "3,867" : "thousands of"} software tasks from Software in Partnership, 2004 to 2014,
         each with the developer&apos;s estimate and the hours it really took. Every past task is a Hindsight memory. The method was chosen on 2004–2009 and

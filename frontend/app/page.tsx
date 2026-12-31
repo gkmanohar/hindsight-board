@@ -195,9 +195,14 @@ export default function Home() {
           {seedNote && <div className="mt-1 text-xs">{seedNote}</div>}
         </div>
       </header>
+      <nav aria-label="Sections" className="sticky top-0 z-10 -mx-5 mt-6 flex gap-1 overflow-x-auto border-b border-[var(--line)] bg-[var(--paper)]/95 px-5 py-2 text-sm backdrop-blur">
+        {[["judge", "Judge a proposal"], ["learn", "Does it learn?"], ["real", "Real company"], ["patterns", "Patterns"]].map(([id, label]) => (
+          <a key={id} href={`#${id}`} className="whitespace-nowrap rounded px-3 py-1 font-medium hover:bg-white">{label}</a>
+        ))}
+      </nav>
       {err && <p role="alert" className="mt-4 rounded border border-[var(--slip)] bg-white p-3 text-[var(--slip)]">{err}</p>}
 
-      <h2 className="mt-12 text-3xl font-semibold">Judge a proposal</h2>
+      <h2 id="judge" className="mt-12 scroll-mt-16 text-3xl font-semibold">Judge a proposal</h2>
       <div className="mt-4 flex flex-wrap gap-2">
         {[...proposals, BLANK].map((p) => (
           <button key={p.id} onClick={() => { setSel(p); setAdvice(null); setPm(null); setBetter(null); }} aria-pressed={sel?.id === p.id}
@@ -301,7 +306,7 @@ export default function Home() {
         </>
       )}
 
-      <h2 className="mt-14 text-3xl font-semibold">Does it learn?</h2>
+      <h2 id="learn" className="mt-14 scroll-mt-16 text-3xl font-semibold">Does it learn?</h2>
       <p className="mt-2 max-w-2xl text-[var(--muted)]">Replay starts with an empty memory and walks through company history in date order. Before each outcome is known, the board forecasts it. Then the outcome goes into memory. Lower error is better.</p>
       <div className="mt-4 flex gap-2">
         <button onClick={() => startReplay(false)} disabled={!!busy} className="rounded bg-[var(--memory)] px-4 py-2 font-medium text-white disabled:opacity-50">{busy === "replay" ? "Replaying…" : "Replay 28 decisions live"}</button>
@@ -327,7 +332,7 @@ export default function Home() {
 
       <RealHistory />
 
-      <h2 className="mt-14 text-3xl font-semibold">Patterns it found by itself</h2>
+      <h2 id="patterns" className="mt-14 scroll-mt-16 text-3xl font-semibold">Patterns it found by itself</h2>
       <p className="mt-2 max-w-2xl text-[var(--muted)]">Nobody told the board these. It recalls every past decision from Hindsight, reads its owner, spike, key-person risk, slip ratio and incidents, then groups and counts. No model writes these numbers, so each one traces to the decisions listed with it.</p>
       <button onClick={loadPatterns} disabled={!!busy} className="mt-4 rounded bg-[var(--ink)] px-4 py-2 text-white disabled:opacity-50">{busy === "patterns" ? "Reading memory…" : "Show failure patterns"}</button>
       {patterns && (
