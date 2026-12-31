@@ -209,7 +209,7 @@ python band/offline_demo.py
 3. From the `band/` folder: `python board_agents.py` (add `DEMO_MODE=saved` to run without Hindsight or Groq). It prints `OK ... online`, or `FAIL` with the reason for each agent.
 4. Create a room with you and the three agents, and post a proposal with `@skeptic`.
 
-Tests: `tests/test_band_agents.py` (9 tests) covers mention cleaning, replies to the sender, the no-loop rule, usage help, memory failure, and the offline answers.
+Tests: `tests/test_band_agents.py` (12 tests) covers mention cleaning, replies to the sender, the no-loop rule, usage help, memory failure, the offline answers, and task forecasts from the real company.
 
 ## Real history: a real company, and your own team
 The 28 Halcyon decisions are synthetic. To check the idea on data the board never saw, it also reads a real company:
@@ -249,7 +249,7 @@ Data: SiP Task Effort Estimation, 2019, Dr Stephen Cullum / Software in Partners
 `backend/data/sip/` unchanged (see its LICENSE.md and README.md).
 
 ## Tests
-`cd backend && USE_FAKE_MEMORY=1 DEV_STUB=1 pytest` (65 tests, 9 of them for the Band agents, which run when `band-sdk` is installed) runs offline with a keyword-matching fake store and a stub LLM. These exist only for CI. The demo runs on real Hindsight.
+`cd backend && USE_FAKE_MEMORY=1 DEV_STUB=1 pytest` (70 tests, 12 of them for the Band agents, which run when `band-sdk` is installed) runs offline with a keyword-matching fake store and a stub LLM. These exist only for CI. The demo runs on real Hindsight.
 
 `node scripts/stage_test.mjs` clicks through the whole demo in a real browser with the backend in offline mode (`DEMO_MODE=saved`): every proposal, the post-mortem, the rewrite, the saved replay, failure patterns, the real-company result and the stage check. CI runs it on every push.
 
