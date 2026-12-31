@@ -1,0 +1,83 @@
+// Clicks through the stage demo in a real browser, in offline mode, and fails on any broken step.
+// Run with the backend in DEMO_MODE=saved on :8000 and the frontend on :3000:
+//   node scripts/stage_test.mjs [http://localhost:3000] [screenshot-dir]
+// CI runs it on every push, so a demo that breaks offline never reaches the stage.
+import { createRequire } from "node:module";
+
+// require() also finds a globally installed Playwright (NODE_PATH); import does not.
+const { chromium } = createRequire(import.meta.url)("playwright");
+
+const BASE = process.argv[2] ?? "http://localhost:3000";
+const SHOTS = process.argv[3];
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+const problems = [];
+page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
+page.on("response", (r) => {
+  if (r.url().includes("/api/") && r.status() >= 500) problems.push(`${r.status()} from ${new URL(r.url()).pathname}`);
+});
+
+let n = 0;
+async function step(name, fn) {
+  const t = Date.now();
+  try {
+    await fn();
+    console.log(`ok    ${name} (${Date.now() - t} ms)`);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${String(++n).padStart(2, "0")}.png` });
+  } catch (e) {
+    problems.push(`${name}: ${e.message.split("\n")[0]}`);
+    console.log(`FAIL  ${name}`);
+  }
+}
+const click = async (label, apiPath) => {
+  const wait = page.waitForResponse((r) => r.url().includes(apiPath) && r.ok(), { timeout: 30_000 });
+  await page.getByRole("button", { name: label }).first().click();
+  await wait;
+};
+
+await step("page loads in offline mode", async () => {
+  await page.goto(BASE, { waitUntil: "networkidle", timeout: 120_000 });
+  await page.getByText("Offline mode", { exact: true }).waitFor({ timeout: 30_000 });
+});
+
+// Proposal buttons only (the Large text toggle in the section bar also has aria-pressed).
+const proposals = await page.locator('main > div > button[aria-pressed]').allInnerTexts();
+if (proposals.length < 2) problems.push(`found ${proposals.length} proposals`);
+for (const [i, title] of proposals.filter((t) => t !== "Write your own").entries()) {
+  await step(`ask the board: ${title}`, async () => {
+    await page.getByRole("button", { name: title, exact: true }).click();
+    await click("Ask the board", "/api/advise");
+    await page.getByText("chance of landing within plan").first().waitFor();
+  });
+  if (i === 0) {
+    await step("post-mortem", () => click("Write the post-mortem now", "/api/premortem"));
+    await step("rewrite", () => click("Rewrite it the way that works", "/api/improve"));
+  }
+}
+
+await step("saved replay and learning curve", async () => {
+  await click("Play saved run", "/api/replay/cached");
+  await page.locator(".recharts-line").first().waitFor({ timeout: 60_000 });
+});
+await step("failure patterns", () => click("Show failure patterns", "/api/patterns"));
+await step("real company result", async () => {
+  await page.getByRole("link", { name: "Real company" }).click();
+  await page.getByText(/865 tasks it never saw/).waitFor({ timeout: 30_000 });
+  await page.getByText("Average miss so far, in date order").waitFor();
+});
+await step("stage check", async () => {
+  await page.getByRole("button", { name: "Stage check" }).click();
+  await page.getByText(/Ready|Not ready/).first().waitFor();
+});
+await step("large text mode", async () => {
+  await page.getByRole("button", { name: "Large text" }).click();
+  if ((await page.evaluate(() => document.documentElement.style.fontSize)) !== "125%") throw new Error("font size not changed");
+  await page.getByRole("button", { name: "Normal text" }).click();
+});
+
+await browser.close();
+if (problems.length) {
+  console.log(`\n${problems.length} problem(s):\n- ${problems.join("\n- ")}`);
+  process.exit(1);
+}
+console.log("\nStage demo works offline.");

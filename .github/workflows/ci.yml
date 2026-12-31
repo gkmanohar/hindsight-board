@@ -43,3 +43,39 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm run build
+
+  stage:
+    # The whole demo, clicked in a real browser with no keys and no network calls (DEMO_MODE=saved).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        run: |
+          pip install -r backend/requirements.txt
+          (cd frontend && npm ci && npm run build)
+          npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Start backend (offline) and frontend
+        run: |
+          (cd backend && DEMO_MODE=saved nohup uvicorn app.main:app --port 8000 > ../backend.log 2>&1 &)
+          (cd frontend && nohup npx next start -p 3000 > ../frontend.log 2>&1 &)
+          for i in $(seq 1 60); do curl -sf localhost:8000/api/health && curl -sf -o /dev/null localhost:3000 && break; sleep 2; done
+      - name: Click through the demo
+        run: mkdir -p shots && node scripts/stage_test.mjs http://localhost:3000 shots
+      - name: Screenshots and logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage-failure
+          path: |
+            shots
+            backend.log
+            frontend.log
