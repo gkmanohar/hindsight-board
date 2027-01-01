@@ -269,6 +269,7 @@ def main() -> None:
     ap.add_argument("--no-browser", action="store_true")
     a = ap.parse_args()
     os.chdir(ROOT)
+    sys.stdout.reconfigure(line_buffering=True)  # each line appears at once, also when written to a log file
     for sig in ("SIGTERM", "SIGHUP", "SIGBREAK"):  # window closed or process stopped: clean up like Ctrl+C
         if hasattr(signal, sig):
             signal.signal(getattr(signal, sig), lambda *_: (_ for _ in ()).throw(KeyboardInterrupt))
