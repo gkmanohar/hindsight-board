@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Curve, HistoryForecast, HistoryItem, HistoryTarget, LoadStatus, Recalled, get, post } from "@/lib/api";
 
@@ -13,12 +13,15 @@ function hours(h: number) {
 /** One forecast read from memory, with the arithmetic shown and, for a past task, a reveal of what happened. */
 function ForecastCard({ f, children }: { f: HistoryForecast; children?: React.ReactNode }) {
   const [revealed, setRevealed] = useState(false);
+  const card = useRef<HTMLElement>(null);
   useEffect(() => setRevealed(false), [f]);
+  // A new forecast lands below the buttons: bring it on screen, so the audience sees it without a scroll.
+  useEffect(() => { card.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [f]);  // a block: newer browsers return a Promise, which React would take for a cleanup
   const known = f.actual !== undefined;
   const closer = known && f.memory_error !== undefined && f.estimate_error !== undefined
     ? (f.memory_error < f.estimate_error ? "memory" : f.memory_error > f.estimate_error ? "estimate" : "tie") : null;
   return (
-    <section className="mt-4 rounded-lg border-2 border-[var(--memory)] bg-white p-5">
+    <section ref={card} className="mt-4 scroll-mt-20 rounded-lg border-2 border-[var(--memory)] bg-white p-5">
       {f.task && <p className="text-sm text-[var(--muted)]">{f.task.id} · {f.task.work_type} · estimated {f.task.estimated_on} by person {f.task.person}</p>}
       {f.task && <p className="mt-1 font-medium">{f.task.title}</p>}
       <div className="mt-3 grid gap-4 sm:grid-cols-3">
