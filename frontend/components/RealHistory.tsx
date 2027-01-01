@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useScrollIntoView } from "@/lib/useScrollIntoView";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Curve, HistoryForecast, HistoryItem, HistoryTarget, LoadStatus, OwnTest, Recalled, get, post } from "@/lib/api";
+import { Curve, HistoryForecast, HistoryItem, HistoryTarget, ImportReport, LoadStatus, OwnTest, Recalled, get, post } from "@/lib/api";
 
 const REPO = "https://github.com/gkmanohar/hindsight-board";
 
@@ -144,6 +144,7 @@ export default function RealHistory() {
   const [title, setTitle] = useState("");
   const [upName, setUpName] = useState("");
   const [upFile, setUpFile] = useState<File | null>(null);
+  const [offlineReport, setOfflineReport] = useState<ImportReport | null>(null);
   const [status, setStatus] = useState<LoadStatus | null>(null);
   const [actual, setActual] = useState(0);
   const [question, setQuestion] = useState("");
@@ -207,7 +208,12 @@ export default function RealHistory() {
     if (!upFile) throw new Error("Choose a CSV file first.");
     if (upFile.size > 5_000_000) throw new Error("The file is over 5 MB. Export fewer rows, for example one year.");
     const text = await upFile.text();
-    const r = await post<{ id: string }>("/api/history/upload", { name: upName || upFile.name.replace(/\.csv$/i, ""), csv: text });
+    const r = await post<{ id: string | null; offline?: boolean; report?: ImportReport }>("/api/history/upload", { name: upName || upFile.name.replace(/\.csv$/i, ""), csv: text });
+    if (r.offline || !r.id) {
+      setOfflineReport(r.report ?? null);
+      return;
+    }
+    setOfflineReport(null);
     await load();
     setHid(r.id);
   });
@@ -393,6 +399,15 @@ export default function RealHistory() {
           </p>
         )}
         {h?.kind === "upload" && h.report?.own_test && <OwnTestResult t={h.report.own_test} />}
+        {offlineReport && (
+          <>
+            <p className="mt-3 text-xs text-[var(--muted)]">
+              {offlineReport.tasks} tasks read ({offlineReport.first} to {offlineReport.last}, times in {offlineReport.unit}).
+              Offline mode: your file was tested here and not stored. Loading it into memory needs live Hindsight.
+            </p>
+            {offlineReport.own_test && <OwnTestResult t={offlineReport.own_test} />}
+          </>
+        )}
       </details>
       {curve && <p className="mt-3 text-xs text-[var(--muted)]">Data: {curve.attribution}</p>}
     </div>

@@ -75,6 +75,14 @@ await step("ask the memory directly", async () => {
   await page.getByRole("button", { name: "server installs and upgrades" }).click();
   await page.getByText("Saved answer from the live rehearsal.", { exact: true }).waitFor({ timeout: 30_000 });
 });
+await step("own team file, tested offline", async () => {
+  const rows = Array.from({ length: 12 }, (_, i) => `P-${i + 1},Task ${i + 1},Story,Asha,4,${6 + (i % 3)},2024-01-${String(i + 1).padStart(2, "0")},2024-01-${String(i + 2).padStart(2, "0")}`);
+  const csv = "id,title,type,assignee,estimate,actual,created,resolved\n" + rows.join("\n");
+  await page.getByText("Load your team's own history (CSV)").click();
+  await page.locator('input[type=file]').setInputFiles({ name: "team.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await page.getByRole("button", { name: "Load into memory" }).click();
+  await page.getByText("Tested on your own past tasks").waitFor({ timeout: 30_000 });
+});
 await step("stage check", async () => {
   await page.getByRole("button", { name: "Stage check" }).click();
   await page.getByText(/Ready|Not ready/).first().waitFor();

@@ -292,12 +292,13 @@ class UploadIn(BaseModel):
 
 @router.post("/upload")
 def upload(body: UploadIn):
-    if _state["offline"]:
-        raise HTTPException(400, "Uploading a history needs live Hindsight. Offline mode only replays saved answers.")
     try:
         tasks, report = history.parse_csv(body.csv, body.unit)
     except history.ImportError_ as exc:
         raise HTTPException(422, str(exc)) from None
+    if _state["offline"]:
+        # No Hindsight offline, so nothing is stored. The own-history test is arithmetic on the rows, so it still runs.
+        return {"id": None, "offline": True, "report": {**report, "own_test": history.own_backtest(tasks)}}
     existing = _uploads()
     hid = re.sub(r"[^a-z0-9]+", "-", body.name.lower()).strip("-")[:30] or "team"
     if hid == "sip":

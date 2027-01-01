@@ -194,3 +194,14 @@ def test_committed_saved_answers_cover_every_real_company_click(client, monkeypa
     for q in history_api.EXAMPLE_QUESTIONS:
         assert saved[history_api._recall_key("sip", q, None)]["payload"]["memories"]
     assert not any('"id": "R-' in json.dumps(v) for k, v in saved.items() if ":sip:" in k)
+
+
+def test_offline_upload_tests_the_file_without_storing_it(client, monkeypatch):
+    """Backup plan on stage: no Hindsight, yet a team's file still gets its own-history test."""
+    monkeypatch.setitem(history_api._state, "offline", True)
+    rows = "\n".join(f"P-{i},Task {i},Story,Asha,4,{6 + i % 3},2024-01-{i:02d},2024-01-{i + 1:02d}" for i in range(1, 11))
+    r = client.post("/api/history/upload", json={"name": "Payments team", "csv": "id,title,type,assignee,estimate,actual,created,resolved\n" + rows})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["offline"] and body["id"] is None and body["report"]["own_test"]["scored"] == 6
+    assert not any(h["kind"] == "upload" for h in client.get("/api/history").json())
