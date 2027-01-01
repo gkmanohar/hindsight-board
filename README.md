@@ -18,6 +18,8 @@ before that one run. See [Real history](#real-history-a-real-company-and-your-ow
 
 ![Real history: tested on 865 tasks the method never saw](content/images/real_history.png)
 
+![One real task, T-14247: the estimate said 14h, Hindsight memory said 9.2h, it took 9.9h. The card shows the formula and the 27 past tasks it used](content/images/real_card.png)
+
 ## Try it in 2 minutes (no keys)
 Saved mode answers from the rehearsal run, with no Groq key and no Hindsight. After the install, it makes no network calls.
 ```bash
