@@ -132,3 +132,23 @@ def test_every_run_calls_load_so_old_memory_gets_exact_tags(sd, monkeypatch, cap
     sd.load_memory()
     assert posts == [f"{sd.API}/api/seed"]
     assert "added exact tags to 56" in capsys.readouterr().out
+
+
+def test_groq_budget_warns_when_a_model_is_nearly_used_up(sd, monkeypatch, capsys):
+    import email.message
+
+    class R:
+        def __init__(self, n):
+            self.headers = email.message.Message()
+            self.headers["x-ratelimit-remaining-requests"] = str(n)
+        def __enter__(self):
+            return self
+        def __exit__(self, *a):
+            return False
+    left = iter([80, 60, 3])
+    sent = []
+    monkeypatch.setattr(sd.urllib.request, "urlopen", lambda req, timeout: sent.append(req) or R(next(left)))
+    assert sd.groq_budget("secret-key") == {"openai/gpt-oss-20b": 80, "openai/gpt-oss-120b": 60, "qwen/qwen3.8-27b": 3}
+    out = capsys.readouterr().out
+    assert "WARN" in out and "qwen3.8-27b 3" in out and "secret-key" not in out
+    assert all(r.get_header("Authorization") == "Bearer secret-key" for r in sent)

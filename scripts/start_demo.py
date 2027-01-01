@@ -280,6 +280,45 @@ def build_page(npm: str) -> bool:
     return ok
 
 
+GROQ_MODELS = ("openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b")  # the app's and Hindsight's models
+LOW = 25  # requests left today below which the demo could run short
+
+
+def groq_budget(key: str) -> dict[str, int]:
+    """Requests left today per Groq model, from Groq's own rate-limit headers (one 1-token request each).
+    The free plan gives each model 100 requests a day: a memory load or a rehearsal on demo day can use them up."""
+    left: dict[str, int] = {}
+    for model in GROQ_MODELS:
+        req = urllib.request.Request("https://api.groq.com/openai/v1/chat/completions", method="POST",
+                                     data=json.dumps({"model": model, "max_tokens": 1,
+                                                      "messages": [{"role": "user", "content": "hi"}]}).encode(),
+                                     headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json",
+                                              # Groq's front door refuses Python's default client name (error 1010).
+                                              "User-Agent": "hindsight-board-start-demo"})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                headers = r.headers
+        except urllib.error.HTTPError as e:
+            headers = e.headers
+        except (urllib.error.URLError, OSError, TimeoutError):
+            say("WARN", "could not reach Groq to count today's requests (check the internet connection)")
+            return left
+        try:
+            left[model] = int(headers.get("x-ratelimit-remaining-requests", ""))
+        except ValueError:
+            continue
+    if not left:
+        say("WARN", "could not read today's Groq request counts (the key may be wrong; the demo can still run)")
+    else:
+        line = ", ".join(f"{m.split('/')[-1]} {n}" for m, n in left.items())
+        if min(left.values()) < LOW:
+            say("WARN", f"Groq requests left today: {line}. Low: live answers may switch to saved ones. "
+                        "Do not load memory or rehearse again today; the limit refills over 24 hours")
+        else:
+            say("ok", f"Groq requests left today: {line}")
+    return left
+
+
 def load_memory() -> None:
     """Queue whatever memory is missing. Both loads skip what is already stored, so this is safe every time."""
     # Every run: queues only missing decisions, and adds the exact tags to memory loaded before they existed.
@@ -357,6 +396,7 @@ def main() -> None:
             stop("no Groq key in backend/.env",
                  "copy .env.example to backend/.env and put your key after GROQ_API_KEY=, or use --offline")
         say("ok", "Groq key found (not shown)")
+        groq_budget(key)
         start_hindsight(key, cfg.get("HINDSIGHT_URL", HINDSIGHT).rstrip("/"))
     start_app(npm, a.offline, key)
     if not a.offline and not a.no_load:

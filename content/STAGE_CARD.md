@@ -2,9 +2,13 @@
 
 Every number below comes from a real run. Full script: `DEMO_AND_CONTENT.md`.
 
+## The day before (Jan 8)
+Run `python scripts/start_demo.py` once and wait for **READY**. Memory loads and practice runs use Groq's free daily limit (100 requests per model), so finish them the day before. **On Jan 9, do not load memory or rehearse again.**
+
 ## Before you go on (10 minutes before)
 1. Open Docker Desktop and wait for "running". Then, in the project folder: `python scripts/start_demo.py`
 2. Wait for **READY**. Click **Stage check** in the app: every line passes.
+   The starter prints **Groq requests left today**. If it says WARN (low), the demo still works, but some answers may come from the saved rehearsal.
 3. Click **Large text** in the top bar if a projector is used.
 4. **Network dead?** Press Ctrl+C, then `python scripts/start_demo.py --offline`. Wait for **READY**. Say: "The venue network is down, so these are the answers from our live rehearsal."
 
