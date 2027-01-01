@@ -352,16 +352,32 @@ def tags_for(d: dict) -> list[str]:
     return [f"team:{d['team'].lower()}", f"kind:{d['kind']}", f"decision:{d['id']}"]
 
 
+def _yes(v: bool) -> str:
+    return "yes" if v else "no"
+
+
+def proposal_tags(d: dict) -> list[str]:
+    """The plan's conditions as exact tags, known on the day of the decision. Hindsight rephrases the text it
+    extracts differently on each load; these tags come back exactly as stored."""
+    return tags_for(d) + [f"named_owner:{_yes(not d['owner'].startswith('none'))}", f"spike:{_yes(d['spike'])}",
+                          f"key_person_risk:{_yes(d['key_person_risk'])}"]
+
+
+def outcome_tags(d: dict) -> list[str]:
+    """The slip, as the outcome text states it (one decimal). Only on the outcome, so a replay cannot see it early."""
+    return tags_for(d) + [f"slip:{d['actual_weeks'] / d['predicted_weeks']:.1f}"]
+
+
 def retain_proposal(store: MemoryStore, bank: str, d: dict, wait: bool = True) -> None:
     store.retain(bank, proposal_text(d), context="decision proposal",
                  timestamp=datetime.fromisoformat(d["decided_at"]), document_id=f"{d['id']}-proposal",
-                 tags=tags_for(d), wait=wait)
+                 tags=proposal_tags(d), wait=wait)
 
 
 def retain_outcome(store: MemoryStore, bank: str, d: dict, wait: bool = True) -> None:
     store.retain(bank, outcome_text(d), context="decision outcome",
                  timestamp=datetime.fromisoformat(d["outcome_at"]), document_id=f"{d['id']}-outcome",
-                 tags=tags_for(d), wait=wait)
+                 tags=outcome_tags(d), wait=wait)
 
 
 def ensure_bank_safe(store: MemoryStore, bank: str) -> None:

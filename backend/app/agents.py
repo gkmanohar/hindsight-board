@@ -479,15 +479,31 @@ CONDITIONS = ("named_owner", "spike", "key_person_risk")
 
 def all_profiles(store: MemoryStore, bank: str, exclude: str | None = None) -> list[dict]:
     """Every past decision with a remembered outcome, as Hindsight remembers it."""
-    kinds = {}
+    kinds, tags = {}, {}
     for d in store.documents(bank):
+        tags[d["id"]] = dict(t.split(":", 1) for t in d["tags"] if ":" in t)
         if d["id"].endswith("-outcome"):
             did = d["id"][: -len("-outcome")]
-            kinds[did] = next((t.split(":", 1)[1] for t in d["tags"] if t.startswith("kind:")), None)
+            kinds[did] = tags[d["id"]].get("kind")
     kinds.pop(exclude, None)
+    exact = {did: p for did, kind in kinds.items() if (p := profile_from_tags(did, kind, tags))}
     with ThreadPoolExecutor(max_workers=6) as pool:
-        found = list(pool.map(lambda kv: decision_profile(store, bank, kv[0], kv[1]), kinds.items()))
-    return sorted((x for x in found if x and x.get("ratio")), key=lambda x: x["id"])
+        # Banks loaded before the tags existed: read the conditions from the recalled text instead.
+        found = list(pool.map(lambda kv: decision_profile(store, bank, kv[0], kv[1]),
+                              [kv for kv in kinds.items() if kv[0] not in exact]))
+    return sorted((x for x in [*exact.values(), *found] if x and x.get("ratio")), key=lambda x: x["id"])
+
+
+def profile_from_tags(did: str, kind: str | None, tags: dict[str, dict[str, str]]) -> dict | None:
+    """A past decision from the exact tags stored with it in Hindsight, or None if it has none."""
+    plan, out = tags.get(f"{did}-proposal", {}), tags.get(f"{did}-outcome", {})
+    if not all(c in plan for c in CONDITIONS) or "slip" not in out:
+        return None
+    try:
+        ratio = float(out["slip"])
+    except ValueError:
+        return None
+    return {"id": did, "kind": kind, "ratio": ratio, **{c: plan[c] == "yes" for c in CONDITIONS}}
 
 
 def reference_class(store: MemoryStore, bank: str, p: dict, cond: dict) -> tuple[list[dict], list[str]]:

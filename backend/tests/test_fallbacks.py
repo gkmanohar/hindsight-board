@@ -416,3 +416,62 @@ def test_second_load_click_stores_nothing_new(monkeypatch):
     monkeypatch.setattr(main.store, "retain", lambda *a, **k: calls.append(a))
     r = c.post("/api/seed").json()
     assert r["retained_documents"] == 0 and r["already_stored"] == 2 * len(main.DECISIONS) and not calls
+
+
+def _tagged_bank(name):
+    from app.agents import _PROFILES
+    from app.memory import FakeStore, retain_outcome, retain_proposal
+    from app.seed_data import DECISIONS
+    _PROFILES.clear()
+    store = FakeStore()
+    for d in DECISIONS:
+        retain_proposal(store, name, d)
+        retain_outcome(store, name, d)
+    return store
+
+
+def test_the_four_stage_forecasts_equal_the_true_data():
+    """Read from exact tags, the forecasts are the same on every load of memory."""
+    from app.agents import apply_reference_class
+    from app.seed_data import PROPOSALS
+    store = _tagged_bank("rc-stage")
+    want = {"P-A": (18.0, 25.0, ["D-003", "D-020"]), "P-B": (11.1, 16.7, ["D-004", "D-010", "D-018", "D-024"]),
+            "P-C": (3.0, 87.5, ["D-005", "D-007", "D-011", "D-017", "D-022", "D-027"]),
+            "P-D": (3.0, 71.4, ["D-002", "D-009", "D-013", "D-021", "D-025"])}
+    for p in PROPOSALS:
+        f = {"expected_weeks": p["predicted_weeks"], "p_on_time": 70.0}
+        assert apply_reference_class(store, "rc-stage", p, f, [])
+        got = (f["expected_weeks"], f["p_on_time"], [x["id"] for x in f["reference_class"]["decisions"]])
+        assert got == want[p["id"]], p["id"]
+
+
+def test_exact_tags_win_over_reworded_text(monkeypatch):
+    """Hindsight rewords extracted facts on each load; a tagged decision never goes back to the text."""
+    from app import agents
+    store = _tagged_bank("rc-tags")
+    monkeypatch.setattr(agents, "decision_profile", lambda *a: (_ for _ in ()).throw(AssertionError("text read")))
+    d020 = next(x for x in agents.all_profiles(store, "rc-tags") if x["id"] == "D-020")
+    assert d020 == {"id": "D-020", "kind": "migration", "ratio": 2.4, "named_owner": False, "spike": False,
+                    "key_person_risk": True}
+
+
+def test_the_slip_tag_is_only_on_the_outcome():
+    """The live replay forecasts each decision before its outcome is stored: the plan must not carry the slip."""
+    from app.memory import outcome_tags, proposal_tags
+    from app.seed_data import DECISIONS
+    for d in DECISIONS:
+        assert not any(t.startswith("slip:") for t in proposal_tags(d))
+        assert any(t.startswith("slip:") for t in outcome_tags(d))
+
+
+def test_a_bank_loaded_before_the_tags_still_reads_the_text():
+    from app import agents
+    from app.memory import FakeStore, outcome_text, proposal_text, tags_for
+    from app.seed_data import DECISIONS
+    agents._PROFILES.clear()
+    store, d = FakeStore(), next(x for x in DECISIONS if x["id"] == "D-003")
+    from datetime import datetime
+    for doc, text in ((f"{d['id']}-proposal", proposal_text(d)), (f"{d['id']}-outcome", outcome_text(d))):
+        store.retain("old", text, context="x", timestamp=datetime(2024, 1, 1), document_id=doc, tags=tags_for(d))
+    [p] = agents.all_profiles(store, "old")
+    assert p["ratio"] == 2.1 and p["named_owner"] is False and p["key_person_risk"] is True
