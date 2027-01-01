@@ -119,3 +119,20 @@ def test_quantile_and_likely_range():
     _load(store, bank, tasks)
     f = h.forecast(store, bank, estimate=4, person="p", estimated_on=date(2024, 3, 1), evidence=False)
     assert f["range"][0] < f["expected"] < f["range"][1] and f["range"] == [3.0, 10.0]
+
+
+def test_evidence_strength_levels():
+    from app.forecast_math import evidence_strength
+    assert evidence_strength(27, own=True) == "strong"
+    assert evidence_strength(27, own=False) == "medium"
+    assert evidence_strength(19, own=True) == "weak"
+    assert evidence_strength(0, own=False) == "none"
+
+
+def test_strong_evidence_misses_less_on_the_design_years():
+    """The levels were set on 2006-2009: there, strong forecasts must miss far less than weak ones."""
+    from app import sip_demo
+    c = sip_demo.strength_check(2006, 2009)
+    assert c["strong"]["tasks"] > 1000 and c["weak"]["tasks"] > 100
+    assert c["strong"]["mae_hours"] < c["weak"]["mae_hours"] / 2
+    assert c["strong"]["within_25pct"] > c["weak"]["within_25pct"]

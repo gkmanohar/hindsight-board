@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from . import demo_cache, history, sip_demo
 from .demo_cache import NoAnswer, live_or_saved
+from .forecast_math import evidence_strength
 
 router = APIRouter(prefix="/api/history")
 UPLOADS = Path(__file__).resolve().parent.parent / "data" / "uploads"  # git-ignored: a team's own data
@@ -194,7 +195,9 @@ def forecast(hid: str, body: ForecastIn):
 
     try:
         # A forecast from half-loaded memory is shown only when no rehearsal answer exists, and is never saved.
-        return live_or_saved(key, live, save_if=lambda out: out.get("memory_complete", False))
+        out = live_or_saved(key, live, save_if=lambda out: out.get("memory_complete", False))
+        # Added on the way out, so live and saved answers both carry it (it follows from n and the tier).
+        return {**out, "strength": evidence_strength(out.get("n") or 0, list(out.get("tier") or []) == ["person", "size"])}
     except NoAnswer as exc:
         reason = str(exc)
         if _state["offline"]:

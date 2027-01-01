@@ -12,6 +12,20 @@ function hours(h: number) {
 }
 
 /** One forecast read from memory, with the arithmetic shown and, for a past task, a reveal of what happened. */
+/** How much to trust a forecast: levels fixed on 2006-2009, checked once on 2010-2014 (backend forecast_math.py). */
+function StrengthLine({ f }: { f: HistoryForecast }) {
+  if (!f.strength) return null;
+  const text: Record<string, [string, string]> = {
+    strong: ["Strong evidence", `${f.n} of person ${f.person}'s own past tasks of this size.`],
+    medium: ["Medium evidence", `${f.n} past tasks of this size, from everyone: not enough of person ${f.person}'s own.`],
+    weak: ["Weak evidence", `only ${f.n} matching past tasks. Treat this as a guess.`],
+    none: ["No evidence", "no past tasks of this size yet, so the estimate stands."],
+  };
+  const [label, detail] = text[f.strength];
+  const tone = f.strength === "strong" ? "var(--memory)" : f.strength === "medium" ? "var(--ink)" : "var(--slip)";
+  return <p className="mt-2 text-sm"><b style={{ color: tone }}>{label}:</b> {detail}</p>;
+}
+
 function ForecastCard({ f, children }: { f: HistoryForecast; children?: React.ReactNode }) {
   const [revealed, setRevealed] = useState(false);
   const card = useScrollIntoView<HTMLElement>(f);  // a new forecast lands below the buttons
@@ -33,6 +47,7 @@ function ForecastCard({ f, children }: { f: HistoryForecast; children?: React.Re
           <p className="display text-4xl font-bold text-[var(--memory)]">{hours(f.expected)}</p>
           {f.range && <p className="text-sm">likely {hours(f.range[0])} to {hours(f.range[1])}</p>}
           {f.p_on_time !== null && <p className="text-sm text-[var(--muted)]">{f.p_on_time}% chance of landing within 115% of the estimate</p>}
+          <StrengthLine f={f} />
         </div>
         <div>
           <p className="text-xs uppercase tracking-wide text-[var(--muted)]">What really happened</p>
@@ -200,6 +215,14 @@ export default function RealHistory() {
                 <b className="text-[var(--ink)]">Likely range</b> (10th to 90th percentile of the past tasks it used): the real hours fell inside it
                 for {curve.range_coverage.test.inside} of {curve.range_coverage.test.tasks} test tasks ({curve.range_coverage.test.pct}%), and {curve.range_coverage.design.pct}% of design tasks.
                 Added after the method was frozen, so both periods are shown.
+              </p>
+            )}
+            {curve?.strength_check?.test.strong && (
+              <p className="mt-3 text-xs text-[var(--muted)]">
+                <b className="text-[var(--ink)]">Evidence strength</b> (strong: 20 or more of the person&apos;s own tasks of that size; medium: 20 or more from everyone;
+                weak: fewer than 20). Levels set on 2006–2009, then checked on the test tasks: strong forecasts missed by {curve.strength_check.test.strong.mae_hours}h
+                on average ({curve.strength_check.test.strong.tasks} tasks)
+                {(["medium", "weak"] as const).filter((k) => curve.strength_check?.test[k]).map((k) => `, ${k} by ${curve.strength_check!.test[k]!.mae_hours}h (${curve.strength_check!.test[k]!.tasks} tasks)`).join("")}.
               </p>
             )}
             <p className="mt-3 text-xs text-[var(--muted)]">

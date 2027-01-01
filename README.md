@@ -225,6 +225,8 @@ and the hours it really took. Every past task is one Hindsight memory, with its 
 - expected hours = estimate × median(actual ÷ estimate). Example: 10 h × median 1.3 = 13 h.
 - on-time chance = (k + 1) ÷ (n + 2), where k of n past tasks took at most 1.15 × their estimate. Example: (14 + 1) ÷ (23 + 2) = 60%.
 - likely range = estimate × (10th to 90th percentile of the same ratios). Example: ratios 0.5, 1, 1, 1.5, 2, 3 and a 4 h estimate give 3 h to 10 h. It contained the real hours for 74.9% of the 865 test tasks (74.2% of design tasks); it was added after the frozen test, so both periods are reported.
+- evidence strength: **strong** = 20 or more of the same person's tasks of that size; **medium** = 20 or more from everyone; **weak** = fewer than 20. (With equal weights, the effective number of matches (Σw)² ÷ Σw² is simply n.) The levels were set on 2006 to 2009, then checked once on 2010 to 2014: strong forecasts missed by 6.1 h on average (833 tasks), medium by 16.5 h (22 tasks), weak by 16.9 h (10 tasks). Every forecast, in the app and from `@skeptic`, states its level.
+- **Tested and rejected: self-correction.** The agent could correct each forecast by median(actual ÷ forecast) over its own last 10 finished forecasts. On 2006 to 2009 this made the average miss worse in every variant tried (5.43 h without it, 5.44 to 6.25 h with it), because the median already leaves no steady lean to correct. It was not run on the test years, and it is not in the app. `scripts/diary_backtest.py` reproduces both results.
 
 **The test.** The method was chosen on 2004 to 2009 only, then frozen in git
 ([commit 887e0f5](https://github.com/gkmanohar/hindsight-board/commit/887e0f5)) before its one run on 2010 to 2014:
@@ -251,7 +253,7 @@ Data: SiP Task Effort Estimation, 2019, Dr Stephen Cullum / Software in Partners
 `backend/data/sip/` unchanged (see its LICENSE.md and README.md).
 
 ## Tests
-`cd backend && USE_FAKE_MEMORY=1 DEV_STUB=1 pytest` (72 tests, 12 of them for the Band agents, which run when `band-sdk` is installed) runs offline with a keyword-matching fake store and a stub LLM. These exist only for CI. The demo runs on real Hindsight.
+`cd backend && USE_FAKE_MEMORY=1 DEV_STUB=1 pytest` (74 tests, 12 of them for the Band agents, which run when `band-sdk` is installed) runs offline with a keyword-matching fake store and a stub LLM. These exist only for CI. The demo runs on real Hindsight.
 
 `node scripts/stage_test.mjs` clicks through the whole demo in a real browser with the backend in offline mode (`DEMO_MODE=saved`): every proposal, the post-mortem, the rewrite, the saved replay, failure patterns, the real-company result, a real task with its reveal, a question to the memory, the stage check and large text. CI runs it on every push.
 

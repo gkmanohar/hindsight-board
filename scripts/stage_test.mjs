@@ -67,6 +67,7 @@ await step("real company result", async () => {
 });
 await step("real company task + reveal", async () => {
   await page.getByRole("button", { name: /T-14247/ }).click();
+  await page.getByText("Medium evidence:").waitFor({ timeout: 30_000 });
   await page.getByRole("button", { name: "Reveal what happened" }).click({ timeout: 30_000 });
   await page.getByText("Memory was closer").waitFor({ timeout: 30_000 });
 });

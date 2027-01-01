@@ -9,6 +9,20 @@ from typing import Callable, Iterable, Sequence
 
 ON_TIME_LIMIT = 1.15  # actual ÷ estimate at or below this counts as on time
 
+# Evidence strength. With equal weights, n_eff = (Σw)² ÷ Σw² = n, the number of matching past items.
+# Levels fixed on the SiP design years (2006-2009), then checked once on 2010-2014 (scripts/diary_backtest.py):
+# strong = at least STRONG_N of the same person's items of this size; medium = at least STRONG_N from everyone.
+STRONG_N = 20
+
+
+def evidence_strength(n: int, own: bool) -> str:
+    """"strong", "medium", "weak" or "none" for a class of n matches; own = the matches are the same person's."""
+    if n <= 0:
+        return "none"
+    if n >= STRONG_N:
+        return "strong" if own else "medium"
+    return "weak"
+
 
 def median(values: Iterable[float]) -> float:
     """The middle value (mean of the two middle values for an even count). One wild outlier cannot move it."""

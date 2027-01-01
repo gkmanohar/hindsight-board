@@ -120,6 +120,7 @@ def test_skeptic_forecasts_a_task_in_hours_from_the_real_company(memory):
     reply = say("skeptic", "@skeptic 6h task by developer 58").messages_sent[0]
     assert reply["mentions"] == ["user-1"]
     assert "Real company (SiP) memory: a 6h task by developer 58" in reply["content"] and "likely" in reply["content"]
+    assert "Evidence: strong" in reply["content"]
 
 
 def test_proposals_that_mention_hours_still_get_the_board():

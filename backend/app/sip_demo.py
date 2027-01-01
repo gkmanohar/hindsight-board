@@ -14,7 +14,7 @@ from datetime import date, timedelta
 from functools import lru_cache
 
 from . import sip
-from .forecast_math import RANGE, quantile
+from .forecast_math import RANGE, evidence_strength, quantile
 from .history import HistoryTask, from_sip
 
 BANK = "history-sip"
@@ -84,6 +84,25 @@ def range_coverage(start_year: int, end_year: int) -> dict:
     return {"tasks": n, "inside": inside, "pct": round(100 * inside / n, 1) if n else None}
 
 
+def strength_check(start_year: int, end_year: int) -> dict:
+    """How far off the frozen forecast was at each evidence-strength level. Levels were fixed on 2006-2009,
+    so the 2010-2014 figures are a check on tasks the rule never saw."""
+    acc: dict[str, list[tuple[float, float, float]]] = {}
+    for t, past in sip.walk(list(tasks()), start_year):
+        if t.estimated_on.year > end_year:
+            break
+        f = sip.forecast(t, past)
+        level = evidence_strength(len(f["class"]), tuple(f["tier"]) == ("developer", "size"))
+        acc.setdefault(level, []).append((f["expected"], t.actual, t.estimate))
+    out = {}
+    for level in ("strong", "medium", "weak", "none"):
+        rows = acc.get(level, [])
+        if rows:
+            out[level] = {"tasks": len(rows), "mae_hours": round(sum(abs(f - a) for f, a, _ in rows) / len(rows), 1),
+                          "within_25pct": round(100 * sum(abs(f - a) <= 0.25 * a for f, a, _ in rows) / len(rows), 1)}
+    return out
+
+
 def curve(bucket: int = 50) -> dict:
     """The frozen method over all 865 test tasks, in date order: running mean hours error, estimate against memory.
     Computed at run time from the original data files (their license allows no modified copy in the repo)."""
@@ -95,4 +114,5 @@ def curve(bucket: int = 50) -> dict:
         if i % bucket == 0 or i == len(rows):
             points.append({"n": i, "date": r["estimated_on"], "estimate": round(e_sum / i, 2), "memory": round(m_sum / i, 2)})
     return {"summary": result["summary"], "points": points, "attribution": sip.ATTRIBUTION, "frozen_in_commit": "887e0f5",
-            "range_coverage": {"design": range_coverage(2006, 2009), "test": range_coverage(sip.TEST_FROM_YEAR, 2014)}}
+            "range_coverage": {"design": range_coverage(2006, 2009), "test": range_coverage(sip.TEST_FROM_YEAR, 2014)},
+            "strength_check": {"design": strength_check(2006, 2009), "test": strength_check(sip.TEST_FROM_YEAR, 2014)}}

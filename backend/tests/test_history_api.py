@@ -169,11 +169,12 @@ def test_ask_the_memory_directly(client):
     assert client.post("/api/history/sip/recall", json={"query": "x"}).status_code == 422
 
 
-def test_committed_saved_answers_cover_every_real_company_click(client):
+def test_committed_saved_answers_cover_every_real_company_click(client, monkeypatch):
     """The offline safety net for the stage: the saved answers committed in data/demo_cache.json
     hold every SiP click the demo script uses, their numbers add up, and no rehearsal test task leaked in."""
     import json
     from pathlib import Path
+    from app import demo_cache
     saved = json.loads((Path(__file__).resolve().parent.parent / "data" / "demo_cache.json").read_text())
     for t in sip_demo.targets():
         key = history_api._key("sip", history_api._resolve("sip", history_api.ForecastIn(task_id=f"T-{t.id}")))
@@ -182,6 +183,11 @@ def test_committed_saved_answers_cover_every_real_company_click(client):
         assert f["expected"] == pytest.approx(f["estimate"] * f["median_ratio"], abs=0.05 + f["estimate"] * 0.0005)  # the on-screen line multiplies out
         assert f["range"][0] <= f["expected"] <= f["range"][1]
         assert all(c["done"] < f["estimated_on"] for c in f["class"]), "memory may only use tasks finished before the estimate"
+    # Offline, the API adds evidence strength to the saved answers too: T-14247 uses everyone's tasks, T-14349 the person's own.
+    monkeypatch.setattr(demo_cache, "PATH", Path(__file__).resolve().parent.parent / "data" / "demo_cache.json")
+    monkeypatch.setattr(demo_cache, "DEMO_MODE", "saved")
+    got = {t.id: client.post("/api/history/sip/forecast", json={"task_id": f"T-{t.id}"}).json()["strength"] for t in sip_demo.targets()}
+    assert got == {"14247": "medium", "14349": "strong"}
     for q in history_api.EXAMPLE_QUESTIONS:
         assert saved[history_api._recall_key("sip", q, None)]["payload"]["memories"]
     assert not any('"id": "R-' in json.dumps(v) for k, v in saved.items() if ":sip:" in k)

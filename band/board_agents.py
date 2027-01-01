@@ -165,7 +165,15 @@ def task_forecast(text: str) -> str:
     saved = SAVED_NOTE if f.get("source") == "saved" else ""
     return (f"Real company (SiP) memory: a {_num(hours)}h task by developer {person} should take about {_num(f['expected'])}h{likely}, "
             f"{_num(f['p_on_time'])}% chance of landing within 115% of the estimate. "
-            f"Based on {f['n']} of {who} recent {f['size']} tasks, which took a median {_num(f['median_ratio'])}x their estimate.{saved}")
+            f"Based on {f['n']} of {who} recent {f['size']} tasks, which took a median {_num(f['median_ratio'])}x their estimate. "
+            f"{STRENGTH_NOTE.get(f.get('strength'), '')}{saved}")
+
+
+STRENGTH_NOTE = {
+    "strong": "Evidence: strong (20 or more of this person's own tasks of this size).",
+    "medium": "Evidence: medium (20 or more tasks of this size, from everyone).",
+    "weak": "Evidence: weak (fewer than 20 matching tasks), so treat this as a guess.",
+}
 
 
 def skeptic(text: str) -> str:
