@@ -164,11 +164,18 @@ def check_frontend() -> str:
     npm = shutil.which("npm")
     if not npm:
         stop("Node.js (npm) is not installed", "install Node.js 20 or newer from nodejs.org, then run this again")
+    node = shutil.which("node")
+    out = subprocess.run([node, "--version"], capture_output=True, text=True).stdout.strip() if node else ""
+    major = int(out.lstrip("v").split(".")[0]) if out.lstrip("v").split(".")[0].isdigit() else 0
+    if major < 20:
+        stop(f"Node.js {out or 'unknown version'} is too old for the page (Next.js 16)",
+             "install Node.js 20 or newer (the LTS version) from nodejs.org, then run this again")
     if not (FRONTEND / "node_modules").exists():
         say("...", "installing frontend packages (first run only, about a minute)")
-        if subprocess.run([npm, "install"], cwd=FRONTEND).returncode != 0:
-            stop("npm install failed", "read the messages above; check the internet connection")
-    say("ok", "frontend packages")
+        # npm ci installs exactly the versions in package-lock.json, the ones CI tests.
+        if subprocess.run([npm, "ci"], cwd=FRONTEND).returncode != 0:
+            stop("installing the frontend packages failed", "read the messages above; check the internet connection")
+    say("ok", f"Node.js {out} and the frontend packages")
     return npm
 
 

@@ -260,7 +260,7 @@ Data: SiP Task Effort Estimation, 2019, Dr Stephen Cullum / Software in Partners
 `backend/data/sip/` unchanged (see its LICENSE.md and README.md).
 
 ## Tests
-`cd backend && USE_FAKE_MEMORY=1 DEV_STUB=1 pytest` (85 tests, 12 of them for the Band agents, which run when `band-sdk` is installed) runs offline with a keyword-matching fake store and a stub LLM. These exist only for CI. The demo runs on real Hindsight.
+`cd backend && USE_FAKE_MEMORY=1 DEV_STUB=1 pytest` (86 tests, 12 of them for the Band agents, which run when `band-sdk` is installed) runs offline with a keyword-matching fake store and a stub LLM. These exist only for CI. The demo runs on real Hindsight.
 
 `node scripts/stage_test.mjs` clicks through the whole demo in a real browser with the backend in offline mode (`DEMO_MODE=saved`): every proposal, the post-mortem, the rewrite, the saved replay, failure patterns, the real-company result, a real task with its evidence strength and reveal, a question to the memory, a team file tested offline, the stage check and large text (15 steps). CI starts the app for it with `start_demo.py --offline`, exactly as a presenter would, on every push. The page also passes an axe-core check (WCAG 2 A and AA) with no violations.
 

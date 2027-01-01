@@ -88,3 +88,11 @@ def test_an_untested_hindsight_version_gets_a_warning(sd, monkeypatch, capsys):
     monkeypatch.setattr(sd, "get", lambda url, **k: {"api_version": sd.TESTED_VERSIONS[-1]})
     sd.check_version("http://localhost:8888")
     assert "WARN" not in capsys.readouterr().out and "latest" not in sd.IMAGE
+
+
+def test_an_old_node_stops_with_a_clear_fix(sd, monkeypatch, capsys):
+    monkeypatch.setattr(sd.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(sd.subprocess, "run", lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, "v18.19.0\n", ""))
+    with pytest.raises(SystemExit):
+        sd.check_frontend()
+    assert "too old" in capsys.readouterr().out
