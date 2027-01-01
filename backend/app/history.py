@@ -310,7 +310,7 @@ def forecast(store: MemoryStore, bank: str, *, estimate: float, person: str, est
         k = sum(1 for r in ratios if r <= ON_TIME_LIMIT)
         out["range"] = [round(estimate * quantile(ratios, RANGE[0]), 1), round(estimate * quantile(ratios, RANGE[1]), 1)]
         out.update(expected=round(estimate * m, 1), p_on_time=round(100 * on_time_chance(ratios), 1),
-                   median_ratio=round(m, 2), on_time=k, n=len(cls),
+                   median_ratio=round(m, 3), on_time=k, n=len(cls),
                    note=("Same person, same size of work." if used == ("person", "size")
                          else "Not enough of this person's tasks of this size; using everyone's tasks of this size."))
         out["class"] = [{"id": x["id"], "estimate": x["estimate"], "actual": x["actual"], "ratio": round(x["ratio"], 2),

@@ -142,3 +142,21 @@ def test_ask_the_memory_directly(client):
     only = client.post("/api/history/sip/recall", json={"query": "task", "person": dev}).json()
     assert only["memories"] and all(f"person:{dev}" in m["tags"] for m in only["memories"])
     assert client.post("/api/history/sip/recall", json={"query": "x"}).status_code == 422
+
+
+def test_committed_saved_answers_cover_every_real_company_click(client):
+    """The offline safety net for the stage: the saved answers committed in data/demo_cache.json
+    hold every SiP click the demo script uses, their numbers add up, and no rehearsal test task leaked in."""
+    import json
+    from pathlib import Path
+    saved = json.loads((Path(__file__).resolve().parent.parent / "data" / "demo_cache.json").read_text())
+    for t in sip_demo.targets():
+        key = history_api._key("sip", history_api._resolve("sip", history_api.ForecastIn(task_id=f"T-{t.id}")))
+        f = saved[key]["payload"]
+        assert f["memory_complete"] and f["actual"] == t.actual and f["n"] == len(f["class"])
+        assert f["expected"] == pytest.approx(f["estimate"] * f["median_ratio"], abs=0.05 + f["estimate"] * 0.0005)  # the on-screen line multiplies out
+        assert f["range"][0] <= f["expected"] <= f["range"][1]
+        assert all(c["done"] < f["estimated_on"] for c in f["class"]), "memory may only use tasks finished before the estimate"
+    for q in history_api.EXAMPLE_QUESTIONS:
+        assert saved[history_api._recall_key("sip", q, None)]["payload"]["memories"]
+    assert not any('"id": "R-' in json.dumps(v) for k, v in saved.items() if ":sip:" in k)
