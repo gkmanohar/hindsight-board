@@ -6,6 +6,7 @@ import WeeksBar from "@/components/WeeksBar";
 import Highlighted from "@/components/Highlighted";
 import RealHistory from "@/components/RealHistory";
 import StageCheck from "@/components/StageCheck";
+import { useScrollIntoView } from "@/lib/useScrollIntoView";
 import { API, Advice, Forecast, Improved, OutcomeEvent, Premortem, Proposal, Sourced, Summary, get, post } from "@/lib/api";
 
 const BLANK: Proposal = { id: "custom", title: "Write your own", team: "Platform", kind: "migration", date: new Date().toISOString().slice(0, 10), text: "", predicted_weeks: 6, confidence: 80 };
@@ -109,6 +110,10 @@ export default function Home() {
   const [replayNote, setReplayNote] = useState("");
   const [pm, setPm] = useState<Premortem | null>(null);
   const [better, setBetter] = useState<Improved | null>(null);
+  // Each answer scrolls itself on screen when it arrives (projector, large text).
+  const adviceRef = useScrollIntoView<HTMLDivElement>(advice);
+  const pmRef = useScrollIntoView<HTMLElement>(pm);
+  const betterRef = useScrollIntoView<HTMLElement>(better);
   const [custom, setCustom] = useState<Proposal>(BLANK);
   // Projector mode: every size is in rem, so a bigger root font scales the whole page. Remembered per browser.
   const [large, setLarge] = useState(false);
@@ -255,7 +260,7 @@ export default function Home() {
       {advice && (
         <>
           <SavedTag r={advice} />
-          <div className="mt-6 grid gap-5 md:grid-cols-2">
+          <div ref={adviceRef} className="mt-6 grid scroll-mt-20 gap-5 md:grid-cols-2">
             <Panel title="Without memory" tone="var(--estimate)" f={advice.without_memory} estimate={advice.proposal.predicted_weeks} max={max} />
             <Panel title="With Hindsight memory" tone="var(--slip)" f={advice.with_memory} estimate={advice.proposal.predicted_weeks} max={max}>
               {advice.with_memory.required_changes.length > 0 && (
@@ -273,7 +278,7 @@ export default function Home() {
           </div>
 
           {pm && (
-            <article className="mt-5 rounded-lg border border-[var(--line)] bg-white p-6" aria-label="Pre-mortem">
+            <article ref={pmRef} className="mt-5 scroll-mt-20 rounded-lg border border-[var(--line)] bg-white p-6" aria-label="Pre-mortem">
               <p className="text-sm text-[var(--muted)]">Post-mortem dated {pm.dated}, written before the project starts</p>
               <h3 className="mt-1 text-2xl font-semibold">{advice.proposal.title}: what went wrong</h3>
               <div className="mt-3 max-w-3xl whitespace-pre-wrap leading-relaxed">{pm.text}</div>
@@ -281,7 +286,7 @@ export default function Home() {
             </article>
           )}
           {better && (
-            <section className="mt-5 rounded-lg border-2 border-[var(--memory)] bg-white p-6">
+            <section ref={betterRef} className="mt-5 scroll-mt-20 rounded-lg border-2 border-[var(--memory)] bg-white p-6">
               <h3 className="text-2xl font-semibold">The same goal, planned the way that worked before</h3>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 {[["Original plan", advice.proposal.predicted_weeks, advice.with_memory, "var(--slip)"], ["Rewritten plan", better.proposal.predicted_weeks, better.with_memory, "var(--memory)"]].map(([label, promised, f, tone]) => {

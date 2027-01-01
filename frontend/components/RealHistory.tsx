@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useScrollIntoView } from "@/lib/useScrollIntoView";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Curve, HistoryForecast, HistoryItem, HistoryTarget, LoadStatus, Recalled, get, post } from "@/lib/api";
 
@@ -13,10 +14,8 @@ function hours(h: number) {
 /** One forecast read from memory, with the arithmetic shown and, for a past task, a reveal of what happened. */
 function ForecastCard({ f, children }: { f: HistoryForecast; children?: React.ReactNode }) {
   const [revealed, setRevealed] = useState(false);
-  const card = useRef<HTMLElement>(null);
+  const card = useScrollIntoView<HTMLElement>(f);  // a new forecast lands below the buttons
   useEffect(() => setRevealed(false), [f]);
-  // A new forecast lands below the buttons: bring it on screen, so the audience sees it without a scroll.
-  useEffect(() => { card.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [f]);  // a block: newer browsers return a Promise, which React would take for a cleanup
   const known = f.actual !== undefined;
   const closer = known && f.memory_error !== undefined && f.estimate_error !== undefined
     ? (f.memory_error < f.estimate_error ? "memory" : f.memory_error > f.estimate_error ? "estimate" : "tie") : null;
@@ -104,6 +103,7 @@ export default function RealHistory() {
   const [actual, setActual] = useState(0);
   const [question, setQuestion] = useState("");
   const [recalled, setRecalled] = useState<Recalled | null>(null);
+  const recalledRef = useScrollIntoView<HTMLUListElement>(recalled, "nearest");
   const [learn, setLearn] = useState<{ id: string; before: HistoryForecast; after: HistoryForecast | null; waiting: boolean } | null>(null);
 
   const load = () => get<HistoryItem[]>("/api/history").then(setItems).catch((e) => setErr(e.message));
@@ -299,7 +299,7 @@ export default function RealHistory() {
             </div>
           )}
           {recalled && (
-            <ul className="mt-3 space-y-2 text-sm">
+            <ul ref={recalledRef} className="mt-3 space-y-2 text-sm">
               {recalled.memories.length === 0 && <li className="text-[var(--muted)]">Nothing in memory matches.</li>}
               {recalled.memories.map((m, i) => (
                 <li key={i} className="border-l-2 border-[var(--memory)] pl-3">
