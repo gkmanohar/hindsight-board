@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useScrollIntoView } from "@/lib/useScrollIntoView";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Curve, HistoryForecast, HistoryItem, HistoryTarget, LoadStatus, Recalled, get, post } from "@/lib/api";
+import { Curve, HistoryForecast, HistoryItem, HistoryTarget, LoadStatus, OwnTest, Recalled, get, post } from "@/lib/api";
 
 const REPO = "https://github.com/gkmanohar/hindsight-board";
 
@@ -12,6 +12,30 @@ function hours(h: number) {
 }
 
 /** One forecast read from memory, with the arithmetic shown and, for a past task, a reveal of what happened. */
+/** Would memory have helped this team? The same method replayed over its own uploaded tasks (backend history.own_backtest). */
+function OwnTestResult({ t }: { t: OwnTest }) {
+  if (!t.scored || t.estimate_mae_hours === undefined || t.memory_mae_hours === undefined) {
+    return <p className="mt-3 text-sm">Not enough history yet to test memory on your own tasks: each task needs 3 earlier finished tasks of its size.</p>;
+  }
+  const better = t.memory_mae_hours < t.estimate_mae_hours;
+  const pct = Math.abs(t.change_pct ?? 0);
+  return (
+    <div className="mt-3 rounded-lg border border-[var(--line)] bg-white p-3 text-sm">
+      <p className="font-semibold">Tested on your own past tasks</p>
+      <p className="mt-1">
+        Your estimates missed by <b>{t.estimate_mae_hours}h</b> on average. Memory would have missed by{" "}
+        <b style={{ color: better ? "var(--memory)" : "var(--slip)" }}>{t.memory_mae_hours}h</b>
+        {better ? ` (${pct}% less).` : pct === 0 ? " (the same)." : ` (${pct}% more: on your history, your own estimates did better).`}
+      </p>
+      <p className="mt-1 text-xs text-[var(--muted)]">
+        {t.scored} of your {t.tasks} tasks, each forecast only from tasks finished before it was estimated.
+        Memory was closer on {t.memory_closer}, your estimate on {t.estimate_closer}.
+        {t.skipped > 0 && ` ${t.skipped} early tasks had too little history and are left out.`}
+      </p>
+    </div>
+  );
+}
+
 /** How much to trust a forecast: levels fixed on 2006-2009, checked once on 2010-2014 (backend forecast_math.py). */
 function StrengthLine({ f }: { f: HistoryForecast }) {
   if (!f.strength) return null;
@@ -368,6 +392,7 @@ export default function RealHistory() {
             {status && ` Memory: ${status.stored ?? "?"} stored, ${status.pending ?? "?"} still being read by Hindsight.`}
           </p>
         )}
+        {h?.kind === "upload" && h.report?.own_test && <OwnTestResult t={h.report.own_test} />}
       </details>
       {curve && <p className="mt-3 text-xs text-[var(--muted)]">Data: {curve.attribution}</p>}
     </div>

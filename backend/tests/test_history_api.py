@@ -57,6 +57,9 @@ def test_upload_csv_then_forecast(client):
     assert r.status_code == 200, r.text
     hid = r.json()["id"]
     assert hid == "payments-team" and r.json()["report"]["tasks"] == 10
+    # Tested on its own tasks at once: task i sees only tasks finished before day i, so tasks 1-4 lack 3 matches.
+    own = r.json()["report"]["own_test"]
+    assert (own["scored"], own["skipped"]) == (6, 4) and own["memory_mae_hours"] < own["estimate_mae_hours"]
     _wait("history-payments-team", 10)
     f = client.post(f"/api/history/{hid}/forecast", json={"estimate": 4, "person": "Asha"}).json()
     assert f["n"] == 10 and f["expected"] > 4

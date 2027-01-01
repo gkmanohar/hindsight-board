@@ -253,7 +253,7 @@ gives the same numbers as the frozen method.
 
 **Your own team:** upload a CSV. A Jira export (Original Estimate, Time Spent, Assignee, Created, Resolved) works as it is,
 and so does any CSV with `estimate` and `actual` columns in hours. Each row becomes a Hindsight memory on your machine;
-uploads stay out of git.
+uploads stay out of git. The page then shows at once **how much closer memory would have been on your own past tasks**: the same method replayed over your file in date order, each task forecast only from tasks finished before it was estimated (`history.py: own_backtest`). It reports an honest loss too. On SiP's own file it gives the same memory miss as the frozen backtest, and a test checks that.
 
 Data: SiP Task Effort Estimation, 2019, Dr Stephen Cullum / Software in Partnership Limited, CC BY-NC-ND 4.0,
 [github.com/Derek-Jones/SiP_dataset](https://github.com/Derek-Jones/SiP_dataset). The original files are in

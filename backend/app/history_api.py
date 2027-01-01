@@ -107,6 +107,8 @@ def list_histories():
         "examples": list(EXAMPLE_QUESTIONS),
     }]
     for hid, meta in _uploads().items():
+        if "own_test" not in meta["report"]:  # uploaded before the own-history test existed
+            meta["report"]["own_test"] = history.own_backtest(_upload_tasks(meta))
         items.append({"id": hid, "name": meta["name"], "kind": "upload", "bank": f"history-{hid}",
                       "tasks_in_source": len(meta["tasks"]), "selected_for_memory": len(meta["tasks"]),
                       "stored": _stored(f"history-{hid}"), "as_of": _as_of(hid).isoformat(), "people": meta["people"][:12],
@@ -303,6 +305,7 @@ def upload(body: UploadIn):
     if hid not in existing and len(existing) >= MAX_UPLOADS:
         raise HTTPException(400, f"At most {MAX_UPLOADS} uploaded histories. Delete one in backend/data/uploads.")
     people = [p for p, _ in sorted(_count(t.person for t in tasks).items(), key=lambda kv: -kv[1])]
+    report = {**report, "own_test": history.own_backtest(tasks)}
     meta = {"id": hid, "name": body.name.strip(), "report": report, "people": people,
             "as_of": (max(t.completed_on for t in tasks) + timedelta(days=1)).isoformat(),
             "tasks": [t.to_dict() for t in tasks]}

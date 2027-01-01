@@ -136,3 +136,23 @@ def test_strong_evidence_misses_less_on_the_design_years():
     assert c["strong"]["tasks"] > 1000 and c["weak"]["tasks"] > 100
     assert c["strong"]["mae_hours"] < c["weak"]["mae_hours"] / 2
     assert c["strong"]["within_25pct"] > c["weak"]["within_25pct"]
+
+
+def test_own_history_test_matches_the_frozen_method_on_real_data():
+    """Uploading SiP's own file would score exactly like the frozen backtest, on the tasks that had a class."""
+    tasks = sip.load()
+    own = h.own_backtest([h.HistoryTask(f"T-{t.id}", t.summary, t.sub, t.developer, t.estimate, t.actual,
+                                        t.estimated_on, t.completed_on) for t in tasks])
+    rows = [r for r in sip.backtest(tasks, start_year=2004)["rows"] if r["class_size"] > 0]
+    assert own["scored"] == len(rows) and own["tasks"] == len(tasks)
+    assert own["memory_mae_hours"] == round(sum(abs(r["expected"] - r["actual"]) for r in rows) / len(rows), 2)
+
+
+def test_own_history_test_never_uses_later_tasks():
+    early = [h.HistoryTask(f"T-{i}", "t", "Bug", "p", 4, 8, date(2024, 1, i), date(2024, 1, i + 1)) for i in range(1, 7)]
+    late = [h.HistoryTask(f"T-{i}", "t", "Bug", "p", 4, 1, date(2024, 6, 1), date(2024, 6, 2)) for i in range(10, 30)]
+    only_early = h.own_backtest(early)
+    with_late = h.own_backtest(early + late)
+    # The late tasks all start the same day, so none can see another; they cannot change the early forecasts either.
+    assert only_early["scored"] == 2 and with_late["scored"] == 2 + 20
+    assert only_early["memory_mae_hours"] == 0.0  # every early task took exactly 2x, and memory said 2x

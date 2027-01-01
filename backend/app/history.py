@@ -324,6 +324,39 @@ def forecast(store: MemoryStore, bank: str, *, estimate: float, person: str, est
     return out
 
 
+def own_backtest(tasks: list[HistoryTask]) -> dict:
+    """Would memory have helped this team? The same method as forecast(), replayed over the team's own tasks in
+    estimate order. Each task is forecast only from the tasks completed strictly before its estimate date, so
+    nothing leaks from the future. Pure arithmetic on the uploaded rows, so it is ready before Hindsight has read them.
+    Tasks with fewer than MIN_N earlier matches are skipped (their estimate would stand) and counted."""
+    by_done = sorted(tasks, key=lambda t: (t.completed_on, _natural(t.id)))
+    done: list[dict] = []
+    i = 0
+    rows = []
+    for t in sorted(tasks, key=lambda t: (t.estimated_on, _natural(t.id))):
+        while i < len(by_done) and by_done[i].completed_on < t.estimated_on:
+            d = by_done[i]
+            done.append({"person": d.person, "size": d.size, "ratio": d.ratio})
+            i += 1
+        cls, used = pick_class(done, {"person": t.person, "size": t.size}, TIERS, MIN_N, LAST)
+        if cls:
+            rows.append((t.estimate, t.actual, t.estimate * median(x["ratio"] for x in cls), used == ("person", "size")))
+    n = len(rows)
+    out: dict[str, Any] = {"tasks": len(tasks), "scored": n, "skipped": len(tasks) - n}
+    if n:
+        est = sum(abs(e - a) for e, a, _, _ in rows) / n
+        mem = sum(abs(f - a) for _, a, f, _ in rows) / n
+        out.update(
+            estimate_mae_hours=round(est, 2), memory_mae_hours=round(mem, 2),
+            change_pct=round(100 * (mem - est) / est, 1) if est else None,
+            memory_closer=sum(1 for e, a, f, _ in rows if abs(f - a) < abs(e - a)),
+            estimate_closer=sum(1 for e, a, f, _ in rows if abs(f - a) > abs(e - a)),
+            within_25pct={"estimate": sum(1 for e, a, _, _ in rows if abs(e - a) <= 0.25 * a),
+                          "memory": sum(1 for _, a, f, _ in rows if abs(f - a) <= 0.25 * a)},
+            own_person_class=sum(1 for *_, own in rows if own))
+    return out
+
+
 _META = re.compile(r"\s*\|\s*(?:When|Involving):")
 
 
