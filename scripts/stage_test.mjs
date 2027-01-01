@@ -72,7 +72,7 @@ await step("real company task + reveal", async () => {
 });
 await step("ask the memory directly", async () => {
   await page.getByRole("button", { name: "server installs and upgrades" }).click();
-  await page.getByText("Saved answer from the live rehearsal.").waitFor({ timeout: 30_000 });
+  await page.getByText("Saved answer from the live rehearsal.", { exact: true }).waitFor({ timeout: 30_000 });
 });
 await step("stage check", async () => {
   await page.getByRole("button", { name: "Stage check" }).click();
