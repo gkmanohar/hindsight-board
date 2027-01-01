@@ -184,7 +184,8 @@ Live demos fail on venue Wi-Fi. Hindsight Board saves every good live answer and
 - **Live first.** Ask, pre-mortem, rewrite and patterns run live with a 40 second limit (`LIVE_TIMEOUT_SECONDS`; real free-plan calls took 15 to 53 seconds). A good answer is saved to `backend/data/demo_cache.json`, keyed by the proposal text and how many notes were taught.
 - **Saved if live fails.** If Hindsight or Groq fails or is slow, the same question gets its saved answer. The screen shows a small line: "Saved answer from rehearsal". The reason is in its tooltip.
 - **Replay.** If the live replay errors or sends nothing for 45 seconds, the saved run plays instead.
-- **Offline mode.** `DEMO_MODE=saved uvicorn app.main:app --port 8000` never touches the network. Every click answers from saved answers.
+- **Offline mode.** `python scripts/start_demo.py --offline` (or `DEMO_MODE=saved uvicorn app.main:app --port 8000`) never touches the network. Every click answers from saved answers, and an uploaded team file is still tested, though not stored.
+- **One command, one verdict.** `python scripts/start_demo.py` starts everything and ends with `READY` or the list of what is missing. The **Stage check** button in the app shows the same report.
 - **Rehearse.** With the backend running on real Hindsight and Groq:
   ```bash
   python scripts/rehearse.py --reset --replay
@@ -261,7 +262,7 @@ Data: SiP Task Effort Estimation, 2019, Dr Stephen Cullum / Software in Partners
 ## Tests
 `cd backend && USE_FAKE_MEMORY=1 DEV_STUB=1 pytest` (84 tests, 12 of them for the Band agents, which run when `band-sdk` is installed) runs offline with a keyword-matching fake store and a stub LLM. These exist only for CI. The demo runs on real Hindsight.
 
-`node scripts/stage_test.mjs` clicks through the whole demo in a real browser with the backend in offline mode (`DEMO_MODE=saved`): every proposal, the post-mortem, the rewrite, the saved replay, failure patterns, the real-company result, a real task with its reveal, a question to the memory, the stage check and large text. CI runs it on every push.
+`node scripts/stage_test.mjs` clicks through the whole demo in a real browser with the backend in offline mode (`DEMO_MODE=saved`): every proposal, the post-mortem, the rewrite, the saved replay, failure patterns, the real-company result, a real task with its evidence strength and reveal, a question to the memory, a team file tested offline, the stage check and large text (15 steps). CI starts the app for it with `start_demo.py --offline`, exactly as a presenter would, on every push. The page also passes an axe-core check (WCAG 2 A and AA) with no violations.
 
 ## The dataset
 Halcyon Pay is fictional. `seed_data.py` holds 28 decisions across 2024 to 2026 with hidden patterns the agent is never told: unowned migrations slip about 2x, custom builds of commodity tools slip about 1.8x, buying lands on time, launches in the last three weeks of a quarter cause incidents, and a spike plus one owner keeps slip near 15%.
