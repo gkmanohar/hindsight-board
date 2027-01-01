@@ -58,6 +58,12 @@ def main() -> None:
         for reply in ask(agent, content):
             assert reply["mentions"] == ["user-1"], "Band requires every reply to mention the sender"
             show(f"@{agent} (mentions You)", reply["content"])
+    # A task in hours goes to the real company's (SiP) memory, the same code as the app's Real company section.
+    content = "@skeptic 6h task by developer 58"
+    show("You", content)
+    for reply in ask("skeptic", content):
+        assert reply["mentions"] == ["user-1"], "Band requires every reply to mention the sender"
+        show("@skeptic (mentions You)", reply["content"])
     # Agents answer people only, so two agents can never reply to each other forever.
     print("\nA message from another agent gets no reply:", ask("skeptic", f"@skeptic {PROPOSAL}", "Agent") == [])
 

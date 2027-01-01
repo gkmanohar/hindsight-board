@@ -46,63 +46,63 @@
     "expected_weeks": 18.0,
     "p_on_time": 25.0,
     "verdict": "stop",
-    "headline": "Proposal P-A: Move billing events to new event-driven architecture \u2013 high risk due to key\u2011person dependency and lack of spike",
+    "headline": "Proposal P-A: Move billing events to new event-driven architecture – high risk due to key‑person dependency and lack of spike",
     "precedents": [
      {
       "decision_id": "D-020",
       "what_happened": "Migration with no single named owner, no spike, key-person risk. Took 2.4x its estimate (slipped). Caused an incident.",
       "why_it_matters": "In the reference class.",
       "relation": "similar",
-      "model_said": "Migrated event bus to Confluent, no spike, key\u2011person risk noted, landed on time but caused incident (silent message drop)"
+      "model_said": "Migrated event bus to Confluent, no spike, key‑person risk noted, landed on time but caused incident (silent message drop)"
      },
      {
       "decision_id": "D-003",
       "what_happened": "Migration with no single named owner, no spike, key-person risk. Took 2.1x its estimate (slipped). Caused an incident.",
       "why_it_matters": "In the reference class.",
       "relation": "similar",
-      "model_said": "Migrated search pipeline, no spike, key\u2011person risk noted, landed on time but caused data corruption incident"
+      "model_said": "Migrated search pipeline, no spike, key‑person risk noted, landed on time but caused data corruption incident"
      },
      {
       "decision_id": "D-004",
       "what_happened": "Build with one named owner, no spike, key-person risk. Took 1.8x its estimate (slipped).",
       "why_it_matters": "Different kind of work (build), shown to compare.",
       "relation": "contrast",
-      "model_said": "Built in\u2011house feature flag service, no spike, key\u2011person risk noted, slipped 1.8x"
+      "model_said": "Built in‑house feature flag service, no spike, key‑person risk noted, slipped 1.8x"
      },
      {
       "decision_id": "D-014",
       "what_happened": "Build with no single named owner, no spike, key-person risk. Took 1.9x its estimate (slipped).",
       "why_it_matters": "Different kind of work (build), shown to compare.",
       "relation": "contrast",
-      "model_said": "Rewrote notification service, no spike, key\u2011person risk noted, landed on time with no incident"
+      "model_said": "Rewrote notification service, no spike, key‑person risk noted, landed on time with no incident"
      },
      {
       "decision_id": "D-016",
       "what_happened": "Migration with no single named owner, no spike. Took 2.0x its estimate (slipped).",
       "why_it_matters": "Same kind of work, but it had no key-person risk.",
       "relation": "contrast",
-      "model_said": "Extracted reporting module, no spike, no key\u2011person risk, landed on time with no incident"
+      "model_said": "Extracted reporting module, no spike, no key‑person risk, landed on time with no incident"
      },
      {
       "decision_id": "D-026",
       "what_happened": "Migration with one named owner, a spike first. Took 1.2x its estimate (slipped).",
       "why_it_matters": "Same kind of work, but it had one named owner, a spike first, no key-person risk.",
       "relation": "contrast",
-      "model_said": "Migrated auth sessions, had spike, no key\u2011person risk, slipped 1.2x"
+      "model_said": "Migrated auth sessions, had spike, no key‑person risk, slipped 1.2x"
      },
      {
       "decision_id": "D-024",
       "what_happened": "Build with one named owner, no spike, key-person risk. Took 1.9x its estimate (slipped).",
       "why_it_matters": "Different kind of work (build), shown to compare.",
       "relation": "contrast",
-      "model_said": "Built experimentation platform, had spike, no key\u2011person risk, slipped 1.9x"
+      "model_said": "Built experimentation platform, had spike, no key‑person risk, slipped 1.9x"
      },
      {
       "decision_id": "D-028",
       "what_happened": "Migration with one named owner, no spike, key-person risk. Took 1.7x its estimate (slipped).",
       "why_it_matters": "Same kind of work, but it had one named owner.",
       "relation": "contrast",
-      "model_said": "Migrated analytics warehouse, no spike, key\u2011person risk noted, slipped 1.7x"
+      "model_said": "Migrated analytics warehouse, no spike, key‑person risk noted, slipped 1.7x"
      }
     ],
     "likely_failed_assumptions": [
@@ -111,7 +111,7 @@
     ],
     "required_changes": [
      "Add a spike to validate design",
-     "Assign a named owner to reduce key\u2011person risk",
+     "Assign a named owner to reduce key‑person risk",
      "Engage additional engineers or vendor support"
     ],
     "via": "recall+llm",
@@ -384,7 +384,7 @@
     },
     {
      "id": "50157ae4-5f0a-4477-9712-9d479dc1c4f0",
-     "text": "Decision D-028 was made to migrate the analytics warehouse from Redshift to Snowflake, with Ana Souza as owner, no spike, key\u2011person risk noted, estimate 10 weeks, 80% confidence, and Kofi Mensah, the main warehouse expert, having given notice. | When: 2026-07-13 | Involving: Ana Souza (owner), Kofi Mensah (main warehouse expert), Marcus",
+     "text": "Decision D-028 was made to migrate the analytics warehouse from Redshift to Snowflake, with Ana Souza as owner, no spike, key‑person risk noted, estimate 10 weeks, 80% confidence, and Kofi Mensah, the main warehouse expert, having given notice. | When: 2026-07-13 | Involving: Ana Souza (owner), Kofi Mensah (main warehouse expert), Marcus",
      "type": "world",
      "date": "2026-07-13",
      "document_id": "D-028-proposal",
@@ -416,7 +416,7 @@
     "team": "Platform",
     "kind": "migration",
     "date": "2026-12-15",
-    "text": "Proposal P-A: Move billing events to a new event-driven architecture\nTeam: Platform\nType: migration\nStart Date: 2027-01-10\nShip Date: 2027-03-20\n\nGoal: Move billing events off the nightly batch jobs onto an event-driven architecture with a new schema registry.\n\nOwner: Dmitri Volkov (Platform engineer)\nBackup: Ana Souza (Data lead)\n\nKey Actions:\n- Spike: Validate event-driven design with a small proof\u2011of\u2011concept (1 week, 2027-01-10 to 2027-01-17).\n- Design & implementation of new event bus and schema registry (7 weeks, 2027-01-18 to 2027-03-04).\n- Engage Elena Ortiz (Payments lead) and Dev Patel (SRE lead) for design review, testing, and operational support.\n- Migration of billing event flows from nightly batch to event-driven pipeline.\n- End\u2011to\u2011end testing and rollback plan.\n\nRisk Mitigation:\n- Backup engineer Ana Souza to cover Dmitri Volkov.\n- Additional engineering support from Elena Ortiz and Dev Patel.\n\nEstimated effort: 9.0 weeks (confidence 85.0%).",
+    "text": "Proposal P-A: Move billing events to a new event-driven architecture\nTeam: Platform\nType: migration\nStart Date: 2027-01-10\nShip Date: 2027-03-20\n\nGoal: Move billing events off the nightly batch jobs onto an event-driven architecture with a new schema registry.\n\nOwner: Dmitri Volkov (Platform engineer)\nBackup: Ana Souza (Data lead)\n\nKey Actions:\n- Spike: Validate event-driven design with a small proof‑of‑concept (1 week, 2027-01-10 to 2027-01-17).\n- Design & implementation of new event bus and schema registry (7 weeks, 2027-01-18 to 2027-03-04).\n- Engage Elena Ortiz (Payments lead) and Dev Patel (SRE lead) for design review, testing, and operational support.\n- Migration of billing event flows from nightly batch to event-driven pipeline.\n- End‑to‑end testing and rollback plan.\n\nRisk Mitigation:\n- Backup engineer Ana Souza to cover Dmitri Volkov.\n- Additional engineering support from Elena Ortiz and Dev Patel.\n\nEstimated effort: 9.0 weeks (confidence 85.0%).",
     "predicted_weeks": 9.0,
     "confidence": 85.0
    },
@@ -540,11 +540,11 @@
     }
    },
    "changes": [
-    "Added a 1\u2011week spike to validate the event\u2011driven design.",
+    "Added a 1‑week spike to validate the event‑driven design.",
     "Assigned Dmitri Volkov as owner and added backup engineer Ana Souza.",
     "Engaged Elena Ortiz and Dev Patel for additional engineering support.",
-    "Moved start date to 2027\u201101\u201110 to avoid the holiday freeze.",
-    "Updated ship date to 2027\u201103\u201120 to accommodate the 9\u2011week estimate."
+    "Moved start date to 2027‑01‑10 to avoid the holiday freeze.",
+    "Updated ship date to 2027‑03‑20 to accommodate the 9‑week estimate."
    ],
    "evidence": [
     {
@@ -762,7 +762,7 @@
     },
     {
      "id": "50157ae4-5f0a-4477-9712-9d479dc1c4f0",
-     "text": "Decision D-028 was made to migrate the analytics warehouse from Redshift to Snowflake, with Ana Souza as owner, no spike, key\u2011person risk noted, estimate 10 weeks, 80% confidence, and Kofi Mensah, the main warehouse expert, having given notice. | When: 2026-07-13 | Involving: Ana Souza (owner), Kofi Mensah (main warehouse expert), Marcus",
+     "text": "Decision D-028 was made to migrate the analytics warehouse from Redshift to Snowflake, with Ana Souza as owner, no spike, key‑person risk noted, estimate 10 weeks, 80% confidence, and Kofi Mensah, the main warehouse expert, having given notice. | When: 2026-07-13 | Involving: Ana Souza (owner), Kofi Mensah (main warehouse expert), Marcus",
      "type": "world",
      "date": "2026-07-13",
      "document_id": "D-028-proposal",
@@ -1036,7 +1036,7 @@
     },
     {
      "id": "e79debf0-de22-4690-a30c-fe043ef6ec36",
-     "text": "Decision D-012 to migrate the payments ledger from MySQL to Postgres was made on 2025-01-13, with Elena Ortiz as owner, a two\u2011week spike with dual\u2011run diff tooling first, and an estimate of 12 weeks at 75% confidence; key\u2011person risk was not noted and dual\u2011run diffs are assumed to reach zero before cutover. | When: 2025-01-13 | Involving: Elena Ortiz",
+     "text": "Decision D-012 to migrate the payments ledger from MySQL to Postgres was made on 2025-01-13, with Elena Ortiz as owner, a two‑week spike with dual‑run diff tooling first, and an estimate of 12 weeks at 75% confidence; key‑person risk was not noted and dual‑run diffs are assumed to reach zero before cutover. | When: 2025-01-13 | Involving: Elena Ortiz",
      "type": "world",
      "date": "2025-01-13",
      "document_id": "D-012-proposal",
@@ -1397,7 +1397,7 @@
     },
     {
      "id": "e79debf0-de22-4690-a30c-fe043ef6ec36",
-     "text": "Decision D-012 to migrate the payments ledger from MySQL to Postgres was made on 2025-01-13, with Elena Ortiz as owner, a two\u2011week spike with dual\u2011run diff tooling first, and an estimate of 12 weeks at 75% confidence; key\u2011person risk was not noted and dual\u2011run diffs are assumed to reach zero before cutover. | When: 2025-01-13 | Involving: Elena Ortiz",
+     "text": "Decision D-012 to migrate the payments ledger from MySQL to Postgres was made on 2025-01-13, with Elena Ortiz as owner, a two‑week spike with dual‑run diff tooling first, and an estimate of 12 weeks at 75% confidence; key‑person risk was not noted and dual‑run diffs are assumed to reach zero before cutover. | When: 2025-01-13 | Involving: Elena Ortiz",
      "type": "world",
      "date": "2025-01-13",
      "document_id": "D-012-proposal",
@@ -1427,7 +1427,7 @@
     },
     {
      "id": "50157ae4-5f0a-4477-9712-9d479dc1c4f0",
-     "text": "Decision D-028 was made to migrate the analytics warehouse from Redshift to Snowflake, with Ana Souza as owner, no spike, key\u2011person risk noted, estimate 10 weeks, 80% confidence, and Kofi Mensah, the main warehouse expert, having given notice. | When: 2026-07-13 | Involving: Ana Souza (owner), Kofi Mensah (main warehouse expert), Marcus",
+     "text": "Decision D-028 was made to migrate the analytics warehouse from Redshift to Snowflake, with Ana Souza as owner, no spike, key‑person risk noted, estimate 10 weeks, 80% confidence, and Kofi Mensah, the main warehouse expert, having given notice. | When: 2026-07-13 | Involving: Ana Souza (owner), Kofi Mensah (main warehouse expert), Marcus",
      "type": "world",
      "date": "2026-07-13",
      "document_id": "D-028-proposal",
@@ -1903,7 +1903,7 @@
     },
     {
      "id": "50157ae4-5f0a-4477-9712-9d479dc1c4f0",
-     "text": "Decision D-028 was made to migrate the analytics warehouse from Redshift to Snowflake, with Ana Souza as owner, no spike, key\u2011person risk noted, estimate 10 weeks, 80% confidence, and Kofi Mensah, the main warehouse expert, having given notice. | When: 2026-07-13 | Involving: Ana Souza (owner), Kofi Mensah (main warehouse expert), Marcus",
+     "text": "Decision D-028 was made to migrate the analytics warehouse from Redshift to Snowflake, with Ana Souza as owner, no spike, key‑person risk noted, estimate 10 weeks, 80% confidence, and Kofi Mensah, the main warehouse expert, having given notice. | When: 2026-07-13 | Involving: Ana Souza (owner), Kofi Mensah (main warehouse expert), Marcus",
      "type": "world",
      "date": "2026-07-13",
      "document_id": "D-028-proposal",
@@ -1935,7 +1935,7 @@
     "team": "Security",
     "kind": "buy",
     "date": "2026-12-15",
-    "text": "Proposal P-D: Buy a managed secrets vault\nTeam: Security. Type: buy. Date: 2027-01-05.\nBuy a managed secrets vault instead of running our own. Tom Becker owns the rollout; Dev Patel is backup. Estimate is 3 weeks. We will start with two services as a trial and conduct a 1\u2011week spike to evaluate vendor integration.\nLaunch scheduled for 2027-01-26.\nTeam estimate: 3.0 weeks, 80.0% confident.",
+    "text": "Proposal P-D: Buy a managed secrets vault\nTeam: Security. Type: buy. Date: 2027-01-05.\nBuy a managed secrets vault instead of running our own. Tom Becker owns the rollout; Dev Patel is backup. Estimate is 3 weeks. We will start with two services as a trial and conduct a 1‑week spike to evaluate vendor integration.\nLaunch scheduled for 2027-01-26.\nTeam estimate: 3.0 weeks, 80.0% confident.",
     "predicted_weeks": 3.0,
     "confidence": 80.0
    },
@@ -1947,7 +1947,7 @@
       "why": "Matches the successful owner in D-002, reducing risk."
      },
      {
-      "phrase": "conduct a 1\u2011week spike",
+      "phrase": "conduct a 1‑week spike",
       "decision_id": "D-002",
       "why": "D-002 had no spike but succeeded; adding a spike here is a positive deviation that increases confidence."
      }
@@ -2030,9 +2030,9 @@
    "changes": [
     "Added Dev Patel as backup for Tom Becker",
     "Moved start date to 2027-01-05 and launch to 2027-01-26 to avoid holiday freeze and last quarter weeks",
-    "Included a 1\u2011week spike to evaluate vendor integration",
+    "Included a 1‑week spike to evaluate vendor integration",
     "Kept Tom Becker as owner",
-    "Kept 3\u2011week estimate"
+    "Kept 3‑week estimate"
    ],
    "evidence": [
     {
@@ -2265,7 +2265,7 @@
  "patterns:t0": {
   "saved_at": "2026-12-18T06:39:22+00:00",
   "payload": {
-   "content": "- **No single named owner, no spike** (4 decisions): median slip 2.05x, 0 of 4 on time, but 2 of 4 caused incidents (D-003, D-020). [D-003, D-014, D-016, D-020]\n- **Builds** (5 decisions): median slip 1.90x, 0 of 5 on time. [D-004, D-010, D-014, D-018, D-024]\n- **Key-person risk, no spike** (7 decisions): median slip 1.90x, 0 of 7 on time. [D-003, D-004, D-010, D-014, D-020, D-024, D-028]\n- **Migrations** (10 decisions): median slip 1.20x, 4 of 10 on time. [D-001, D-003, D-006, D-012, D-016, D-019, D-020, D-023, D-026, D-028]\n- **One named owner and a spike first** (6 decisions): median slip 1.10x, 4 of 6 on time. [D-001, D-006, D-012, D-019, D-023, D-026]\n- **Purchases** (5 decisions): median slip 1.00x, 4 of 5 on time. [D-002, D-009, D-013, D-021, D-025]\n- **Launches** (6 decisions): median slip 1.00x, 6 of 6 on time, but 4 of 6 caused incidents (D-007, D-011, D-022, D-027). [D-005, D-007, D-011, D-017, D-022, D-027]\n- **What landed on time:** purchases; one named owner and a spike first.\n- *Slip ratio = actual weeks \u00f7 estimated weeks. On time = within 115% of the estimate. Median = the middle value of the group.*"
+   "content": "- **No single named owner, no spike** (4 decisions): median slip 2.05x, 0 of 4 on time, but 2 of 4 caused incidents (D-003, D-020). [D-003, D-014, D-016, D-020]\n- **Builds** (5 decisions): median slip 1.90x, 0 of 5 on time. [D-004, D-010, D-014, D-018, D-024]\n- **Key-person risk, no spike** (7 decisions): median slip 1.90x, 0 of 7 on time. [D-003, D-004, D-010, D-014, D-020, D-024, D-028]\n- **Migrations** (10 decisions): median slip 1.20x, 4 of 10 on time. [D-001, D-003, D-006, D-012, D-016, D-019, D-020, D-023, D-026, D-028]\n- **One named owner and a spike first** (6 decisions): median slip 1.10x, 4 of 6 on time. [D-001, D-006, D-012, D-019, D-023, D-026]\n- **Purchases** (5 decisions): median slip 1.00x, 4 of 5 on time. [D-002, D-009, D-013, D-021, D-025]\n- **Launches** (6 decisions): median slip 1.00x, 6 of 6 on time, but 4 of 6 caused incidents (D-007, D-011, D-022, D-027). [D-005, D-007, D-011, D-017, D-022, D-027]\n- **What landed on time:** purchases; one named owner and a spike first.\n- *Slip ratio = actual weeks ÷ estimated weeks. On time = within 115% of the estimate. Median = the middle value of the group.*"
   }
  },
  "advise:P-C:b0b1ac4374:t0": {
@@ -2577,7 +2577,7 @@
     },
     {
      "id": "50157ae4-5f0a-4477-9712-9d479dc1c4f0",
-     "text": "Decision D-028 was made to migrate the analytics warehouse from Redshift to Snowflake, with Ana Souza as owner, no spike, key\u2011person risk noted, estimate 10 weeks, 80% confidence, and Kofi Mensah, the main warehouse expert, having given notice. | When: 2026-07-13 | Involving: Ana Souza (owner), Kofi Mensah (main warehouse expert), Marcus",
+     "text": "Decision D-028 was made to migrate the analytics warehouse from Redshift to Snowflake, with Ana Souza as owner, no spike, key‑person risk noted, estimate 10 weeks, 80% confidence, and Kofi Mensah, the main warehouse expert, having given notice. | When: 2026-07-13 | Involving: Ana Souza (owner), Kofi Mensah (main warehouse expert), Marcus",
      "type": "world",
      "date": "2026-07-13",
      "document_id": "D-028-proposal",
@@ -2612,7 +2612,7 @@
   "saved_at": "2026-12-18T07:11:10+00:00",
   "payload": {
    "dated": "2027-01-05",
-   "text": "**Summary**\nThe usage-based pricing launch slipped 1.0x its estimate, missing the Dec 18 target. A billing configuration error caused a Sev-1 incident and forced a rollback.\n\n**Timeline**\n*   2026-12-15: Project kickoff with a 3.0-week estimate.\n*   2026-12-22: Development complete; billing config changes deployed to staging.\n*   2026-12-29: Production release triggered a Sev-1 incident due to rate limit exhaustion.\n*   2027-01-05: Rollback executed; post-mortem initiated.\n\n**Root causes**\nThe team assumed the billing config change was trivial, mirroring the false assumption in [D-011]. This led to insufficient testing of partner batch jobs, which hit the rate limit and caused Sev-1 incident INC-2790, similar to the failure in [D-027]. The lack of a spike or trial, consistent with [D-007], meant the system\u2019s limits were unknown until production.\n\n**What we should have done**\nWe should have conducted a spike to validate the rate limit impact on partner batch jobs before committing to the 3.0-week timeline. We should not have treated the billing config change as a single flag without verifying downstream dependencies, as this assumption failed in [D-011]."
+   "text": "**Summary**\nThe usage-based pricing launch slipped 1.0x its estimate, missing the Dec 18 target. A billing configuration error caused a Sev-1 incident and forced a rollback.\n\n**Timeline**\n*   2026-12-15: Project kickoff with a 3.0-week estimate.\n*   2026-12-22: Development complete; billing config changes deployed to staging.\n*   2026-12-29: Production release triggered a Sev-1 incident due to rate limit exhaustion.\n*   2027-01-05: Rollback executed; post-mortem initiated.\n\n**Root causes**\nThe team assumed the billing config change was trivial, mirroring the false assumption in [D-011]. This led to insufficient testing of partner batch jobs, which hit the rate limit and caused Sev-1 incident INC-2790, similar to the failure in [D-027]. The lack of a spike or trial, consistent with [D-007], meant the system’s limits were unknown until production.\n\n**What we should have done**\nWe should have conducted a spike to validate the rate limit impact on partner batch jobs before committing to the 3.0-week timeline. We should not have treated the billing config change as a single flag without verifying downstream dependencies, as this assumption failed in [D-011]."
   }
  },
  "improve:P-C:b0b1ac4374:t0": {
@@ -2624,7 +2624,7 @@
     "team": "Growth",
     "kind": "launch",
     "date": "2026-12-15",
-    "text": "Proposal P-C: Ship usage\u2011based pricing v1 on 2027-01-31\n\nTeam: Growth. Type: launch. Owner: Lina Chen. Backup: Elena Ortiz.\n\nDates:\n- Spike: 2027-01-10 to 2027-01-17 \u2013 Validate usage data collection and payment gateway integration.\n- Development: 2027-01-17 to 2027-01-31 \u2013 Implement billing config changes.\n- Ship: 2027-01-31.\n\nEstimate: 3.0 weeks, 85.0% confident.\n\nScope: Billing config changes only. The launch is scheduled after the holiday freeze and outside the last three weeks of the quarter to allow time for fixes.\n\nThis proposal retains the original goal and scope, keeps Lina Chen as owner, adds a spike, assigns Elena Ortiz as backup, and moves the ship date to 2027-01-31.\n",
+    "text": "Proposal P-C: Ship usage‑based pricing v1 on 2027-01-31\n\nTeam: Growth. Type: launch. Owner: Lina Chen. Backup: Elena Ortiz.\n\nDates:\n- Spike: 2027-01-10 to 2027-01-17 – Validate usage data collection and payment gateway integration.\n- Development: 2027-01-17 to 2027-01-31 – Implement billing config changes.\n- Ship: 2027-01-31.\n\nEstimate: 3.0 weeks, 85.0% confident.\n\nScope: Billing config changes only. The launch is scheduled after the holiday freeze and outside the last three weeks of the quarter to allow time for fixes.\n\nThis proposal retains the original goal and scope, keeps Lina Chen as owner, adds a spike, assigns Elena Ortiz as backup, and moves the ship date to 2027-01-31.\n",
     "predicted_weeks": 3.0,
     "confidence": 85.0
    },
@@ -2640,21 +2640,21 @@
       "what_happened": "Purchase with one named owner, no spike. Took 1.0x its estimate (on time).",
       "why_it_matters": "Different kind of work (purchase), shown to compare.",
       "relation": "contrast",
-      "model_said": "On time, no incidents, 3\u2011week estimate met"
+      "model_said": "On time, no incidents, 3‑week estimate met"
      },
      {
       "decision_id": "D-011",
       "what_happened": "Launch with one named owner, no spike. Took 1.0x its estimate (on time). Caused an incident.",
       "why_it_matters": "In the reference class.",
       "relation": "similar",
-      "model_said": "On time but caused double\u2011applied fee waiver incident"
+      "model_said": "On time but caused double‑applied fee waiver incident"
      },
      {
       "decision_id": "D-028",
       "what_happened": "Migration with one named owner, no spike, key-person risk. Took 1.7x its estimate (slipped).",
       "why_it_matters": "Different kind of work (migration), shown to compare.",
       "relation": "contrast",
-      "model_said": "Slipped 1.7x, key\u2011person risk noted"
+      "model_said": "Slipped 1.7x, key‑person risk noted"
      }
     ],
     "likely_failed_assumptions": [
@@ -2946,7 +2946,7 @@
     },
     {
      "id": "50157ae4-5f0a-4477-9712-9d479dc1c4f0",
-     "text": "Decision D-028 was made to migrate the analytics warehouse from Redshift to Snowflake, with Ana Souza as owner, no spike, key\u2011person risk noted, estimate 10 weeks, 80% confidence, and Kofi Mensah, the main warehouse expert, having given notice. | When: 2026-07-13 | Involving: Ana Souza (owner), Kofi Mensah (main warehouse expert), Marcus",
+     "text": "Decision D-028 was made to migrate the analytics warehouse from Redshift to Snowflake, with Ana Souza as owner, no spike, key‑person risk noted, estimate 10 weeks, 80% confidence, and Kofi Mensah, the main warehouse expert, having given notice. | When: 2026-07-13 | Involving: Ana Souza (owner), Kofi Mensah (main warehouse expert), Marcus",
      "type": "world",
      "date": "2026-07-13",
      "document_id": "D-028-proposal",
@@ -2980,63 +2980,63 @@
     "expected_weeks": 31.0,
     "p_on_time": 14.5,
     "verdict": "stop",
-    "headline": "Proposal P-A: Move billing events to new event-driven architecture \u2013 high risk due to key\u2011person dependency and lack of spike",
+    "headline": "Proposal P-A: Move billing events to new event-driven architecture – high risk due to key‑person dependency and lack of spike",
     "precedents": [
      {
       "decision_id": "D-020",
       "what_happened": "Migration with no single named owner, no spike, key-person risk. Took 2.4x its estimate (slipped). Caused an incident.",
       "why_it_matters": "In the reference class.",
       "relation": "similar",
-      "model_said": "Migrated event bus to Confluent, no spike, key\u2011person risk noted, landed on time but caused incident (silent message drop)"
+      "model_said": "Migrated event bus to Confluent, no spike, key‑person risk noted, landed on time but caused incident (silent message drop)"
      },
      {
       "decision_id": "D-003",
       "what_happened": "Migration with no single named owner, no spike, key-person risk. Took 2.1x its estimate (slipped). Caused an incident.",
       "why_it_matters": "In the reference class.",
       "relation": "similar",
-      "model_said": "Migrated search pipeline, no spike, key\u2011person risk noted, landed on time but caused data corruption incident"
+      "model_said": "Migrated search pipeline, no spike, key‑person risk noted, landed on time but caused data corruption incident"
      },
      {
       "decision_id": "D-004",
       "what_happened": "Build with one named owner, no spike, key-person risk. Took 1.8x its estimate (slipped).",
       "why_it_matters": "Different kind of work (build), shown to compare.",
       "relation": "contrast",
-      "model_said": "Built in\u2011house feature flag service, no spike, key\u2011person risk noted, slipped 1.8x"
+      "model_said": "Built in‑house feature flag service, no spike, key‑person risk noted, slipped 1.8x"
      },
      {
       "decision_id": "D-014",
       "what_happened": "Build with no single named owner, no spike, key-person risk. Took 1.9x its estimate (slipped).",
       "why_it_matters": "Different kind of work (build), shown to compare.",
       "relation": "contrast",
-      "model_said": "Rewrote notification service, no spike, key\u2011person risk noted, landed on time with no incident"
+      "model_said": "Rewrote notification service, no spike, key‑person risk noted, landed on time with no incident"
      },
      {
       "decision_id": "D-016",
       "what_happened": "Migration with no single named owner, no spike. Took 2.0x its estimate (slipped).",
       "why_it_matters": "Same kind of work, but it had no key-person risk.",
       "relation": "contrast",
-      "model_said": "Extracted reporting module, no spike, no key\u2011person risk, landed on time with no incident"
+      "model_said": "Extracted reporting module, no spike, no key‑person risk, landed on time with no incident"
      },
      {
       "decision_id": "D-026",
       "what_happened": "Migration with one named owner, a spike first. Took 1.2x its estimate (slipped).",
       "why_it_matters": "Same kind of work, but it had one named owner, a spike first, no key-person risk.",
       "relation": "contrast",
-      "model_said": "Migrated auth sessions, had spike, no key\u2011person risk, slipped 1.2x"
+      "model_said": "Migrated auth sessions, had spike, no key‑person risk, slipped 1.2x"
      },
      {
       "decision_id": "D-024",
       "what_happened": "Build with one named owner, no spike, key-person risk. Took 1.9x its estimate (slipped).",
       "why_it_matters": "Different kind of work (build), shown to compare.",
       "relation": "contrast",
-      "model_said": "Built experimentation platform, had spike, no key\u2011person risk, slipped 1.9x"
+      "model_said": "Built experimentation platform, had spike, no key‑person risk, slipped 1.9x"
      },
      {
       "decision_id": "D-028",
       "what_happened": "Migration with one named owner, no spike, key-person risk. Took 1.7x its estimate (slipped).",
       "why_it_matters": "Same kind of work, but it had one named owner.",
       "relation": "contrast",
-      "model_said": "Migrated analytics warehouse, no spike, key\u2011person risk noted, slipped 1.7x"
+      "model_said": "Migrated analytics warehouse, no spike, key‑person risk noted, slipped 1.7x"
      }
     ],
     "likely_failed_assumptions": [
@@ -3045,7 +3045,7 @@
     ],
     "required_changes": [
      "Add a spike to validate design",
-     "Assign a named owner to reduce key\u2011person risk",
+     "Assign a named owner to reduce key‑person risk",
      "Engage additional engineers or vendor support"
     ],
     "via": "recall+llm",
@@ -3325,7 +3325,7 @@
     },
     {
      "id": "50157ae4-5f0a-4477-9712-9d479dc1c4f0",
-     "text": "Decision D-028 was made to migrate the analytics warehouse from Redshift to Snowflake, with Ana Souza as owner, no spike, key\u2011person risk noted, estimate 10 weeks, 80% confidence, and Kofi Mensah, the main warehouse expert, having given notice. | When: 2026-07-13 | Involving: Ana Souza (owner), Kofi Mensah (main warehouse expert), Marcus",
+     "text": "Decision D-028 was made to migrate the analytics warehouse from Redshift to Snowflake, with Ana Souza as owner, no spike, key‑person risk noted, estimate 10 weeks, 80% confidence, and Kofi Mensah, the main warehouse expert, having given notice. | When: 2026-07-13 | Involving: Ana Souza (owner), Kofi Mensah (main warehouse expert), Marcus",
      "type": "world",
      "date": "2026-07-13",
      "document_id": "D-028-proposal",
@@ -3339,6 +3339,1238 @@
      ]
     }
    ]
+  }
+ },
+ "recall:sip:e9e87a5f1069": {
+  "saved_at": "2027-01-01T01:27:10+00:00",
+  "payload": {
+   "query": "tasks that took much longer than estimated",
+   "person": null,
+   "memories": [
+    {
+     "text": "Task T-14311 was completed on 2014-09-25 after 5.05 hours, a slip ratio of 2.52x compared to the estimated 2 hours.",
+     "date": "2014-09-25",
+     "document_id": "T-14311",
+     "tags": [
+      "act:5.05",
+      "done:2014-09-25",
+      "est:2",
+      "person:58",
+      "size:<=2h",
+      "work:general-documentation"
+     ]
+    },
+    {
+     "text": "Task T-14366 was estimated on 2014-11-21 to take 4 hours (size band <=8h) and was completed on 2014-11-21 after 4 hours with a slip ratio of 1.00x",
+     "date": "2014-11-21",
+     "document_id": "T-14366",
+     "tags": [
+      "act:4",
+      "done:2014-11-21",
+      "est:4",
+      "person:58",
+      "size:<=8h",
+      "work:management-meeting"
+     ]
+    },
+    {
+     "text": "Task T-14242 was estimated at 1 hour but took 4.49 hours to complete, resulting in a slip ratio of 4.49x.",
+     "date": "2014-07-17",
+     "document_id": "T-14242",
+     "tags": [
+      "act:4.49",
+      "done:2014-07-17",
+      "est:1",
+      "person:58",
+      "size:<=2h",
+      "work:marketing"
+     ]
+    },
+    {
+     "text": "Task T-14206 was estimated at 2 hours but took 3.5 hours to complete, resulting in a slip ratio of 1.75x.",
+     "date": "2014-06-24",
+     "document_id": "T-14206",
+     "tags": [
+      "act:3.5",
+      "done:2014-06-24",
+      "est:2",
+      "person:58",
+      "size:<=2h",
+      "work:general-documentation"
+     ]
+    },
+    {
+     "text": "Task T-14213 was estimated at 7 hours on 2014-06-29 but took 34 hours to complete, resulting in a slip ratio of 4.86x.",
+     "date": "2014-06-29",
+     "document_id": "T-14213",
+     "tags": [
+      "act:34",
+      "done:2014-06-30",
+      "est:7",
+      "person:13",
+      "size:<=8h",
+      "work:staff-management"
+     ]
+    },
+    {
+     "text": "Task T-14207 was estimated at 5 hours but took 6 hours to complete, resulting in a slip ratio of 1.20x.",
+     "date": "2014-06-25",
+     "document_id": "T-14207",
+     "tags": [
+      "act:6",
+      "done:2014-06-25",
+      "est:5",
+      "person:58",
+      "size:<=8h",
+      "work:progress-meeting"
+     ]
+    },
+    {
+     "text": "Task T-14060 was estimated on 2014-02-27 at 7 hours but took 11.8 hours to complete, resulting in a 1.69x slip ratio.",
+     "date": "2014-02-27",
+     "document_id": "T-14060",
+     "tags": [
+      "act:11.8",
+      "done:2014-02-28",
+      "est:7",
+      "person:53",
+      "size:<=8h",
+      "work:in-house-support"
+     ]
+    },
+    {
+     "text": "Task T-14320 was estimated at 7 hours on 2014-09-30 but took 10.27 hours to complete, resulting in a slip ratio of 1.47x.",
+     "date": "2014-09-30",
+     "document_id": "T-14320",
+     "tags": [
+      "act:10.27",
+      "done:2014-10-02",
+      "est:7",
+      "person:58",
+      "size:<=8h",
+      "work:general-documentation"
+     ]
+    }
+   ]
+  }
+ },
+ "history:sip:c6492a26e9f9": {
+  "saved_at": "2027-01-01T01:27:05+00:00",
+  "payload": {
+   "estimate": 14.0,
+   "person": "53",
+   "size": "<=24h",
+   "estimated_on": "2014-07-18",
+   "memory_tasks_before": 75,
+   "memory_tasks_total": 125,
+   "tier": [
+    "size"
+   ],
+   "class": [
+    {
+     "id": "T-13261",
+     "estimate": 14.0,
+     "actual": 13.39,
+     "ratio": 0.96,
+     "done": "2012-11-21",
+     "person": "58"
+    },
+    {
+     "id": "T-13275",
+     "estimate": 20.0,
+     "actual": 53.1,
+     "ratio": 2.66,
+     "done": "2012-11-28",
+     "person": "58"
+    },
+    {
+     "id": "T-13354",
+     "estimate": 21.0,
+     "actual": 5.32,
+     "ratio": 0.25,
+     "done": "2012-12-20",
+     "person": "58"
+    },
+    {
+     "id": "T-12761",
+     "estimate": 16.0,
+     "actual": 28.31,
+     "ratio": 1.77,
+     "done": "2013-01-07",
+     "person": "58"
+    },
+    {
+     "id": "T-13335",
+     "estimate": 12.0,
+     "actual": 0.49,
+     "ratio": 0.04,
+     "done": "2013-01-07",
+     "person": "58"
+    },
+    {
+     "id": "T-13397",
+     "estimate": 14.0,
+     "actual": 22.92,
+     "ratio": 1.64,
+     "done": "2013-01-29",
+     "person": "58"
+    },
+    {
+     "id": "T-13461",
+     "estimate": 10.0,
+     "actual": 6.57,
+     "ratio": 0.66,
+     "done": "2013-02-28",
+     "person": "58"
+    },
+    {
+     "id": "T-13521",
+     "estimate": 14.0,
+     "actual": 11.93,
+     "ratio": 0.85,
+     "done": "2013-03-27",
+     "person": "58"
+    },
+    {
+     "id": "T-13570",
+     "estimate": 21.0,
+     "actual": 8.34,
+     "ratio": 0.4,
+     "done": "2013-04-29",
+     "person": "58"
+    },
+    {
+     "id": "T-13582",
+     "estimate": 14.0,
+     "actual": 6.95,
+     "ratio": 0.5,
+     "done": "2013-05-02",
+     "person": "58"
+    },
+    {
+     "id": "T-13533",
+     "estimate": 10.0,
+     "actual": 0.87,
+     "ratio": 0.09,
+     "done": "2013-05-07",
+     "person": "58"
+    },
+    {
+     "id": "T-13599",
+     "estimate": 21.0,
+     "actual": 4.43,
+     "ratio": 0.21,
+     "done": "2013-05-14",
+     "person": "58"
+    },
+    {
+     "id": "T-13606",
+     "estimate": 14.0,
+     "actual": 14.75,
+     "ratio": 1.05,
+     "done": "2013-05-17",
+     "person": "58"
+    },
+    {
+     "id": "T-13581",
+     "estimate": 20.0,
+     "actual": 16.68,
+     "ratio": 0.83,
+     "done": "2013-05-29",
+     "person": "58"
+    },
+    {
+     "id": "T-13556",
+     "estimate": 10.0,
+     "actual": 2.91,
+     "ratio": 0.29,
+     "done": "2013-06-03",
+     "person": "58"
+    },
+    {
+     "id": "T-13621",
+     "estimate": 21.0,
+     "actual": 23.56,
+     "ratio": 1.12,
+     "done": "2013-06-20",
+     "person": "58"
+    },
+    {
+     "id": "T-13666",
+     "estimate": 14.0,
+     "actual": 6.38,
+     "ratio": 0.46,
+     "done": "2013-06-24",
+     "person": "13"
+    },
+    {
+     "id": "T-13636",
+     "estimate": 20.0,
+     "actual": 27.1,
+     "ratio": 1.35,
+     "done": "2013-06-28",
+     "person": "58"
+    },
+    {
+     "id": "T-13745",
+     "estimate": 21.0,
+     "actual": 24.7,
+     "ratio": 1.18,
+     "done": "2013-08-16",
+     "person": "58"
+    },
+    {
+     "id": "T-13415",
+     "estimate": 15.0,
+     "actual": 1.65,
+     "ratio": 0.11,
+     "done": "2013-09-26",
+     "person": "58"
+    },
+    {
+     "id": "T-13895",
+     "estimate": 21.0,
+     "actual": 8.73,
+     "ratio": 0.42,
+     "done": "2013-12-09",
+     "person": "58"
+    },
+    {
+     "id": "T-13928",
+     "estimate": 21.0,
+     "actual": 6.2,
+     "ratio": 0.3,
+     "done": "2013-12-20",
+     "person": "58"
+    },
+    {
+     "id": "T-13989",
+     "estimate": 14.0,
+     "actual": 5.55,
+     "ratio": 0.4,
+     "done": "2014-01-23",
+     "person": "58"
+    },
+    {
+     "id": "T-14106",
+     "estimate": 14.0,
+     "actual": 9.32,
+     "ratio": 0.67,
+     "done": "2014-03-28",
+     "person": "58"
+    },
+    {
+     "id": "T-14145",
+     "estimate": 21.0,
+     "actual": 3.04,
+     "ratio": 0.14,
+     "done": "2014-04-30",
+     "person": "58"
+    },
+    {
+     "id": "T-14152",
+     "estimate": 21.0,
+     "actual": 16.94,
+     "ratio": 0.81,
+     "done": "2014-05-08",
+     "person": "58"
+    },
+    {
+     "id": "T-14190",
+     "estimate": 21.0,
+     "actual": 25.5,
+     "ratio": 1.21,
+     "done": "2014-07-08",
+     "person": "58"
+    }
+   ],
+   "evidence": [
+    {
+     "text": "Person 58 completed Task T-14190 (In House Support) to install racking and re-arrange networking equipment in the YYY ZZZ Office.",
+     "date": "2014-07-08",
+     "document_id": "T-14190"
+    },
+    {
+     "text": "Task T-14152 was estimated on May 6, 2014, at 21 hours, falling within the <=24h size band.",
+     "date": "2014-05-06",
+     "document_id": "T-14152"
+    },
+    {
+     "text": "Task T-13745 (Technical Specification) was estimated on 2013-08-07 for 21 hours (size band <=24h)",
+     "date": "2013-08-07",
+     "document_id": "T-13745"
+    },
+    {
+     "text": "Task T-13636 (General Documentation) was completed on 2013-06-28 after 27.1 hours, slip ratio 1.35x",
+     "date": "2013-06-28",
+     "document_id": "T-13636"
+    },
+    {
+     "text": "Task T-13666 was estimated on 2013-06-21 at 14 hours (<=24h size band) and completed after 6.38 hours, resulting in a slip ratio of 0.46x.",
+     "date": "2013-06-21",
+     "document_id": "T-13666"
+    },
+    {
+     "text": "Task T-13636 (General Documentation) was estimated at 20 hours on 2013-06-03 (size band ≤24h)",
+     "date": "2013-06-03",
+     "document_id": "T-13636"
+    }
+   ],
+   "range": [
+    1.8,
+    20.6
+   ],
+   "expected": 9.2,
+   "p_on_time": 75.9,
+   "median_ratio": 0.66,
+   "on_time": 21,
+   "n": 27,
+   "note": "Not enough of this person's tasks of this size; using everyone's tasks of this size.",
+   "actual": 9.88,
+   "memory_error": 0.68,
+   "estimate_error": 4.12,
+   "task": {
+    "id": "T-14247",
+    "title": "Install Silverlight Plug In Into UK Fast Hosted Server",
+    "work_type": "Support",
+    "person": "53",
+    "estimate": 14.0,
+    "estimated_on": "2014-07-18"
+   },
+   "history": "sip",
+   "memory_complete": true
+  }
+ },
+ "history:sip:11323073eff7": {
+  "saved_at": "2027-01-01T01:27:06+00:00",
+  "payload": {
+   "estimate": 50.0,
+   "person": "58",
+   "size": ">24h",
+   "estimated_on": "2014-11-03",
+   "memory_tasks_before": 117,
+   "memory_tasks_total": 125,
+   "tier": [
+    "person",
+    "size"
+   ],
+   "class": [
+    {
+     "id": "T-13591",
+     "estimate": 100.0,
+     "actual": 100.0,
+     "ratio": 1.0,
+     "done": "2013-10-21",
+     "person": "58"
+    },
+    {
+     "id": "T-13813",
+     "estimate": 50.0,
+     "actual": 51.94,
+     "ratio": 1.04,
+     "done": "2013-10-24",
+     "person": "58"
+    },
+    {
+     "id": "T-13601",
+     "estimate": 35.0,
+     "actual": 13.94,
+     "ratio": 0.4,
+     "done": "2013-11-20",
+     "person": "58"
+    },
+    {
+     "id": "T-13849",
+     "estimate": 35.0,
+     "actual": 42.51,
+     "ratio": 1.21,
+     "done": "2013-11-29",
+     "person": "58"
+    },
+    {
+     "id": "T-13900",
+     "estimate": 40.0,
+     "actual": 25.59,
+     "ratio": 0.64,
+     "done": "2013-12-31",
+     "person": "58"
+    },
+    {
+     "id": "T-13759",
+     "estimate": 35.0,
+     "actual": 2.85,
+     "ratio": 0.08,
+     "done": "2014-01-02",
+     "person": "58"
+    },
+    {
+     "id": "T-13363",
+     "estimate": 30.0,
+     "actual": 30.77,
+     "ratio": 1.03,
+     "done": "2014-01-03",
+     "person": "58"
+    },
+    {
+     "id": "T-13698",
+     "estimate": 70.0,
+     "actual": 26.29,
+     "ratio": 0.38,
+     "done": "2014-01-13",
+     "person": "58"
+    },
+    {
+     "id": "T-13934",
+     "estimate": 35.0,
+     "actual": 33.78,
+     "ratio": 0.97,
+     "done": "2014-01-30",
+     "person": "58"
+    },
+    {
+     "id": "T-13993",
+     "estimate": 25.0,
+     "actual": 4.57,
+     "ratio": 0.18,
+     "done": "2014-02-07",
+     "person": "58"
+    },
+    {
+     "id": "T-14018",
+     "estimate": 35.0,
+     "actual": 21.34,
+     "ratio": 0.61,
+     "done": "2014-02-28",
+     "person": "58"
+    },
+    {
+     "id": "T-14068",
+     "estimate": 35.0,
+     "actual": 30.88,
+     "ratio": 0.88,
+     "done": "2014-03-31",
+     "person": "58"
+    },
+    {
+     "id": "T-13917",
+     "estimate": 200.0,
+     "actual": 40.06,
+     "ratio": 0.2,
+     "done": "2014-05-02",
+     "person": "58"
+    },
+    {
+     "id": "T-14114",
+     "estimate": 35.0,
+     "actual": 29.93,
+     "ratio": 0.86,
+     "done": "2014-05-02",
+     "person": "58"
+    },
+    {
+     "id": "T-13835",
+     "estimate": 150.0,
+     "actual": 119.0,
+     "ratio": 0.79,
+     "done": "2014-05-16",
+     "person": "58"
+    },
+    {
+     "id": "T-14155",
+     "estimate": 35.0,
+     "actual": 17.82,
+     "ratio": 0.51,
+     "done": "2014-05-30",
+     "person": "58"
+    },
+    {
+     "id": "T-14172",
+     "estimate": 25.0,
+     "actual": 27.23,
+     "ratio": 1.09,
+     "done": "2014-06-27",
+     "person": "58"
+    },
+    {
+     "id": "T-14099",
+     "estimate": 100.0,
+     "actual": 45.36,
+     "ratio": 0.45,
+     "done": "2014-07-15",
+     "person": "58"
+    },
+    {
+     "id": "T-14244",
+     "estimate": 50.0,
+     "actual": 0.95,
+     "ratio": 0.02,
+     "done": "2014-07-18",
+     "person": "58"
+    },
+    {
+     "id": "T-14173",
+     "estimate": 50.0,
+     "actual": 38.62,
+     "ratio": 0.77,
+     "done": "2014-07-22",
+     "person": "58"
+    },
+    {
+     "id": "T-14220",
+     "estimate": 30.0,
+     "actual": 23.49,
+     "ratio": 0.78,
+     "done": "2014-07-24",
+     "person": "58"
+    },
+    {
+     "id": "T-14131",
+     "estimate": 28.0,
+     "actual": 71.49,
+     "ratio": 2.55,
+     "done": "2014-08-08",
+     "person": "58"
+    },
+    {
+     "id": "T-14259",
+     "estimate": 35.0,
+     "actual": 22.17,
+     "ratio": 0.63,
+     "done": "2014-08-29",
+     "person": "58"
+    },
+    {
+     "id": "T-14284",
+     "estimate": 50.0,
+     "actual": 0.5,
+     "ratio": 0.01,
+     "done": "2014-09-01",
+     "person": "58"
+    },
+    {
+     "id": "T-14232",
+     "estimate": 28.0,
+     "actual": 54.56,
+     "ratio": 1.95,
+     "done": "2014-09-29",
+     "person": "58"
+    },
+    {
+     "id": "T-14285",
+     "estimate": 30.0,
+     "actual": 30.0,
+     "ratio": 1.0,
+     "done": "2014-09-30",
+     "person": "58"
+    },
+    {
+     "id": "T-14224",
+     "estimate": 35.0,
+     "actual": 2.25,
+     "ratio": 0.06,
+     "done": "2014-10-03",
+     "person": "58"
+    },
+    {
+     "id": "T-14231",
+     "estimate": 100.0,
+     "actual": 66.41,
+     "ratio": 0.66,
+     "done": "2014-10-22",
+     "person": "58"
+    },
+    {
+     "id": "T-14323",
+     "estimate": 30.0,
+     "actual": 59.06,
+     "ratio": 1.97,
+     "done": "2014-10-24",
+     "person": "58"
+    }
+   ],
+   "evidence": [
+    {
+     "text": "Task T-14323 (General Documentation) was completed by person 58 on October 24, 2014, after 59.06 hours, exceeding the 30-hour estimate by a slip ratio of 1.97x.",
+     "date": "2014-10-24",
+     "document_id": "T-14323"
+    },
+    {
+     "text": "Task T-14231 (Staff Management) was completed by person 58 on 2014-10-22 after 66.41 hours of work, with a slip ratio of 0.66x against the 100-hour estimate.",
+     "date": "2014-10-22",
+     "document_id": "T-14231"
+    },
+    {
+     "text": "Task T-14224 (In House Support) 'YYY ZZZ Office Cleanup' was completed by person 58 on 2014-10-03 after 2.25 hours, with a slip ratio of 0.06x against an estimate of 35 hours made on 2014-07-02.",
+     "date": "2014-10-03",
+     "document_id": "T-14224"
+    },
+    {
+     "text": "Task T-14285 (General Documentation) was estimated on 2014-09-01 at 30 hours, classified in the >24h size band",
+     "date": "2014-09-01",
+     "document_id": "T-14285"
+    },
+    {
+     "text": "Task T-14259 (General Documentation) was completed on 2014-08-29 after 22.17 hours, slip ratio 0.63x",
+     "date": "2014-08-29",
+     "document_id": "T-14259"
+    },
+    {
+     "text": "Task T-14131 was completed on 2014-08-08 after 71.49 hours, resulting in a slip ratio of 2.55×",
+     "date": "2014-08-08",
+     "document_id": "T-14131"
+    }
+   ],
+   "range": [
+    3.9,
+    68.1
+   ],
+   "expected": 38.6,
+   "p_on_time": 83.9,
+   "median_ratio": 0.77,
+   "on_time": 25,
+   "n": 29,
+   "note": "Same person, same size of work.",
+   "actual": 75.63,
+   "memory_error": 37.03,
+   "estimate_error": 25.63,
+   "task": {
+    "id": "T-14349",
+    "title": "Management Tasks - November 2014",
+    "work_type": "General Documentation",
+    "person": "58",
+    "estimate": 50.0,
+    "estimated_on": "2014-11-03"
+   },
+   "history": "sip",
+   "memory_complete": true
+  }
+ },
+ "recall:sip:1a41e13d4397": {
+  "saved_at": "2027-01-01T01:27:13+00:00",
+  "payload": {
+   "query": "server installs and upgrades",
+   "person": null,
+   "memories": [
+    {
+     "text": "Task T-14247 (Support) was estimated to take 14 hours on 2014-07-18 and completed on 2014-07-22 after 9.88 hours, achieving a slip ratio of 0.71x. It was done by person 53 and involved installing the Silverlight Plug In into the UK Fast Hosted Server.",
+     "date": "2014-07-22",
+     "document_id": "T-14247",
+     "tags": [
+      "act:9.88",
+      "done:2014-07-22",
+      "est:14",
+      "person:53",
+      "size:<=24h",
+      "work:support"
+     ]
+    },
+    {
+     "text": "Task T-14350 (Support) to restart Report Server and EMail Server was completed by person 58 (YouLink HR) on 2014-11-04, taking 0.24 hours after an estimated 0.5 hours (slip ratio 0.48x).",
+     "date": "2014-11-04",
+     "document_id": "T-14350",
+     "tags": [
+      "act:0.24",
+      "done:2014-11-04",
+      "est:0.5",
+      "person:58",
+      "size:<=2h",
+      "work:support"
+     ]
+    },
+    {
+     "text": "Person 58 completed Task T-14173 (In House Support) for YLHR External Hosting - Contract Review / Setup on July 22, 2014, after 38.62 hours of work.",
+     "date": "2014-07-22",
+     "document_id": "T-14173",
+     "tags": [
+      "act:38.62",
+      "done:2014-07-22",
+      "est:50",
+      "person:58",
+      "size:>24h",
+      "work:in-house-support"
+     ]
+    },
+    {
+     "text": "Person 58 completed task T-14222 (In House Support): Installing SiP-Cloud in YYY ZZZ Office.",
+     "date": "2014-07-02",
+     "document_id": "T-14222",
+     "tags": [
+      "act:2.2",
+      "done:2014-07-02",
+      "est:1",
+      "person:58",
+      "size:<=2h",
+      "work:in-house-support"
+     ]
+    },
+    {
+     "text": "Task T-14238 (General Documentation) about Fast UK Hosting - Direct Debit Issue was estimated to take 1 hour and completed by person 58 in 0.82 hours on 2014-07-16",
+     "date": "2014-07-16",
+     "document_id": "T-14238",
+     "tags": [
+      "act:0.82",
+      "done:2014-07-16",
+      "est:1",
+      "person:58",
+      "size:<=2h",
+      "work:general-documentation"
+     ]
+    },
+    {
+     "text": "Person 58 completed Task T-14190 (In House Support) to install racking and re-arrange networking equipment in the YYY ZZZ Office.",
+     "date": "2014-07-08",
+     "document_id": "T-14190",
+     "tags": [
+      "act:25.5",
+      "done:2014-07-08",
+      "est:21",
+      "person:58",
+      "size:<=24h",
+      "work:in-house-support"
+     ]
+    },
+    {
+     "text": "Task T-14226 (In House Support) was performed by person 58, setting up SiP-DEV in the bedroom to archive the remaining software from the machine",
+     "date": "2014-07-03",
+     "document_id": "T-14226",
+     "tags": [
+      "act:0.75",
+      "done:2014-07-03",
+      "est:1",
+      "person:58",
+      "size:<=2h",
+      "work:in-house-support"
+     ]
+    },
+    {
+     "text": "Task T-14249 (Support) was performed by person 58, securing Email Sender changes, creating backups on SIPSQL002, and checking into TFS",
+     "date": "2014-07-22",
+     "document_id": "T-14249",
+     "tags": [
+      "act:0.62",
+      "done:2014-07-22",
+      "est:0.5",
+      "person:58",
+      "size:<=2h",
+      "work:support"
+     ]
+    }
+   ]
+  }
+ },
+ "recall:sip:a5cb1e87646b": {
+  "saved_at": "2027-01-01T01:27:17+00:00",
+  "payload": {
+   "query": "documentation and specifications",
+   "person": null,
+   "memories": [
+    {
+     "text": "Task T-14220 (General Documentation) was completed on 2014-07-24 after 23.49 hours, slip ratio 0.78x.",
+     "date": "2014-07-24",
+     "document_id": "T-14220",
+     "tags": [
+      "act:23.49",
+      "done:2014-07-24",
+      "est:30",
+      "person:58",
+      "size:>24h",
+      "work:general-documentation"
+     ]
+    },
+    {
+     "text": "Task T-13581 (General Documentation) was completed on 2013-05-29 after 16.68 hours, achieving a slip ratio of 0.83x",
+     "date": "2013-05-29",
+     "document_id": "T-13581",
+     "tags": [
+      "act:16.68",
+      "done:2013-05-29",
+      "est:20",
+      "person:58",
+      "size:<=24h",
+      "work:general-documentation"
+     ]
+    },
+    {
+     "text": "Task T-14155 (General Documentation) was completed by person 58 on 2014-05-30 after 17.82 hours, with a slip ratio of 0.51x.",
+     "date": "2014-05-30",
+     "document_id": "T-14155",
+     "tags": [
+      "act:17.82",
+      "done:2014-05-30",
+      "est:35",
+      "person:58",
+      "size:>24h",
+      "work:general-documentation"
+     ]
+    },
+    {
+     "text": "Task T-13581 (General Documentation) was estimated on 2013-05-01 for 20 hours, fitting the <=24h size band",
+     "date": "2013-05-01",
+     "document_id": "T-13581",
+     "tags": [
+      "act:16.68",
+      "done:2013-05-29",
+      "est:20",
+      "person:58",
+      "size:<=24h",
+      "work:general-documentation"
+     ]
+    },
+    {
+     "text": "Task T-14018 (General Documentation) was completed by person 58 on 2014-02-28 after 21.34 hours, with a slip ratio of 0.61x.",
+     "date": "2014-02-28",
+     "document_id": "T-14018",
+     "tags": [
+      "act:21.34",
+      "done:2014-02-28",
+      "est:35",
+      "person:58",
+      "size:>24h",
+      "work:general-documentation"
+     ]
+    },
+    {
+     "text": "Task T-14259 (General Documentation) was completed on 2014-08-29 after 22.17 hours, slip ratio 0.63x",
+     "date": "2014-08-29",
+     "document_id": "T-14259",
+     "tags": [
+      "act:22.17",
+      "done:2014-08-29",
+      "est:35",
+      "person:58",
+      "size:>24h",
+      "work:general-documentation"
+     ]
+    },
+    {
+     "text": "Task T-13849 (General Documentation) was completed by person 58 on November 29, 2013, after 42.51 hours of work, exceeding the 35-hour estimate by a slip ratio of 1.21x.",
+     "date": "2013-11-29",
+     "document_id": "T-13849",
+     "tags": [
+      "act:42.51",
+      "done:2013-11-29",
+      "est:35",
+      "person:58",
+      "size:>24h",
+      "work:general-documentation"
+     ]
+    },
+    {
+     "text": "Task T-14323 (General Documentation) was completed by person 58 on October 24, 2014, after 59.06 hours, exceeding the 30-hour estimate by a slip ratio of 1.97x.",
+     "date": "2014-10-24",
+     "document_id": "T-14323",
+     "tags": [
+      "act:59.06",
+      "done:2014-10-24",
+      "est:30",
+      "person:58",
+      "size:>24h",
+      "work:general-documentation"
+     ]
+    }
+   ]
+  }
+ },
+ "history:sip:cf2d8877e6b3": {
+  "saved_at": "2027-01-01T01:38:27+00:00",
+  "payload": {
+   "estimate": 6.0,
+   "person": "58",
+   "size": "<=8h",
+   "estimated_on": "2014-12-05",
+   "memory_tasks_before": 125,
+   "memory_tasks_total": 125,
+   "tier": [
+    "person",
+    "size"
+   ],
+   "class": [
+    {
+     "id": "T-14055",
+     "estimate": 3.0,
+     "actual": 1.28,
+     "ratio": 0.43,
+     "done": "2014-02-25",
+     "person": "58"
+    },
+    {
+     "id": "T-14057",
+     "estimate": 5.0,
+     "actual": 4.5,
+     "ratio": 0.9,
+     "done": "2014-02-26",
+     "person": "58"
+    },
+    {
+     "id": "T-14071",
+     "estimate": 3.5,
+     "actual": 4.01,
+     "ratio": 1.15,
+     "done": "2014-03-05",
+     "person": "58"
+    },
+    {
+     "id": "T-14123",
+     "estimate": 3.5,
+     "actual": 4.69,
+     "ratio": 1.34,
+     "done": "2014-04-03",
+     "person": "58"
+    },
+    {
+     "id": "T-14126",
+     "estimate": 3.5,
+     "actual": 3.3,
+     "ratio": 0.94,
+     "done": "2014-04-08",
+     "person": "58"
+    },
+    {
+     "id": "T-14133",
+     "estimate": 2.5,
+     "actual": 1.4,
+     "ratio": 0.56,
+     "done": "2014-04-14",
+     "person": "58"
+    },
+    {
+     "id": "T-14141",
+     "estimate": 7.0,
+     "actual": 2.23,
+     "ratio": 0.32,
+     "done": "2014-04-23",
+     "person": "58"
+    },
+    {
+     "id": "T-14147",
+     "estimate": 3.5,
+     "actual": 2.8,
+     "ratio": 0.8,
+     "done": "2014-04-30",
+     "person": "58"
+    },
+    {
+     "id": "T-14154",
+     "estimate": 7.0,
+     "actual": 4.6,
+     "ratio": 0.66,
+     "done": "2014-05-09",
+     "person": "58"
+    },
+    {
+     "id": "T-14083",
+     "estimate": 3.5,
+     "actual": 0.95,
+     "ratio": 0.27,
+     "done": "2014-06-03",
+     "person": "58"
+    },
+    {
+     "id": "T-14205",
+     "estimate": 5.0,
+     "actual": 3.5,
+     "ratio": 0.7,
+     "done": "2014-06-24",
+     "person": "58"
+    },
+    {
+     "id": "T-14207",
+     "estimate": 5.0,
+     "actual": 6.0,
+     "ratio": 1.2,
+     "done": "2014-06-25",
+     "person": "58"
+    },
+    {
+     "id": "T-14225",
+     "estimate": 3.0,
+     "actual": 3.75,
+     "ratio": 1.25,
+     "done": "2014-07-03",
+     "person": "58"
+    },
+    {
+     "id": "T-14235",
+     "estimate": 7.0,
+     "actual": 2.49,
+     "ratio": 0.36,
+     "done": "2014-07-14",
+     "person": "58"
+    },
+    {
+     "id": "T-14241",
+     "estimate": 7.0,
+     "actual": 3.08,
+     "ratio": 0.44,
+     "done": "2014-07-18",
+     "person": "58"
+    },
+    {
+     "id": "T-14243",
+     "estimate": 3.0,
+     "actual": 1.82,
+     "ratio": 0.61,
+     "done": "2014-07-18",
+     "person": "58"
+    },
+    {
+     "id": "T-14251",
+     "estimate": 7.0,
+     "actual": 7.0,
+     "ratio": 1.0,
+     "done": "2014-07-23",
+     "person": "58"
+    },
+    {
+     "id": "T-14271",
+     "estimate": 3.5,
+     "actual": 3.77,
+     "ratio": 1.08,
+     "done": "2014-08-14",
+     "person": "58"
+    },
+    {
+     "id": "T-14269",
+     "estimate": 7.0,
+     "actual": 10.03,
+     "ratio": 1.43,
+     "done": "2014-08-15",
+     "person": "58"
+    },
+    {
+     "id": "T-14273",
+     "estimate": 5.0,
+     "actual": 7.5,
+     "ratio": 1.5,
+     "done": "2014-08-18",
+     "person": "58"
+    },
+    {
+     "id": "T-14276",
+     "estimate": 3.0,
+     "actual": 5.06,
+     "ratio": 1.69,
+     "done": "2014-08-21",
+     "person": "58"
+    },
+    {
+     "id": "T-14262",
+     "estimate": 3.5,
+     "actual": 4.41,
+     "ratio": 1.26,
+     "done": "2014-08-22",
+     "person": "58"
+    },
+    {
+     "id": "T-14298",
+     "estimate": 3.5,
+     "actual": 4.5,
+     "ratio": 1.29,
+     "done": "2014-09-11",
+     "person": "58"
+    },
+    {
+     "id": "T-14307",
+     "estimate": 3.5,
+     "actual": 14.78,
+     "ratio": 4.22,
+     "done": "2014-09-18",
+     "person": "58"
+    },
+    {
+     "id": "T-14320",
+     "estimate": 7.0,
+     "actual": 10.27,
+     "ratio": 1.47,
+     "done": "2014-10-02",
+     "person": "58"
+    },
+    {
+     "id": "T-14340",
+     "estimate": 3.0,
+     "actual": 4.5,
+     "ratio": 1.5,
+     "done": "2014-10-22",
+     "person": "58"
+    },
+    {
+     "id": "T-14364",
+     "estimate": 2.5,
+     "actual": 5.0,
+     "ratio": 2.0,
+     "done": "2014-11-17",
+     "person": "58"
+    },
+    {
+     "id": "T-14365",
+     "estimate": 2.5,
+     "actual": 4.44,
+     "ratio": 1.78,
+     "done": "2014-11-20",
+     "person": "58"
+    },
+    {
+     "id": "T-14366",
+     "estimate": 4.0,
+     "actual": 4.0,
+     "ratio": 1.0,
+     "done": "2014-11-21",
+     "person": "58"
+    },
+    {
+     "id": "T-14375",
+     "estimate": 3.5,
+     "actual": 7.6,
+     "ratio": 2.17,
+     "done": "2014-12-04",
+     "person": "58"
+    }
+   ],
+   "evidence": [
+    {
+     "text": "Task T-14375 (In House Support) was estimated on 2014-12-03 for 3.5 hours (size band ≤8 h)",
+     "date": "2014-12-03",
+     "document_id": "T-14375"
+    },
+    {
+     "text": "Task T-14366 was estimated on 2014-11-21 to take 4 hours (size band <=8h) and was completed on 2014-11-21 after 4 hours with a slip ratio of 1.00x",
+     "date": "2014-11-21",
+     "document_id": "T-14366"
+    },
+    {
+     "text": "Task T-14320 was estimated at 7 hours on 2014-09-30 but took 10.27 hours to complete, resulting in a slip ratio of 1.47x.",
+     "date": "2014-09-30",
+     "document_id": "T-14320"
+    },
+    {
+     "text": "Task T-14307 (In House Support) was completed on 2014-09-18 after 14.78 hours, slip ratio 4.22x",
+     "date": "2014-09-18",
+     "document_id": "T-14307"
+    },
+    {
+     "text": "Task T-14273 was completed on 2014-08-18 after 7.5 hours (slip ratio 1.50x)",
+     "date": "2014-08-18",
+     "document_id": "T-14273"
+    },
+    {
+     "text": "Task T-14273 was estimated at 5 hours on 2014-08-15 (size band <=8h)",
+     "date": "2014-08-15",
+     "document_id": "T-14273"
+    }
+   ],
+   "range": [
+    2.5,
+    10.8
+   ],
+   "expected": 6.7,
+   "p_on_time": 53.1,
+   "median_ratio": 1.11,
+   "on_time": 16,
+   "n": 30,
+   "note": "Same person, same size of work.",
+   "task": null,
+   "history": "sip",
+   "memory_complete": true
   }
  }
 }

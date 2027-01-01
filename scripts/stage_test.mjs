@@ -65,6 +65,15 @@ await step("real company result", async () => {
   await page.getByText(/865 tasks it never saw/).waitFor({ timeout: 30_000 });
   await page.getByText("Average miss so far, in date order").waitFor();
 });
+await step("real company task + reveal", async () => {
+  await page.getByRole("button", { name: /T-14247/ }).click();
+  await page.getByRole("button", { name: "Reveal what happened" }).click({ timeout: 30_000 });
+  await page.getByText("Memory was closer").waitFor({ timeout: 30_000 });
+});
+await step("ask the memory directly", async () => {
+  await page.getByRole("button", { name: "server installs and upgrades" }).click();
+  await page.getByText("Saved answer from the live rehearsal.").waitFor({ timeout: 30_000 });
+});
 await step("stage check", async () => {
   await page.getByRole("button", { name: "Stage check" }).click();
   await page.getByText(/Ready|Not ready/).first().waitFor();
