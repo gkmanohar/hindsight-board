@@ -497,3 +497,28 @@ def test_load_adds_exact_tags_to_memory_loaded_before_them(monkeypatch):
     monkeypatch.setattr(agents, "decision_profile", lambda *a: (_ for _ in ()).throw(AssertionError("text read")))
     assert len(agents.all_profiles(store, main.config.MAIN_BANK)) == 28
     assert main.seed()["tags_added"] == 0  # the next click changes nothing
+
+
+def test_a_slow_note_never_holds_the_stage_and_ask_again_uses_the_saved_answer(monkeypatch):
+    """Groq rate-limited on stage: memory takes minutes to read a taught note. Teach answers within the
+    time limit, and Ask again serves the saved after-teaching answer instead of a live one without the note."""
+    import threading
+    c = TestClient(main.app)
+    c.post("/api/seed")
+    main.unread_notes.clear()
+    release = threading.Event()
+    real = main.store.retain
+    monkeypatch.setattr(main.store, "retain", lambda *a, **k: (release.wait(10), real(*a, **k)))
+    p = PROPOSALS[0]
+    shown = c.post("/api/advise", json=p).json()["with_memory"]
+    demo_cache.record(demo_cache.key_for("reconsider", p, 1), {"proposal": p, "with_memory": {**shown, "expected_weeks": 31.0}, "evidence": []})
+    t0 = time.time()
+    r = c.post("/api/teach", json={"text": "Dmitri Volkov is on leave Jan 5 to Apr 1."}).json()
+    assert time.time() - t0 < 3 and r["pending"] and r["source"] == "saved"
+    again = c.post("/api/reconsider", json={"proposal": p, "with_memory": shown}).json()
+    assert again["source"] == "saved" and again["with_memory"]["expected_weeks"] == 31.0
+    assert "reading the taught note" in again["fallback_reason"]
+    release.set()
+    main.unread_notes[0].result(timeout=10)
+    assert c.post("/api/reconsider", json={"proposal": p, "with_memory": shown}).json()["source"] == "live"
+    assert c.post("/api/forget-notes").json()["forgotten"] and not main.unread_notes

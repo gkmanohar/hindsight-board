@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, HTTPException, Query
@@ -36,6 +37,7 @@ history_api.init(store, OFFLINE)
 app.include_router(history_api.router)
 taught = 0  # notes taught since the last reset; part of the saved-answer key
 taught_docs: list[str] = []  # their document ids, so rehearsal can remove them again
+unread_notes: list = []  # teach jobs that had not finished within the time limit (or failed)
 
 
 
@@ -126,6 +128,7 @@ def reset():
     store.delete_bank(config.MAIN_BANK)
     taught = 0
     taught_docs.clear()
+    unread_notes.clear()
     return seed()
 
 
@@ -213,6 +216,10 @@ def reconsider(body: FollowIn):
     prop = body.proposal.model_dump()
 
     def live():
+        # A note memory has not read yet cannot be recalled: a live answer would ignore it and show no change.
+        if unread := [j for j in unread_notes if not j.done() or j.exception()]:
+            raise RuntimeError("memory has not finished reading the taught note" if not unread[0].done()
+                               else f"the taught note did not reach memory: {unread[0].exception()}")
         on, evidence = reconsider_with_notes(store, llm, config.MAIN_BANK, prop, body.with_memory)
         return {"proposal": prop, "with_memory": on, "evidence": [m.to_dict() for m in evidence]}
     try:
@@ -253,14 +260,23 @@ def teach(t: TeachIn):
     if OFFLINE:
         return {"retained": True, "source": "saved"}
     doc = f"note-{_utc_now().strftime('%Y%m%d%H%M%S%f')}"
+    # Hindsight reads the note before it can be recalled. When Groq is rate-limited that can take minutes,
+    # so wait no longer than any other click; the note keeps loading in the background.
+    job = demo_cache._pool.submit(store.retain, config.MAIN_BANK, t.text, context=t.context, timestamp=_utc_now(),
+                                  document_id=doc, tags=["source:user"])
+    taught_docs.append(doc)  # so forget-notes removes it even if it finishes later
     try:
-        store.retain(config.MAIN_BANK, t.text, context=t.context, timestamp=_utc_now(),
-                     document_id=doc, tags=["source:user"])
+        job.result(timeout=demo_cache.LIVE_TIMEOUT_SECONDS)
+    except FutureTimeout:
+        unread_notes.append(job)
+        return {"retained": True, "source": "saved", "pending": True,
+                "fallback_reason": f"memory is still reading the note after {demo_cache.LIVE_TIMEOUT_SECONDS:.0f}s"}
     except Exception as exc:
-        # The note could not reach Hindsight. Keep the count, so the next answer can come
-        # from the saved "after teaching" rehearsal answer if live also fails.
+        # The note could not reach Hindsight. Keep the count, so the next answer comes
+        # from the saved "after teaching" rehearsal answer.
+        taught_docs.remove(doc)
+        unread_notes.append(job)
         return {"retained": False, "source": "saved", "fallback_reason": str(exc)[:160]}
-    taught_docs.append(doc)
     return {"retained": True, "source": "live"}
 
 
@@ -276,6 +292,7 @@ def forget_notes():
         except Exception as exc:
             failed.append(f"{doc}: {exc}")
     taught = 0
+    unread_notes.clear()
     if failed:
         raise HTTPException(502, "could not forget: " + "; ".join(failed))
     return {"forgotten": True}
