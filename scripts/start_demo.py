@@ -31,7 +31,10 @@ ROOT = Path(__file__).resolve().parent.parent
 BACKEND, FRONTEND, LOGS = ROOT / "backend", ROOT / "frontend", ROOT / "logs"
 HINDSIGHT, API, WEB = "http://localhost:8888", "http://localhost:8000", "http://localhost:3000"
 CONTAINER = "hindsight-board-memory"
-IMAGE = "ghcr.io/vectorize-io/hindsight:latest"
+# Pinned, not "latest": a new Hindsight release cannot arrive on the laptop the day before the demo.
+# 1.4.1 runs every call the app makes, and it opens memory written by 1.3.2 with the same forecasts (Jan 1 check).
+IMAGE = os.environ.get("HINDSIGHT_IMAGE", "ghcr.io/vectorize-io/hindsight:1.4.1")
+TESTED_VERSIONS = ("1.3.2", "1.4.1")
 PLACEHOLDER = "your-groq-key"
 
 # The same settings as the README's docker command (tested on a free Groq plan). Names in KEY_VARS get the
@@ -172,6 +175,7 @@ def check_frontend() -> str:
 def start_hindsight(key: str, url: str) -> None:
     if get(f"{url}/health") is not None:
         say("ok", f"Hindsight memory is running at {url}")
+        check_version(url)
         return
     if "localhost" not in url and "127.0.0.1" not in url:
         stop(f"Hindsight at {url} does not answer", "check HINDSIGHT_URL and HINDSIGHT_API_KEY in backend/.env")
@@ -203,6 +207,16 @@ def start_hindsight(key: str, url: str) -> None:
     if not wait_for(f"{url}/health", 600, "Hindsight to start (up to 10 minutes the first time)"):
         stop("Hindsight did not start", f"see: docker logs {CONTAINER}")
     say("ok", f"Hindsight memory is running at {url}")
+    check_version(url)
+
+
+def check_version(url: str) -> None:
+    v = (get(f"{url}/version") or {}).get("api_version")
+    if v and v not in TESTED_VERSIONS:
+        say("WARN", f"Hindsight {v} is running; the demo was tested on {' and '.join(TESTED_VERSIONS)}. "
+                    "Run python scripts/verify_hindsight.py before going on stage")
+    elif v:
+        say("ok", f"Hindsight version {v} (tested)")
 
 
 def start_app(npm: str, offline: bool, key: str) -> None:

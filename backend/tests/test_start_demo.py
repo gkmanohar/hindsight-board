@@ -79,3 +79,12 @@ def test_page_is_built_only_when_its_code_changed(sd, monkeypatch):
 def test_a_failed_build_falls_back_to_development_mode(sd, monkeypatch):
     monkeypatch.setattr(sd.subprocess, "run", lambda cmd, **kw: subprocess.CompletedProcess(cmd, 1))
     assert sd.build_page("npm") is False
+
+
+def test_an_untested_hindsight_version_gets_a_warning(sd, monkeypatch, capsys):
+    monkeypatch.setattr(sd, "get", lambda url, **k: {"api_version": "9.9.9"})
+    sd.check_version("http://localhost:8888")
+    assert "WARN" in capsys.readouterr().out
+    monkeypatch.setattr(sd, "get", lambda url, **k: {"api_version": sd.TESTED_VERSIONS[-1]})
+    sd.check_version("http://localhost:8888")
+    assert "WARN" not in capsys.readouterr().out and "latest" not in sd.IMAGE

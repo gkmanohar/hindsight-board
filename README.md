@@ -124,7 +124,7 @@ docker run --rm -p 8888:8888 -p 9999:9999 \
   -e HINDSIGHT_API_LLM_INITIAL_BACKOFF=15 -e HINDSIGHT_API_RETAIN_LLM_INITIAL_BACKOFF=15 \
   -e HINDSIGHT_API_LLM_MAX_RETRIES=8 -e HINDSIGHT_API_RETAIN_LLM_MAX_RETRIES=8 \
   -e HINDSIGHT_API_WORKER_MAX_SLOTS=3 -e HINDSIGHT_API_ENABLE_AUTO_CONSOLIDATION=false \
-  -v $HOME/.hindsight-docker:/home/hindsight/.pg0 ghcr.io/vectorize-io/hindsight:latest
+  -v $HOME/.hindsight-docker:/home/hindsight/.pg0 ghcr.io/vectorize-io/hindsight:1.4.1
 
 # 2. Backend
 cd backend && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
@@ -134,7 +134,7 @@ uvicorn app.main:app --port 8000
 # 3. Frontend
 cd frontend && npm install && npm run dev   # http://localhost:3000
 ```
-Check Hindsight first: `python scripts/verify_hindsight.py` prints PASS or FAIL for every call the app makes.
+Check Hindsight first: `python scripts/verify_hindsight.py` prints PASS or FAIL for every call the app makes. The image is pinned to Hindsight 1.4.1, not `latest`, so no new release arrives the day before a demo. On Jan 1 every call the app makes passed on 1.4.1, and 1.4.1 opened memory written by 1.3.2 and gave the same forecasts for every stage click.
 
 Then click **Load company history**. On a free Groq plan, Hindsight needs about 45 minutes to read all 56 documents. Do it the day before; the Docker volume keeps the memory. `GET /api/preflight` shows how many are still pending. Then run `python scripts/rehearse.py --replay` to save the answers and the learning curve. For the real-history section, also run `python scripts/load_sip_memory.py` (125 tasks, about 30 minutes), then `python scripts/rehearse.py --history` to save its forecasts.
 
@@ -260,7 +260,7 @@ Data: SiP Task Effort Estimation, 2019, Dr Stephen Cullum / Software in Partners
 `backend/data/sip/` unchanged (see its LICENSE.md and README.md).
 
 ## Tests
-`cd backend && USE_FAKE_MEMORY=1 DEV_STUB=1 pytest` (84 tests, 12 of them for the Band agents, which run when `band-sdk` is installed) runs offline with a keyword-matching fake store and a stub LLM. These exist only for CI. The demo runs on real Hindsight.
+`cd backend && USE_FAKE_MEMORY=1 DEV_STUB=1 pytest` (85 tests, 12 of them for the Band agents, which run when `band-sdk` is installed) runs offline with a keyword-matching fake store and a stub LLM. These exist only for CI. The demo runs on real Hindsight.
 
 `node scripts/stage_test.mjs` clicks through the whole demo in a real browser with the backend in offline mode (`DEMO_MODE=saved`): every proposal, the post-mortem, the rewrite, the saved replay, failure patterns, the real-company result, a real task with its evidence strength and reveal, a question to the memory, a team file tested offline, the stage check and large text (15 steps). CI starts the app for it with `start_demo.py --offline`, exactly as a presenter would, on every push. The page also passes an axe-core check (WCAG 2 A and AA) with no violations.
 
