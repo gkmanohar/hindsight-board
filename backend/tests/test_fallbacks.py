@@ -101,6 +101,8 @@ def test_offline_stage_check_is_ready_without_a_key(monkeypatch):
     monkeypatch.setattr(main.config, "GROQ_API_KEY", "")
     pf = TestClient(main.app).get("/api/preflight").json()
     assert pf["checks"]["llm"].startswith("not needed") and pf["ready"], pf
+    # The header on the projector must not read like an error either.
+    assert "missing" not in TestClient(main.app).get("/api/health").json()["llm"]
 
 
 def test_slip_ratios_ground_an_anchored_forecast():

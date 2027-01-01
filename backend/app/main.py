@@ -69,7 +69,8 @@ class TeachIn(BaseModel):
 @app.get("/api/health")
 def health():
     return {"memory_store": "saved answers (offline)" if OFFLINE else store.name,
-            "llm": "stub (dev only)" if DEV_STUB else ("groq" if config.GROQ_API_KEY else "missing GROQ_API_KEY"),
+            "llm": "saved answers" if OFFLINE else "stub (dev only)" if DEV_STUB
+            else ("groq" if config.GROQ_API_KEY else "missing GROQ_API_KEY"),
             "bank": config.MAIN_BANK, "decisions": len(DECISIONS), "demo_mode": demo_cache.DEMO_MODE}
 
 

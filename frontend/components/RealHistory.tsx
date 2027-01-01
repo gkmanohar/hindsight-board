@@ -385,7 +385,7 @@ export default function RealHistory() {
           <label className="text-xs">Team name
             <input value={upName} onChange={(e) => setUpName(e.target.value)} placeholder="Payments team" className="mt-1 block rounded border border-[var(--line)] px-2 py-1 text-sm" />
           </label>
-          <input type="file" accept=".csv,text/csv" onChange={(e) => setUpFile(e.target.files?.[0] ?? null)} className="text-sm" />
+          <input type="file" aria-label="Your team's CSV or Jira export" accept=".csv,text/csv" onChange={(e) => setUpFile(e.target.files?.[0] ?? null)} className="text-sm" />
           <button onClick={upload} disabled={!!busy || !upFile} className="rounded bg-[var(--ink)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
             {busy === "upload" ? "Reading…" : "Load into memory"}
           </button>

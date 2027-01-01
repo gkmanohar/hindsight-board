@@ -312,7 +312,7 @@ export default function Home() {
           <div className="mt-5 grid gap-5 md:grid-cols-[2fr_1fr]">
             <section className="rounded-lg border border-[var(--line)] bg-white p-5">
               <h3 className="text-lg font-semibold">Memories it recalled ({advice.evidence.length})</h3>
-              <ul className="mt-3 max-h-80 space-y-2 overflow-auto text-sm leading-relaxed">
+              <ul tabIndex={0} aria-label="Memories it recalled" className="mt-3 max-h-80 space-y-2 overflow-auto text-sm leading-relaxed">
                 {advice.evidence.map((m) => (
                   <li key={m.id} className={`rounded border p-2 ${m.decision_ids.some((d) => cited.has(d)) ? "border-[var(--slip)]" : "border-[var(--line)]"}`}>
                     <span className="text-[var(--muted)]">{m.date ?? "undated"} · {m.decision_ids.join(", ") || m.type}</span>
