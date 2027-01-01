@@ -75,6 +75,7 @@ class MemoryStore(Protocol):
     def forget(self, bank_id: str, document_id: str) -> None: ...
     def documents(self, bank_id: str) -> list[dict]: ...
     def queued_documents(self, bank_id: str) -> set[str]: ...
+    def add_tags(self, bank_id: str, document_id: str, tags: list[str]) -> None: ...
 
 
 # Consolidated observations can carry a trailing "(mentioned_at=...)" tag. It is noise on screen.
@@ -146,6 +147,11 @@ class HindsightStore:
             if r.status_code == 200:
                 total += int(r.json().get("total") or 0)
         return total
+
+    def add_tags(self, bank_id, document_id, tags):
+        """Add tags to a stored document and its memories without reading its text again (no LLM requests)."""
+        r = self._http("PATCH", f"/v1/default/banks/{bank_id}/documents/{document_id}", json={"add_tags": tags})
+        r.raise_for_status()
 
     def queued_documents(self, bank_id):
         """Document ids of retains still waiting or running, so a second load does not queue them twice."""
@@ -270,6 +276,11 @@ class FakeStore:
 
     def queued_documents(self, bank_id):
         return set()
+
+    def add_tags(self, bank_id, document_id, tags):
+        for m in self.banks.get(bank_id, []):
+            if m.document_id == document_id:
+                m.tags = [*m.tags, *(t for t in tags if t not in m.tags)]
 
     def retain(self, bank_id, content, *, context, timestamp, document_id, tags, wait=True):
         self.banks.setdefault(bank_id, []).append(

@@ -13,10 +13,10 @@ from pydantic import BaseModel, Field
 
 from . import config, demo_cache, history_api
 from .demo_cache import NoAnswer, key_for, live_or_saved
-from .agents import (advise_with_memory, advise_without_memory, improve, patterns_from_recall, premortem,
+from .agents import (_PROFILES, advise_with_memory, advise_without_memory, improve, patterns_from_recall, premortem,
                      reconsider_with_notes)
 from .llm import GroqLLM
-from .memory import (ensure_bank_safe, make_store, retain_outcome, retain_proposal)
+from .memory import (ensure_bank_safe, make_store, outcome_tags, proposal_tags, retain_outcome, retain_proposal)
 from .replay import load_cache, replay, save_cache
 from .seed_data import DECISIONS, PEOPLE, PROPOSALS
 
@@ -154,22 +154,32 @@ def seed():
         ensure_bank_safe(store, config.MAIN_BANK)
         # Skip what memory already holds or is reading, so a second click (say, by mistake on stage)
         # costs no Groq requests and leaves memory as it is.
-        have = {x["id"] for x in store.documents(config.MAIN_BANK)} | store.queued_documents(config.MAIN_BANK)
-        jobs, skipped = [], 0
+        stored = {x["id"]: set(x["tags"]) for x in store.documents(config.MAIN_BANK)}
+        queued = store.queued_documents(config.MAIN_BANK)
+        jobs, skipped, tagged = [], 0, 0
         with ThreadPoolExecutor(max_workers=4) as pool:
             for d in DECISIONS:
                 # Queue only: Hindsight's worker extracts facts in the background and waits
                 # out Groq rate limits. GET /api/preflight shows how many are still pending.
-                for doc, fn in ((f"{d['id']}-proposal", retain_proposal), (f"{d['id']}-outcome", retain_outcome)):
-                    if doc in have:
+                for doc, fn, want in ((f"{d['id']}-proposal", retain_proposal, proposal_tags(d)),
+                                      (f"{d['id']}-outcome", retain_outcome, outcome_tags(d))):
+                    if doc in stored:
+                        skipped += 1
+                        # Memory loaded before the exact tags existed: add them in place, no re-reading.
+                        if missing := [t for t in want if t not in stored[doc]]:
+                            store.add_tags(config.MAIN_BANK, doc, missing)
+                            tagged += 1
+                    elif doc in queued:
                         skipped += 1
                     else:
                         jobs.append(pool.submit(fn, store, config.MAIN_BANK, d, wait=False))
             for j in jobs:
                 j.result()
+        if tagged:
+            _PROFILES.clear()
     except Exception as exc:
         raise HTTPException(502, f"memory store error: {exc}") from exc
-    return {"retained_documents": len(jobs), "already_stored": skipped, "bank": config.MAIN_BANK, "store": store.name,
+    return {"retained_documents": len(jobs), "already_stored": skipped, "tags_added": tagged, "bank": config.MAIN_BANK, "store": store.name,
             "pending": _pending()}
 
 

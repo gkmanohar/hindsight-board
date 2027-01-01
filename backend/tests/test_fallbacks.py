@@ -475,3 +475,25 @@ def test_a_bank_loaded_before_the_tags_still_reads_the_text():
         store.retain("old", text, context="x", timestamp=datetime(2024, 1, 1), document_id=doc, tags=tags_for(d))
     [p] = agents.all_profiles(store, "old")
     assert p["ratio"] == 2.1 and p["named_owner"] is False and p["key_person_risk"] is True
+
+
+def test_load_adds_exact_tags_to_memory_loaded_before_them(monkeypatch):
+    """A laptop that loaded memory before the tags existed gets them on the next Load, without re-reading."""
+    from datetime import datetime
+
+    from app import agents, main
+    from app.memory import FakeStore, outcome_text, proposal_text, tags_for
+    from app.seed_data import DECISIONS
+    store = FakeStore()
+    for d in DECISIONS:  # the old load: text and the three old tags only
+        for doc, text in ((f"{d['id']}-proposal", proposal_text(d)), (f"{d['id']}-outcome", outcome_text(d))):
+            store.retain(main.config.MAIN_BANK, text, context="x", timestamp=datetime(2024, 1, 1), document_id=doc, tags=tags_for(d))
+    monkeypatch.setattr(main, "store", store)
+    monkeypatch.setattr(main, "OFFLINE", False)
+    retains = []
+    monkeypatch.setattr(store, "retain", lambda *a, **k: retains.append(a))
+    r = main.seed()
+    assert r["retained_documents"] == 0 and r["tags_added"] == 56 and not retains
+    monkeypatch.setattr(agents, "decision_profile", lambda *a: (_ for _ in ()).throw(AssertionError("text read")))
+    assert len(agents.all_profiles(store, main.config.MAIN_BANK)) == 28
+    assert main.seed()["tags_added"] == 0  # the next click changes nothing

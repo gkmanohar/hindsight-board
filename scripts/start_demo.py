@@ -282,12 +282,15 @@ def build_page(npm: str) -> bool:
 
 def load_memory() -> None:
     """Queue whatever memory is missing. Both loads skip what is already stored, so this is safe every time."""
-    pf = get(f"{API}/api/preflight", timeout=60) or {}
-    if "not loaded" in str(pf.get("checks", {}).get("hindsight", "")):
-        say("...", "loading the 28 Halcyon decisions into memory (Hindsight reads them in the background)")
-        r = post(f"{API}/api/seed", timeout=300)
-        if not r or "error" in r:
-            say("WARN", f"could not queue the decisions: {r}")
+    # Every run: queues only missing decisions, and adds the exact tags to memory loaded before they existed.
+    r = post(f"{API}/api/seed", timeout=300)
+    if not r or "error" in r:
+        say("WARN", f"could not load the decisions: {r}")
+    else:
+        if r.get("retained_documents"):
+            say("...", f"loading {r['retained_documents']} company memories (Hindsight reads them in the background)")
+        if r.get("tags_added"):
+            say("ok", f"added exact tags to {r['tags_added']} memories loaded earlier (no re-reading needed)")
     st = get(f"{API}/api/history/sip/status", timeout=30) or {}
     stored, running = st.get("stored"), (st.get("job") or {}).get("state") == "running"
     if stored is not None and stored < 125 and not running:

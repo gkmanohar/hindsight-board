@@ -123,3 +123,12 @@ def test_a_busy_port_is_named(sd, monkeypatch, capsys):
     with pytest.raises(SystemExit):
         sd.start_app("npm", offline=True, key="")
     assert "port 8000 is used by another program" in capsys.readouterr().out
+
+
+def test_every_run_calls_load_so_old_memory_gets_exact_tags(sd, monkeypatch, capsys):
+    posts = []
+    monkeypatch.setattr(sd, "post", lambda url, **k: posts.append(url) or {"retained_documents": 0, "tags_added": 56})
+    monkeypatch.setattr(sd, "get", lambda url, **k: {"stored": 125})
+    sd.load_memory()
+    assert posts == [f"{sd.API}/api/seed"]
+    assert "added exact tags to 56" in capsys.readouterr().out
