@@ -22,15 +22,12 @@ before that one run. See [Real history](#real-history-a-real-company-and-your-ow
 
 ## Try it in 2 minutes (no keys)
 Saved mode answers from the rehearsal run, with no Groq key and no Hindsight. After the install, it makes no network calls.
+Needs Python 3.11+ and Node.js 20+. Works the same on Windows, macOS and Linux.
 ```bash
-cd backend && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
-DEMO_MODE=saved uvicorn app.main:app --port 8000
+pip install -r backend/requirements.txt
+python scripts/start_demo.py --offline
 ```
-In a second terminal:
-```bash
-cd frontend && npm install && npm run dev
-```
-Open http://localhost:3000. Windows PowerShell: activate with `.venv\Scripts\Activate.ps1` and start with `$env:DEMO_MODE="saved"; uvicorn app.main:app --port 8000`. Full live setup: [Run it](#run-it).
+It installs the page's packages on the first run, starts everything, prints `READY` and opens http://localhost:3000. Ctrl+C stops it. Full live setup: [Run it](#run-it).
 
 ## Published content
 
@@ -93,6 +90,8 @@ Every engineering and product team writes ADRs and post-mortems. Nobody reads th
 6. **Teach it live.** Add one fact ("Dmitri is on leave in January") and ask again. The note joins the evidence the board reads.
 7. **Band room.** `@historian`, `@skeptic` and `@scribe` answer in a Band room from the same Hindsight bank. See [Band agents](#band-agents).
 8. **Bring your own.** Paste any proposal and judge it.
+9. **A real company, with its evidence.** Forecast a real SiP task from the past tasks in memory, then reveal what happened. Each forecast says how far to trust it: strong, medium or weak evidence, with levels checked on tasks the method never saw.
+10. **Test it on your own team.** Upload a Jira or CSV export. The page replays your own past tasks in date order and shows how far your estimates missed against how far memory would have. A loss is shown as a loss.
 
 ## Run it
 **One command** (Windows, macOS or Linux). You need Docker Desktop running, Node.js 20+, the backend's Python packages (`pip install -r backend/requirements.txt`) and your Groq key in `backend/.env` (copy `.env.example`):
