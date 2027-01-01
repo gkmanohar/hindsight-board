@@ -1,5 +1,7 @@
 # Demo script (3 minutes) and content kit
 
+**On stage, use the one-page version: [`content/STAGE_CARD.md`](content/STAGE_CARD.md)** (start steps, clicks with their numbers, backup plan, top judge answers).
+
 **Two kinds of numbers.** Numbers with a *(Data: ...)* note come from the fixed seed data and are always true. Numbers with a *(Run: ...)* note come from the real rehearsal on Dec 18 (Hindsight 1.3.2, Groq free plan, gpt-oss-20b). They are saved in `backend/data/demo_cache.json`, so the screen shows the same numbers if a live call is slow. If you rehearse again, run `python scripts/demo_numbers.py` and update the *(Run)* numbers.
 
 ## The formulas on screen (read this once before you present)
