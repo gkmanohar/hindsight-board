@@ -55,6 +55,18 @@ for (const [i, title] of proposals.filter((t) => t !== "Write your own").entries
   }
 }
 
+await step("proposals lock while an answer loads", async () => {
+  // Hold the answer for 2 s, as a slow live call would, then try to switch proposals.
+  await page.route("**/api/advise", async (r) => { await new Promise((ok) => setTimeout(ok, 2000)); await r.continue(); });
+  await page.getByRole("button", { name: proposals[0], exact: true }).click();
+  const done = page.waitForResponse((r) => r.url().includes("/api/advise"), { timeout: 30_000 });
+  await page.getByRole("button", { name: "Ask the board" }).first().click();
+  if (!(await page.getByRole("button", { name: proposals[1], exact: true }).isDisabled())) throw new Error("another proposal can be picked mid-answer");
+  await done;
+  await page.unroute("**/api/advise");
+  await page.getByText("chance of landing within plan").first().waitFor();
+  if (await page.getByRole("button", { name: proposals[1], exact: true }).isDisabled()) throw new Error("proposals stay locked");
+});
 await step("saved replay and learning curve", async () => {
   await click("Play saved run", "/api/replay/cached");
   await page.locator(".recharts-line").first().waitFor({ timeout: 60_000 });

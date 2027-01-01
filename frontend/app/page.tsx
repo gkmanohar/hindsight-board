@@ -231,7 +231,8 @@ export default function Home() {
       <div className="mt-4 flex flex-wrap gap-2">
         {[...proposals, BLANK].map((p) => (
           <button key={p.id} onClick={() => { setSel(p); setAdvice(null); setPm(null); setBetter(null); }} aria-pressed={sel?.id === p.id}
-            className={`rounded border px-3 py-2 text-left text-sm ${sel?.id === p.id ? "border-[var(--ink)] bg-[var(--ink)] text-white" : "border-[var(--line)] bg-white"}`}>{p.title}</button>
+            disabled={!!busy} title={busy ? "Wait for the current answer" : undefined}
+            className={`rounded border px-3 py-2 text-left text-sm disabled:cursor-wait disabled:opacity-60 ${sel?.id === p.id ? "border-[var(--ink)] bg-[var(--ink)] text-white" : "border-[var(--line)] bg-white"}`}>{p.title}</button>
         ))}
       </div>
       {sel && (
