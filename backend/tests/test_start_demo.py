@@ -1,0 +1,81 @@
+"""The one-command starter (scripts/start_demo.py): the parts that can go wrong on a presenter's laptop.
+CI also starts the whole demo with it (--offline) before the browser test; these check the rest without Docker."""
+import importlib.util
+import os
+import subprocess
+import time
+from pathlib import Path
+
+import pytest
+
+SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "start_demo.py"
+
+
+@pytest.fixture()
+def sd(tmp_path, monkeypatch):
+    spec = importlib.util.spec_from_file_location("start_demo", SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    monkeypatch.setattr(mod, "BACKEND", tmp_path / "backend")
+    monkeypatch.setattr(mod, "FRONTEND", tmp_path / "frontend")
+    monkeypatch.setattr(mod, "LOGS", tmp_path / "logs")
+    (tmp_path / "backend").mkdir()
+    (tmp_path / "frontend").mkdir()
+    return mod
+
+
+def test_reads_the_key_from_backend_env(sd):
+    (sd.BACKEND / ".env").write_text(
+        "# comment\nHINDSIGHT_URL=http://localhost:8888\nGROQ_API_KEY=\"abc123\"  # my key\nUSE_REFLECT=0\n\nbroken line\n")
+    env = sd.env_file()
+    assert env["GROQ_API_KEY"] == "abc123" and env["HINDSIGHT_URL"] == "http://localhost:8888" and "broken line" not in env
+
+
+def test_no_env_file_means_no_key(sd):
+    assert sd.env_file() == {}
+
+
+def test_docker_gets_the_key_only_through_the_environment(sd, monkeypatch):
+    calls = []
+
+    def fake_run(cmd, **kw):
+        calls.append((cmd, kw.get("env") or {}))
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(sd.subprocess, "run", fake_run)
+    monkeypatch.setattr(sd.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(sd, "get", lambda *a, **k: None)         # Hindsight not running yet
+    monkeypatch.setattr(sd, "wait_for", lambda *a, **k: True)
+    monkeypatch.setattr(sd.Path, "home", classmethod(lambda cls: sd.LOGS.parent))
+    sd.start_hindsight("SECRET-KEY-VALUE", "http://localhost:8888")
+    cmd, env = next(c for c in calls if "run" in c[0])
+    assert not any("SECRET-KEY-VALUE" in part for part in cmd)
+    assert all(env[k] == "SECRET-KEY-VALUE" for k in sd.KEY_VARS)
+    assert all(["-e", k] == cmd[cmd.index(k) - 1:cmd.index(k) + 1] for k in sd.KEY_VARS)
+    assert cmd[cmd.index("--name") + 1] == sd.CONTAINER and cmd[-1] == sd.IMAGE
+
+
+def test_page_is_built_only_when_its_code_changed(sd, monkeypatch):
+    builds = []
+
+    def fake_run(cmd, **kw):
+        builds.append(cmd)
+        stamp = sd.FRONTEND / ".next" / "BUILD_ID"
+        stamp.parent.mkdir(exist_ok=True)
+        stamp.write_text("x")
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(sd.subprocess, "run", fake_run)
+    src = sd.FRONTEND / "app" / "page.tsx"
+    src.parent.mkdir()
+    src.write_text("v1")
+    assert sd.build_page("npm") and len(builds) == 1          # no build yet
+    assert sd.build_page("npm") and len(builds) == 1          # nothing changed
+    later = time.time() + 5
+    os.utime(src, (later, later))                             # e.g. after git pull
+    assert sd.build_page("npm") and len(builds) == 2
+
+
+def test_a_failed_build_falls_back_to_development_mode(sd, monkeypatch):
+    monkeypatch.setattr(sd.subprocess, "run", lambda cmd, **kw: subprocess.CompletedProcess(cmd, 1))
+    assert sd.build_page("npm") is False
