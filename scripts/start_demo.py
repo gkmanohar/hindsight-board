@@ -217,10 +217,29 @@ def start_app(npm: str, offline: bool, key: str) -> None:
     if get(WEB) is not None:
         say("ok", f"page already running at {WEB}")
     else:
-        spawn([npm, "run", "dev"], FRONTEND, "frontend.log", {})
+        prod = build_page(npm)
+        spawn([npm, "run", "start" if prod else "dev", "--", "-p", "3000"], FRONTEND, "frontend.log", {})
         if not wait_for(WEB, 180, "the page"):
             stop("the page did not start", f"read {LOGS / 'frontend.log'}")
-        say("ok", f"page at {WEB}")
+        say("ok", f"page at {WEB}" + ("" if prod else " (development mode)"))
+
+
+def build_page(npm: str) -> bool:
+    """Serve a production build: faster and steadier on stage than development mode. Build only when the page's
+    code changed since the last build. If the build fails, fall back to development mode and say so."""
+    stamp = FRONTEND / ".next" / "BUILD_ID"
+    sources = [f for d in ("app", "components", "lib", "public") for f in (FRONTEND / d).rglob("*") if f.is_file()]
+    sources += [FRONTEND / n for n in ("package.json", "next.config.ts") if (FRONTEND / n).exists()]
+    if stamp.exists() and all(f.stat().st_mtime <= stamp.stat().st_mtime for f in sources):
+        say("ok", "page build is up to date")
+        return True
+    say("...", "building the page (about a minute, only after the code changed)")
+    LOGS.mkdir(exist_ok=True)
+    with open(LOGS / "build.log", "w", encoding="utf-8") as f:
+        ok = subprocess.run([npm, "run", "build"], cwd=FRONTEND, stdout=f, stderr=subprocess.STDOUT).returncode == 0
+    if not ok:
+        say("WARN", f"the build failed, so the page runs in development mode (see {LOGS / 'build.log'})")
+    return ok
 
 
 def load_memory() -> None:

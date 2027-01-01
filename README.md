@@ -99,7 +99,7 @@ Every engineering and product team writes ADRs and post-mortems. Nobody reads th
 ```bash
 python scripts/start_demo.py
 ```
-It starts Hindsight in Docker (passing the key through the environment, never on the command line), then the backend and the page. It queues any memory that is missing and prints a Ready or Not ready checklist. `--offline` runs the saved answers with no Docker, key or internet. `--check` prints the checklist of an app that is already running.
+It starts Hindsight in Docker (passing the key through the environment, never on the command line), then the backend and a production build of the page (rebuilt only when the code changed; development mode if the build fails). It queues any memory that is missing and prints a Ready or Not ready checklist. `--offline` runs the saved answers with no Docker, key or internet. `--check` prints the checklist of an app that is already running.
 
 **Or step by step:**
 ```bash
