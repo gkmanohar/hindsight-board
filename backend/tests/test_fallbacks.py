@@ -404,3 +404,13 @@ def test_offline_mode_explains_how_to_judge_a_new_proposal(monkeypatch):
     monkeypatch.setattr(demo_cache, "DEMO_MODE", "saved")
     with pytest.raises(demo_cache.NoAnswer, match="four demo proposals"):
         demo_cache.live_or_saved("advise|never-seen-proposal", lambda: {"x": 1})
+
+
+def test_second_load_click_stores_nothing_new(monkeypatch):
+    """A mistaken click on Load company history during the demo must not re-read 56 memories (Groq budget)."""
+    c = TestClient(main.app)
+    c.post("/api/seed")
+    calls = []
+    monkeypatch.setattr(main.store, "retain", lambda *a, **k: calls.append(a))
+    r = c.post("/api/seed").json()
+    assert r["retained_documents"] == 0 and r["already_stored"] == 2 * len(main.DECISIONS) and not calls

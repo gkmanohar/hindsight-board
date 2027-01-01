@@ -145,8 +145,10 @@ export default function Home() {
   const rewrite = () => run("fix", async () => { if (advice) setBetter(await post<Improved>("/api/improve", { proposal: advice.proposal, with_memory: advice.with_memory })); });
   const [seedNote, setSeedNote] = useState("");
   const seed = () => run("seed", async () => {
-    const r = await post<{ retained_documents: number; pending?: number | null }>("/api/seed");
-    setSeedNote(r.pending ? `Queued ${r.retained_documents} memories. Hindsight is still reading ${r.pending} of them.` : `Loaded ${r.retained_documents} memories.`);
+    const r = await post<{ retained_documents: number; already_stored?: number; pending?: number | null }>("/api/seed");
+    setSeedNote(r.retained_documents === 0 && r.already_stored
+      ? `All ${r.already_stored} memories are already loaded. Nothing changed.`
+      : r.pending ? `Queued ${r.retained_documents} memories. Hindsight is still reading ${r.pending} of them.` : `Loaded ${r.retained_documents} memories.`);
   });
   // After teaching, keep the forecast on screen and apply only what the note changes.
   const teach = () => run("teach", async () => {

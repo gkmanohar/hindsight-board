@@ -151,18 +151,24 @@ def seed():
         return {"retained_documents": 0, "bank": config.MAIN_BANK, "store": "saved answers (offline)"}
     try:
         ensure_bank_safe(store, config.MAIN_BANK)
-        jobs = []
+        # Skip what memory already holds or is reading, so a second click (say, by mistake on stage)
+        # costs no Groq requests and leaves memory as it is.
+        have = {x["id"] for x in store.documents(config.MAIN_BANK)} | store.queued_documents(config.MAIN_BANK)
+        jobs, skipped = [], 0
         with ThreadPoolExecutor(max_workers=4) as pool:
             for d in DECISIONS:
                 # Queue only: Hindsight's worker extracts facts in the background and waits
                 # out Groq rate limits. GET /api/preflight shows how many are still pending.
-                jobs.append(pool.submit(retain_proposal, store, config.MAIN_BANK, d, wait=False))
-                jobs.append(pool.submit(retain_outcome, store, config.MAIN_BANK, d, wait=False))
+                for doc, fn in ((f"{d['id']}-proposal", retain_proposal), (f"{d['id']}-outcome", retain_outcome)):
+                    if doc in have:
+                        skipped += 1
+                    else:
+                        jobs.append(pool.submit(fn, store, config.MAIN_BANK, d, wait=False))
             for j in jobs:
                 j.result()
     except Exception as exc:
         raise HTTPException(502, f"memory store error: {exc}") from exc
-    return {"retained_documents": len(jobs), "bank": config.MAIN_BANK, "store": store.name,
+    return {"retained_documents": len(jobs), "already_stored": skipped, "bank": config.MAIN_BANK, "store": store.name,
             "pending": _pending()}
 
 
