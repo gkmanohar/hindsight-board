@@ -86,6 +86,14 @@ def get(url: str, timeout: float = 5) -> dict | None:
         return None
 
 
+def port_busy(port: int) -> bool:
+    """True if something already listens on this port (it answered no health check, so it is not ours)."""
+    import socket
+    with socket.socket() as sock:
+        sock.settimeout(1)
+        return sock.connect_ex(("127.0.0.1", port)) == 0
+
+
 def post(url: str, timeout: float = 60) -> dict | None:
     req = urllib.request.Request(url, data=b"{}", method="POST", headers={"content-type": "application/json"})
     try:
@@ -227,8 +235,15 @@ def check_version(url: str) -> None:
 
 
 def start_app(npm: str, offline: bool, key: str) -> None:
-    if get(f"{API}/api/health") is not None:
-        say("ok", f"backend already running at {API} (left as it is)")
+    health = get(f"{API}/api/health")
+    want = "saved" if offline else "live"
+    if health is not None and health.get("demo_mode") not in (None, want):
+        stop(f"a backend from an earlier run is still open, in {health.get('demo_mode')} mode, not {want}",
+             "close the other window that runs it (or restart the laptop), then run this again")
+    if health is not None:
+        say("ok", f"backend already running at {API} ({want} mode, left as it is)")
+    elif port_busy(8000):
+        stop("port 8000 is used by another program", "close that program (or restart the laptop), then run this again")
     else:
         extra = {"DEMO_MODE": "saved"} if offline else {"GROQ_API_KEY": key}
         spawn([sys.executable, "-m", "uvicorn", "app.main:app", "--port", "8000"], BACKEND, "backend.log", extra)
@@ -237,6 +252,8 @@ def start_app(npm: str, offline: bool, key: str) -> None:
         say("ok", f"backend at {API}" + (" (offline: saved answers)" if offline else ""))
     if get(WEB) is not None:
         say("ok", f"page already running at {WEB}")
+    elif port_busy(3000):
+        stop("port 3000 is used by another program", "close that program (or restart the laptop), then run this again")
     else:
         prod = build_page(npm)
         spawn([npm, "run", "start" if prod else "dev", "--", "-p", "3000"], FRONTEND, "frontend.log", {})

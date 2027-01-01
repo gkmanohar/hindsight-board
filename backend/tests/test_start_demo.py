@@ -108,3 +108,18 @@ def test_progress_line_names_both_loads_and_notices_ready(sd, monkeypatch):
     answers["/api/history/sip/status"] = {"stored": 125}
     line, ready = sd.progress()
     assert "loaded" in line and ready
+
+
+def test_a_backend_left_in_the_other_mode_stops_with_a_fix(sd, monkeypatch, capsys):
+    monkeypatch.setattr(sd, "get", lambda url, **k: {"demo_mode": "live"})
+    with pytest.raises(SystemExit):
+        sd.start_app("npm", offline=True, key="")
+    assert "live mode, not saved" in capsys.readouterr().out
+
+
+def test_a_busy_port_is_named(sd, monkeypatch, capsys):
+    monkeypatch.setattr(sd, "get", lambda url, **k: None)
+    monkeypatch.setattr(sd, "port_busy", lambda port: port == 8000)
+    with pytest.raises(SystemExit):
+        sd.start_app("npm", offline=True, key="")
+    assert "port 8000 is used by another program" in capsys.readouterr().out
