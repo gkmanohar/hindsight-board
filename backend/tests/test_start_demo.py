@@ -96,3 +96,15 @@ def test_an_old_node_stops_with_a_clear_fix(sd, monkeypatch, capsys):
     with pytest.raises(SystemExit):
         sd.check_frontend()
     assert "too old" in capsys.readouterr().out
+
+
+def test_progress_line_names_both_loads_and_notices_ready(sd, monkeypatch):
+    answers = {"/api/preflight": {"checks": {"memory_loading": "FAIL 12 retains still processing; wait and check again"}, "ready": False},
+               "/api/history/sip/status": {"stored": 80}}
+    monkeypatch.setattr(sd, "get", lambda url, **k: answers[url.replace(sd.API, "")])
+    line, ready = sd.progress()
+    assert "still reading 12" in line and "80 of 125" in line and not ready
+    answers["/api/preflight"] = {"checks": {}, "ready": True}
+    answers["/api/history/sip/status"] = {"stored": 125}
+    line, ready = sd.progress()
+    assert "loaded" in line and ready

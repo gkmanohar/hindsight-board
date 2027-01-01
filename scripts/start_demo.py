@@ -301,6 +301,16 @@ def report(offline: bool) -> bool:
     return ready
 
 
+def progress() -> tuple[str, bool]:
+    """One line on both memory loads, and whether the stage check passes now."""
+    pf = get(f"{API}/api/preflight", timeout=60) or {}
+    loading = str(pf.get("checks", {}).get("memory_loading", ""))
+    n = "".join(ch for ch in loading.split("retains")[0] if ch.isdigit()) if "retains" in loading else ""
+    st = get(f"{API}/api/history/sip/status", timeout=30) or {}
+    company = f"company decisions: Hindsight is still reading {n}" if n else "company decisions: loaded"
+    return f"{company}; real company: {st.get('stored')} of 125 tasks", bool(pf.get("ready"))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--offline", action="store_true", help="saved answers only: no Docker, no key, no internet")
@@ -342,9 +352,11 @@ def main() -> None:
         while True:
             time.sleep(60)
             if not ready and not a.offline:
-                st = get(f"{API}/api/history/sip/status", timeout=30) or {}
-                line = f"real company memory: {st.get('stored')} of 125 tasks"
-                if line != last:
+                line, ready = progress()
+                if ready:
+                    say("ok", "memory has finished loading and the stage check passes")
+                    print(f"\n  READY: open {WEB}\n")
+                elif line != last:
                     say("...", line)
                     last = line
             for p in children:
