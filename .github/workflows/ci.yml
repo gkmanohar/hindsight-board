@@ -62,14 +62,15 @@ jobs:
       - name: Install
         run: |
           pip install -r backend/requirements.txt
-          (cd frontend && npm ci && npm run build)
+          (cd frontend && npm ci)
           npm i --no-save playwright@1.63.0
           npx playwright install --with-deps chromium
-      - name: Start backend (offline) and frontend
+      - name: Start the demo the way the presenter does (start_demo.py --offline)
         run: |
-          (cd backend && DEMO_MODE=saved nohup uvicorn app.main:app --port 8000 > ../backend.log 2>&1 &)
-          (cd frontend && nohup npx next start -p 3000 > ../frontend.log 2>&1 &)
-          for i in $(seq 1 60); do curl -sf localhost:8000/api/health && curl -sf -o /dev/null localhost:3000 && break; sleep 2; done
+          nohup python scripts/start_demo.py --offline --no-browser > start_demo.log 2>&1 &
+          for i in $(seq 1 120); do grep -q "^  READY\|STOP" start_demo.log && break; sleep 2; done
+          cat start_demo.log
+          grep -q "^  READY" start_demo.log
       - name: Click through the demo
         run: mkdir -p shots && node scripts/stage_test.mjs http://localhost:3000 shots
       - name: Screenshots and logs on failure
@@ -79,5 +80,5 @@ jobs:
           name: stage-failure
           path: |
             shots
-            backend.log
-            frontend.log
+            start_demo.log
+            logs

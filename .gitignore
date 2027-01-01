@@ -19,3 +19,4 @@ agent_config.yaml
 # A team's own uploaded history stays on its machine
 backend/data/uploads/
 logs/
+start_demo.log
