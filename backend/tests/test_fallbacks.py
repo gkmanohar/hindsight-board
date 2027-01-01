@@ -93,6 +93,16 @@ def test_preflight_lists_what_is_missing():
     assert not pf["ready"] and f"{PROPOSALS[0]['id']}.advise" in pf["missing"]
 
 
+def test_offline_stage_check_is_ready_without_a_key(monkeypatch):
+    """The backup plan on stage: saved answers, no key. The stage check must say Ready, not ask for a key."""
+    from pathlib import Path
+    monkeypatch.setattr(demo_cache, "PATH", Path(__file__).resolve().parent.parent / "data" / "demo_cache.json")
+    monkeypatch.setattr(main, "OFFLINE", True)
+    monkeypatch.setattr(main.config, "GROQ_API_KEY", "")
+    pf = TestClient(main.app).get("/api/preflight").json()
+    assert pf["checks"]["llm"].startswith("not needed") and pf["ready"], pf
+
+
 def test_slip_ratios_ground_an_anchored_forecast():
     from app.agents import apply_slip_ratios
     from app.memory import Memory

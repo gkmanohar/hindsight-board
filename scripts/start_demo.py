@@ -1,0 +1,317 @@
+"""Start the whole demo with one command, load any memory that is missing, and say whether it is ready.
+
+    python scripts/start_demo.py              # live: Hindsight (Docker) + backend + frontend
+    python scripts/start_demo.py --offline    # saved answers only: no Docker, no key, no internet
+    python scripts/start_demo.py --no-load    # live, but do not queue missing memory (saves Groq's daily budget)
+    python scripts/start_demo.py --check      # only print the stage check of an app that is already running
+
+Works on Windows, macOS and Linux. Run it from the project folder, with the Python environment that has
+backend/requirements.txt installed. It reads the Groq key from backend/.env and hands it to Docker through
+the environment, so the key never appears on a command line or on screen.
+
+Leave this window open during the demo. Ctrl+C stops the backend and the frontend. The Hindsight container
+keeps running, and its memory stays on disk in ~/.hindsight-docker, so the next start is quick.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+import webbrowser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BACKEND, FRONTEND, LOGS = ROOT / "backend", ROOT / "frontend", ROOT / "logs"
+HINDSIGHT, API, WEB = "http://localhost:8888", "http://localhost:8000", "http://localhost:3000"
+CONTAINER = "hindsight-board-memory"
+IMAGE = "ghcr.io/vectorize-io/hindsight:latest"
+PLACEHOLDER = "your-groq-key"
+
+# The same settings as the README's docker command (tested on a free Groq plan). Names in KEY_VARS get the
+# Groq key from this process's environment: Docker's "-e NAME" with no value copies it without showing it.
+KEY_VARS = ("HINDSIGHT_API_LLM_API_KEY", "HINDSIGHT_API_RETAIN_LLM_API_KEY", "HINDSIGHT_API_RETAIN_LLM_1_API_KEY",
+            "HINDSIGHT_API_RETAIN_LLM_2_API_KEY", "HINDSIGHT_API_CONSOLIDATION_LLM_API_KEY")
+SETTINGS = {
+    "HINDSIGHT_API_LLM_PROVIDER": "groq", "HINDSIGHT_API_LLM_MODEL": "openai/gpt-oss-120b",
+    "HINDSIGHT_API_LLM_GROQ_SERVICE_TIER": "on_demand",
+    "HINDSIGHT_API_RETAIN_LLM_PROVIDER": "groq", "HINDSIGHT_API_RETAIN_LLM_MODEL": "openai/gpt-oss-120b",
+    "HINDSIGHT_API_RETAIN_LLM_MAX_CONCURRENT": "1",
+    "HINDSIGHT_API_RETAIN_LLM_1_PROVIDER": "groq", "HINDSIGHT_API_RETAIN_LLM_1_MODEL": "openai/gpt-oss-20b",
+    "HINDSIGHT_API_RETAIN_LLM_2_PROVIDER": "groq", "HINDSIGHT_API_RETAIN_LLM_2_MODEL": "qwen/qwen3.8-27b",
+    "HINDSIGHT_API_RETAIN_LLM_STRATEGY": '{"mode": "round-robin", "cooldown_seconds": 120}',
+    "HINDSIGHT_API_RETAIN_MAX_COMPLETION_TOKENS": "6000",
+    "HINDSIGHT_API_CONSOLIDATION_LLM_PROVIDER": "groq", "HINDSIGHT_API_CONSOLIDATION_LLM_MODEL": "qwen/qwen3.8-27b",
+    "HINDSIGHT_API_CONSOLIDATION_LLM_MAX_CONCURRENT": "1",
+    "HINDSIGHT_API_LLM_MAX_BACKOFF": "86400", "HINDSIGHT_API_RETAIN_LLM_MAX_BACKOFF": "86400",
+    "HINDSIGHT_API_CONSOLIDATION_LLM_MAX_BACKOFF": "86400", "HINDSIGHT_API_REFLECT_LLM_MAX_BACKOFF": "86400",
+    "HINDSIGHT_API_LLM_INITIAL_BACKOFF": "15", "HINDSIGHT_API_RETAIN_LLM_INITIAL_BACKOFF": "15",
+    "HINDSIGHT_API_LLM_MAX_RETRIES": "8", "HINDSIGHT_API_RETAIN_LLM_MAX_RETRIES": "8",
+    "HINDSIGHT_API_WORKER_MAX_SLOTS": "3", "HINDSIGHT_API_ENABLE_AUTO_CONSOLIDATION": "false",
+}
+WINDOWS = os.name == "nt"
+children: list[subprocess.Popen] = []
+
+
+def say(mark: str, text: str) -> None:
+    print(f"  {mark:<5} {text}", flush=True)
+
+
+def stop(text: str, fix: str = "") -> None:
+    say("STOP", text)
+    if fix:
+        print(f"        Fix: {fix}")
+    shutdown()
+    sys.exit(1)
+
+
+def get(url: str, timeout: float = 5) -> dict | None:
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as r:
+            body = r.read()
+            try:
+                return json.loads(body)
+            except ValueError:
+                return {}
+    except (urllib.error.URLError, OSError, TimeoutError):
+        return None
+
+
+def post(url: str, timeout: float = 60) -> dict | None:
+    req = urllib.request.Request(url, data=b"{}", method="POST", headers={"content-type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as exc:
+        return {"error": exc.code, "detail": exc.read().decode(errors="replace")[:200]}
+    except (urllib.error.URLError, OSError, TimeoutError, ValueError):
+        return None
+
+
+def wait_for(url: str, seconds: int, what: str) -> bool:
+    end = time.time() + seconds
+    shown = False
+    while time.time() < end:
+        if get(url) is not None:
+            return True
+        if not shown and time.time() > end - seconds + 15:
+            say("...", f"waiting for {what}")
+            shown = True
+        time.sleep(2)
+    return False
+
+
+def env_file() -> dict[str, str]:
+    path = BACKEND / ".env"
+    if not path.exists():
+        return {}
+    out = {}
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            out[k.strip()] = v.split(" #")[0].strip().strip('"').strip("'")
+    return out
+
+
+def spawn(cmd: list[str], cwd: Path, log: str, extra_env: dict[str, str]) -> subprocess.Popen:
+    LOGS.mkdir(exist_ok=True)
+    f = open(LOGS / log, "w", encoding="utf-8")  # noqa: SIM115 - stays open for the child's lifetime
+    kw: dict = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if WINDOWS else {"start_new_session": True}
+    p = subprocess.Popen(cmd, cwd=cwd, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                         env={**os.environ, **extra_env}, **kw)
+    children.append(p)
+    return p
+
+
+def shutdown() -> None:
+    for p in children:
+        if p.poll() is not None:
+            continue
+        if WINDOWS:
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
+        else:
+            try:
+                os.killpg(p.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+    children.clear()
+
+
+def check_python() -> None:
+    missing = []
+    for mod in ("fastapi", "uvicorn", "dotenv", "hindsight_client"):
+        try:
+            __import__(mod)
+        except ImportError:
+            missing.append(mod)
+    if missing:
+        stop(f"this Python lacks {', '.join(missing)}",
+             "turn on the project's Python environment, or run: pip install -r backend/requirements.txt")
+    say("ok", f"Python {sys.version.split()[0]} with the backend packages")
+
+
+def check_frontend() -> str:
+    npm = shutil.which("npm")
+    if not npm:
+        stop("Node.js (npm) is not installed", "install Node.js 20 or newer from nodejs.org, then run this again")
+    if not (FRONTEND / "node_modules").exists():
+        say("...", "installing frontend packages (first run only, about a minute)")
+        if subprocess.run([npm, "install"], cwd=FRONTEND).returncode != 0:
+            stop("npm install failed", "read the messages above; check the internet connection")
+    say("ok", "frontend packages")
+    return npm
+
+
+def start_hindsight(key: str, url: str) -> None:
+    if get(f"{url}/health") is not None:
+        say("ok", f"Hindsight memory is running at {url}")
+        return
+    if "localhost" not in url and "127.0.0.1" not in url:
+        stop(f"Hindsight at {url} does not answer", "check HINDSIGHT_URL and HINDSIGHT_API_KEY in backend/.env")
+    docker = shutil.which("docker")
+    if not docker:
+        stop("Docker is not installed", "install Docker Desktop, start it, then run this again; or use --offline")
+    if subprocess.run([docker, "info"], capture_output=True).returncode != 0:
+        stop("Docker is installed but not running", "open Docker Desktop, wait until it says running, then run this again")
+    state = subprocess.run([docker, "ps", "-a", "--filter", f"name=^{CONTAINER}$", "--format", "{{.State}}"],
+                           capture_output=True, text=True).stdout.strip()
+    env = {**os.environ, **{k: key for k in KEY_VARS}}
+    if state:
+        say("...", "starting the Hindsight container")
+        subprocess.run([docker, "start", CONTAINER], capture_output=True, env=env)
+    else:
+        say("...", "creating the Hindsight container (the first time downloads the image: a few minutes)")
+        data = Path.home() / ".hindsight-docker"
+        data.mkdir(exist_ok=True)
+        cmd = [docker, "run", "-d", "--name", CONTAINER, "--restart", "unless-stopped",
+               "-p", "8888:8888", "-p", "9999:9999", "-v", f"{data}:/home/hindsight/.pg0"]
+        for k in KEY_VARS:
+            cmd += ["-e", k]
+        for k, v in SETTINGS.items():
+            cmd += ["-e", f"{k}={v}"]
+        r = subprocess.run(cmd + [IMAGE], env=env, capture_output=True, text=True)
+        if r.returncode != 0:
+            stop("Docker could not start Hindsight: " + (r.stderr.strip().splitlines() or ["no message"])[-1],
+                 "if port 8888 is in use, close the other Hindsight window first")
+    if not wait_for(f"{url}/health", 600, "Hindsight to start (up to 10 minutes the first time)"):
+        stop("Hindsight did not start", f"see: docker logs {CONTAINER}")
+    say("ok", f"Hindsight memory is running at {url}")
+
+
+def start_app(npm: str, offline: bool, key: str) -> None:
+    if get(f"{API}/api/health") is not None:
+        say("ok", f"backend already running at {API} (left as it is)")
+    else:
+        extra = {"DEMO_MODE": "saved"} if offline else {"GROQ_API_KEY": key}
+        spawn([sys.executable, "-m", "uvicorn", "app.main:app", "--port", "8000"], BACKEND, "backend.log", extra)
+        if not wait_for(f"{API}/api/health", 120, "the backend"):
+            stop("the backend did not start", f"read {LOGS / 'backend.log'}")
+        say("ok", f"backend at {API}" + (" (offline: saved answers)" if offline else ""))
+    if get(WEB) is not None:
+        say("ok", f"page already running at {WEB}")
+    else:
+        spawn([npm, "run", "dev"], FRONTEND, "frontend.log", {})
+        if not wait_for(WEB, 180, "the page"):
+            stop("the page did not start", f"read {LOGS / 'frontend.log'}")
+        say("ok", f"page at {WEB}")
+
+
+def load_memory() -> None:
+    """Queue whatever memory is missing. Both loads skip what is already stored, so this is safe every time."""
+    pf = get(f"{API}/api/preflight", timeout=60) or {}
+    if "not loaded" in str(pf.get("checks", {}).get("hindsight", "")):
+        say("...", "loading the 28 Halcyon decisions into memory (Hindsight reads them in the background)")
+        r = post(f"{API}/api/seed", timeout=300)
+        if not r or "error" in r:
+            say("WARN", f"could not queue the decisions: {r}")
+    st = get(f"{API}/api/history/sip/status", timeout=30) or {}
+    stored, running = st.get("stored"), (st.get("job") or {}).get("state") == "running"
+    if stored is not None and stored < 125 and not running:
+        say("...", f"loading the real-company tasks ({stored} of 125 stored so far)")
+        r = post(f"{API}/api/history/sip/load", timeout=120)
+        if not r or "error" in r:
+            say("WARN", f"could not queue the real-company tasks: {r}")
+
+
+def report(offline: bool) -> bool:
+    pf = get(f"{API}/api/preflight", timeout=60)
+    if pf is None:
+        say("FAIL", f"the backend at {API} does not answer")
+        return False
+    print("\nStage check")
+    for name, value in pf.get("checks", {}).items():
+        say("FAIL" if str(value).startswith("FAIL") else "ok", f"{name}: {value}")
+    if not offline:
+        st = get(f"{API}/api/history/sip/status", timeout=30) or {}
+        n = st.get("stored")
+        if n is not None:
+            say("ok" if n >= 125 else "WAIT", f"real company memory: {n} of 125 tasks"
+                + ("" if n >= 125 else " (until it is full, the demo clicks show the saved answers)"))
+    missing = pf.get("missing") or []
+    say("FAIL" if missing else "ok", "saved answers: " + (", ".join(missing) if missing else "every demo click is covered"))
+    ready = bool(pf.get("ready"))
+    print("\n  READY: open " + WEB if ready else "\n  NOT READY yet: see the lines marked FAIL or WAIT above")
+    return ready
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--offline", action="store_true", help="saved answers only: no Docker, no key, no internet")
+    ap.add_argument("--check", action="store_true", help="only print the stage check of a running app")
+    ap.add_argument("--no-load", action="store_true", help="do not queue missing memory (saves the Groq daily budget)")
+    ap.add_argument("--no-browser", action="store_true")
+    a = ap.parse_args()
+    os.chdir(ROOT)
+    for sig in ("SIGTERM", "SIGHUP", "SIGBREAK"):  # window closed or process stopped: clean up like Ctrl+C
+        if hasattr(signal, sig):
+            signal.signal(getattr(signal, sig), lambda *_: (_ for _ in ()).throw(KeyboardInterrupt))
+    if a.check:
+        sys.exit(0 if report(offline=False) else 1)
+    print("Hindsight Board: starting the demo" + (" (offline)" if a.offline else ""))
+    check_python()
+    npm = check_frontend()
+    cfg = env_file()
+    key = ""
+    if not a.offline:
+        key = os.environ.get("GROQ_API_KEY") or cfg.get("GROQ_API_KEY", "")
+        if not key or key == PLACEHOLDER:
+            stop("no Groq key in backend/.env",
+                 "copy .env.example to backend/.env and put your key after GROQ_API_KEY=, or use --offline")
+        say("ok", "Groq key found (not shown)")
+        start_hindsight(key, cfg.get("HINDSIGHT_URL", HINDSIGHT).rstrip("/"))
+    start_app(npm, a.offline, key)
+    if not a.offline and not a.no_load:
+        load_memory()
+    ready = report(a.offline)
+    if not a.no_browser:
+        webbrowser.open(WEB)
+    if not children:
+        return
+    print("\nLeave this window open. Ctrl+C stops the backend and the page (memory stays on disk).")
+    try:
+        last = ""
+        while True:
+            time.sleep(60)
+            if not ready and not a.offline:
+                st = get(f"{API}/api/history/sip/status", timeout=30) or {}
+                line = f"real company memory: {st.get('stored')} of 125 tasks"
+                if line != last:
+                    say("...", line)
+                    last = line
+            for p in children:
+                if p.poll() is not None:
+                    stop(f"a part of the demo stopped (exit code {p.returncode})", f"read the files in {LOGS}")
+    except KeyboardInterrupt:
+        print("\nStopping the backend and the page.")
+        shutdown()
+
+
+if __name__ == "__main__":
+    main()

@@ -95,6 +95,13 @@ Every engineering and product team writes ADRs and post-mortems. Nobody reads th
 8. **Bring your own.** Paste any proposal and judge it.
 
 ## Run it
+**One command** (Windows, macOS or Linux). You need Docker Desktop running, Node.js 20+, the backend's Python packages (`pip install -r backend/requirements.txt`) and your Groq key in `backend/.env` (copy `.env.example`):
+```bash
+python scripts/start_demo.py
+```
+It starts Hindsight in Docker (passing the key through the environment, never on the command line), then the backend and the page. It queues any memory that is missing and prints a Ready or Not ready checklist. `--offline` runs the saved answers with no Docker, key or internet. `--check` prints the checklist of an app that is already running.
+
+**Or step by step:**
 ```bash
 # 1. Hindsight (Docker). Or use Hindsight Cloud with promo code MEMHACK1218.
 export GROQ_API_KEY=...

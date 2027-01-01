@@ -96,7 +96,10 @@ def preflight():
         checks["memory_loading"] = "FAIL could not read Hindsight's queue; check again"
     elif pending:
         checks["memory_loading"] = f"FAIL {pending} retains still processing; wait and check again"
-    checks["llm"] = "stub (dev only)" if DEV_STUB else ("key set" if config.GROQ_API_KEY else "FAIL missing GROQ_API_KEY")
+    if OFFLINE:
+        checks["llm"] = "not needed (DEMO_MODE=saved)"
+    else:
+        checks["llm"] = "stub (dev only)" if DEV_STUB else ("key set" if config.GROQ_API_KEY else "FAIL missing GROQ_API_KEY")
     saved = demo_cache.keys()
     coverage = {}
     for p in PROPOSALS:

@@ -18,3 +18,4 @@ agent_config.yaml
 *.zip
 # A team's own uploaded history stays on its machine
 backend/data/uploads/
+logs/
