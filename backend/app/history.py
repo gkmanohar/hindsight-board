@@ -20,6 +20,7 @@ import io
 import re
 import threading
 import time
+from collections import defaultdict, deque
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -329,18 +330,23 @@ def own_backtest(tasks: list[HistoryTask]) -> dict:
     estimate order. Each task is forecast only from the tasks completed strictly before its estimate date, so
     nothing leaks from the future. Pure arithmetic on the uploaded rows, so it is ready before Hindsight has read them.
     Tasks with fewer than MIN_N earlier matches are skipped (their estimate would stand) and counted."""
+    # Same classes as pick_class(done, target, TIERS, MIN_N, LAST), kept as the last LAST ratios per key, so a
+    # 20,000-row file takes seconds, not a minute (each task looks only at its own two short lists).
     by_done = sorted(tasks, key=lambda t: (t.completed_on, _natural(t.id)))
-    done: list[dict] = []
+    own: dict[tuple[str, str], deque] = defaultdict(lambda: deque(maxlen=LAST))
+    size: dict[str, deque] = defaultdict(lambda: deque(maxlen=LAST))
     i = 0
     rows = []
     for t in sorted(tasks, key=lambda t: (t.estimated_on, _natural(t.id))):
         while i < len(by_done) and by_done[i].completed_on < t.estimated_on:
             d = by_done[i]
-            done.append({"person": d.person, "size": d.size, "ratio": d.ratio})
+            own[(d.person, d.size)].append(d.ratio)
+            size[d.size].append(d.ratio)
             i += 1
-        cls, used = pick_class(done, {"person": t.person, "size": t.size}, TIERS, MIN_N, LAST)
-        if cls:
-            rows.append((t.estimate, t.actual, t.estimate * median(x["ratio"] for x in cls), used == ("person", "size")))
+        mine, everyone = own.get((t.person, t.size), ()), size.get(t.size, ())
+        cls, is_own = (mine, True) if len(mine) >= MIN_N else (everyone, False)
+        if len(cls) >= MIN_N:
+            rows.append((t.estimate, t.actual, t.estimate * median(cls), is_own))
     n = len(rows)
     out: dict[str, Any] = {"tasks": len(tasks), "scored": n, "skipped": len(tasks) - n}
     if n:

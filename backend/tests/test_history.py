@@ -156,3 +156,17 @@ def test_own_history_test_never_uses_later_tasks():
     # The late tasks all start the same day, so none can see another; they cannot change the early forecasts either.
     assert only_early["scored"] == 2 and with_late["scored"] == 2 + 20
     assert only_early["memory_mae_hours"] == 0.0  # every early task took exactly 2x, and memory said 2x
+
+
+def test_own_history_test_is_fast_on_the_largest_allowed_file():
+    import random
+    import time
+    from datetime import timedelta
+    random.seed(1)
+    d0 = date(2020, 1, 1)
+    tasks = [h.HistoryTask(f"T-{i}", "t", "Bug", f"p{random.randint(1, 40)}", 4, 4 * random.uniform(0.5, 2),
+                           d0 + timedelta(days=i // 20), d0 + timedelta(days=i // 20 + random.randint(1, 9)))
+             for i in range(h.MAX_ROWS)]
+    t = time.time()
+    assert h.own_backtest(tasks)["scored"] > 19_000
+    assert time.time() - t < 5, "an upload must not hang on a large export"
