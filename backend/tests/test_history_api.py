@@ -91,6 +91,31 @@ def test_forecast_from_half_loaded_memory_is_never_saved(client, tmp_path, monke
     assert f["memory_complete"] is True and len(demo_cache.keys()) == 1
 
 
+def test_half_loaded_memory_serves_the_rehearsal_answer_and_says_why(client, tmp_path, monkeypatch):
+    """On stage, a demo task must show the numbers from complete memory, even if this laptop's memory is still loading."""
+    from datetime import datetime
+    from app import demo_cache
+    monkeypatch.setattr(demo_cache, "RECORD", True)
+    monkeypatch.setattr(demo_cache, "PATH", tmp_path / "cache.json")
+    sel = sip_demo.selection()
+    client.post("/api/history/sip/load")
+    _wait(sip_demo.BANK, len(sel))
+    target = f"T-{sip_demo.targets()[0].id}"
+    full = client.post("/api/history/sip/forecast", json={"task_id": target}).json()
+    assert full["source"] == "live" and full["memory_complete"] is True
+    main.store.delete_bank(sip_demo.BANK)
+    for t in sel[:20]:
+        main.store.retain(sip_demo.BANK, history.task_text(t), context="completed task",
+                          timestamp=datetime.combine(t.completed_on, datetime.min.time()), document_id=t.id, tags=history.task_tags(t))
+    history.forget_cache(sip_demo.BANK)
+    f = client.post("/api/history/sip/forecast", json={"task_id": target}).json()
+    assert f["source"] == "saved" and f["expected"] == full["expected"] and f["n"] == full["n"]
+    assert f["fallback_reason"].startswith("MemoryStillLoading") and f"20 of {len(sel)}" in f["fallback_reason"]
+    # A new task has no rehearsal answer: it still gets the live forecast, marked as incomplete.
+    new = client.post("/api/history/sip/forecast", json={"estimate": 7, "person": "58"}).json()
+    assert new["source"] == "live" and new["memory_complete"] is False
+
+
 def test_preflight_lists_sip_tasks_without_a_saved_forecast(client, tmp_path, monkeypatch):
     from app import demo_cache
     monkeypatch.setattr(demo_cache, "PATH", tmp_path / "empty.json")

@@ -171,6 +171,10 @@ def missing_saved() -> list[str]:
     return out + [f"recall '{q}'" for q in EXAMPLE_QUESTIONS if _recall_key("sip", q, None) not in saved]
 
 
+class MemoryStillLoading(RuntimeError):
+    """Hindsight has not read the whole demo history yet, and a rehearsal answer from complete memory exists."""
+
+
 @router.post("/{hid}/forecast")
 def forecast(hid: str, body: ForecastIn):
     bank = _bank(hid)
@@ -183,10 +187,13 @@ def forecast(hid: str, body: ForecastIn):
         if not f["class"] and f["memory_tasks_before"] == 0:
             raise RuntimeError("memory for this history is empty or still loading")
         complete = hid != "sip" or f["memory_tasks_total"] >= len(sip_demo.selection())
+        if not complete and demo_cache.lookup(key):
+            # On stage, the numbers in the demo script come from complete memory: show that answer, and say why.
+            raise MemoryStillLoading(f"Hindsight has read {f['memory_tasks_total']} of {len(sip_demo.selection())} tasks so far")
         return {**f, "task": r["task"], "history": hid, "memory_complete": complete}
 
     try:
-        # A forecast from half-loaded memory is shown, but never saved as a rehearsal answer.
+        # A forecast from half-loaded memory is shown only when no rehearsal answer exists, and is never saved.
         return live_or_saved(key, live, save_if=lambda out: out.get("memory_complete", False))
     except NoAnswer as exc:
         reason = str(exc)

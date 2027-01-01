@@ -75,8 +75,9 @@ If a judge asks, type their own task in the box under the targets, or click **Re
 1. Run `python scripts/verify_hindsight.py`. Every line must say PASS.
 2. Run `python scripts/rehearse.py` with real Hindsight and Groq, then `python scripts/demo_numbers.py`. Add `--replay` only with a fresh Groq key and about 30 minutes to spare: the replay uses about 56 requests on gpt-oss-20b and 56 retains on gpt-oss-120b (see "Groq free plan" in the README).
 3. Check that the four proposals give sensible answers.
-4. Run `python scripts/rehearse.py --history`: it saves the real-company forecasts and the "Ask the memory" examples for offline use.
-5. Copy `backend/data/demo_cache.json` somewhere safe. It is your backup demo.
+4. **Real company: start loading by Jan 7.** Run `python scripts/load_sip_memory.py` on the demo laptop. It puts the 125 demo tasks into Hindsight: about 180 Groq requests, which fit one free-plan day, and Hindsight reads only while the laptop is awake. `python scripts/load_sip_memory.py --status` shows progress. The saved answers for the demo clicks are already in the repo (from the Jan 1 run on real Hindsight). Until the load finishes, the app shows those saved answers for the demo tasks and says "Hindsight has read N of 125 tasks so far", so the numbers on screen always match this script.
+5. When `--status` says 125 of 125, run `python scripts/rehearse.py --history`: it checks the real-company forecasts and the "Ask the memory" examples against live memory and saves them again.
+6. Copy `backend/data/demo_cache.json` somewhere safe. It is your backup demo.
 
 **The saved replay is real.** `backend/data/replay_cache.json` is the Dec 18 run on real Groq and Hindsight (bank `replay-1797578011`, 25 minutes). A second run (bank `replay-1797571757`) gave the same picture: last 8 average miss 1.24..
 
