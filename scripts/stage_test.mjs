@@ -138,6 +138,14 @@ await step("own team file, tested offline", async () => {
   await page.getByRole("button", { name: "Load into memory" }).click();
   await page.getByText("Tested on your own past tasks").waitFor({ timeout: 30_000 });
 });
+await step("own team file: an Excel file gets a plain message", async () => {
+  const xlsx = Buffer.concat([Buffer.from("PK\x03\x04\x14\x00\x06\x00", "latin1"), Buffer.alloc(300, 7)]);
+  await page.locator('input[type=file]').setInputFiles({ name: "team.xlsx", mimeType: "application/octet-stream", buffer: xlsx });
+  const wait = page.waitForResponse((r) => r.url().includes("/api/history/upload"), { timeout: 10_000 });
+  await page.getByRole("button", { name: "Load into memory" }).click();
+  if ((await wait).status() !== 422) throw new Error("an Excel file was not refused");
+  await page.getByText("Save As, CSV").first().waitFor({ timeout: 5_000 });
+});
 await step("stage check", async () => {
   await page.getByRole("button", { name: "Stage check" }).click();
   await page.getByText(/Ready|Not ready/).first().waitFor();

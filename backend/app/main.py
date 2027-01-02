@@ -27,7 +27,8 @@ from .seed_data import DECISIONS, PEOPLE, PROPOSALS
 
 DEV_STUB = os.getenv("DEV_STUB", "0") == "1"
 
-MAX_PROPOSAL_CHARS = 4000  # the model rejects much longer requests (413 Payload Too Large)
+MAX_PROPOSAL_CHARS = 4000
+MAX_NOTE_CHARS = 1000  # the model rejects much longer requests (413 Payload Too Large)
 KINDS = {"build", "buy", "migration", "launch", "hiring", "process"}
 
 app = FastAPI(title="Hindsight Board")
@@ -36,7 +37,16 @@ app = FastAPI(title="Hindsight Board")
 @app.exception_handler(RequestValidationError)
 async def plain_validation_error(_request, exc: RequestValidationError):
     """FastAPI lists validation errors as objects; the page shows one readable sentence instead."""
-    msgs = [str(e.get("msg", "")).removeprefix("Value error, ") for e in exc.errors()]
+    msgs = []
+    for e in exc.errors():
+        msg = str(e.get("msg", ""))
+        if msg.startswith("Value error, "):  # our own sentences already say what to fix
+            msgs.append(msg.removeprefix("Value error, "))
+            continue
+        field = str((e.get("loc") or ["", "input"])[-1]).replace("_", " ")
+        msg = msg.replace("Input should be", "must be").replace("String should have", "must have")
+        msg = msg.replace("Field required", "is missing").replace("a valid number, unable to parse string as a number", "a number")
+        msgs.append(f"The {field} {msg}.".replace("..", "."))
     return JSONResponse(status_code=422, content={"detail": " ".join(dict.fromkeys(m for m in msgs if m)) or "Check the proposal."})
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
@@ -136,6 +146,17 @@ class FollowIn(BaseModel):
 class TeachIn(BaseModel):
     text: str
     context: str = "user note"
+
+    # Memory reads every note with the model, so an empty or pasted-document note costs requests and teaches nothing.
+    @field_validator("text")
+    @classmethod
+    def _text(cls, v: str) -> str:
+        v = v.strip()
+        if len(re.findall(r"\w", v)) < 10:
+            raise ValueError("Write the fact in a sentence, for example: Dmitri Volkov is on leave Jan 5 to Apr 1.")
+        if len(v) > MAX_NOTE_CHARS:
+            raise ValueError(f"Keep the note under {MAX_NOTE_CHARS:,} characters: one fact, not a document.")
+        return v
 
 
 @app.get("/api/health")

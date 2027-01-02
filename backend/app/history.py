@@ -189,10 +189,21 @@ def map_columns(headers: list[str]) -> dict[str, int]:
     return found
 
 
+MAX_TASK_HOURS = 5000  # about two and a half working years for one task
+MIN_TASKS = 10  # fewer finished tasks cannot test anything: the first ones have no history before them
+
+
 def parse_csv(text: str, unit: str | None = None, id_prefix: str = "T-") -> tuple[list[HistoryTask], dict]:
     """Rows with an estimate and an actual become tasks. Returns (tasks in estimate order, report)."""
     if len(text.encode("utf-8", "ignore")) > MAX_CSV_BYTES:
         raise ImportError_(f"The file is over {MAX_CSV_BYTES // 1_000_000} MB. Export fewer rows, for example one year.")
+    if not text.strip():
+        raise ImportError_("The file is empty.")
+    head = text[:2000]
+    # An Excel file (.xlsx is a zip: "PK") or any binary file read as text: say what to do, not "no columns found".
+    if head.startswith("PK") or "\x00" in head or sum(ord(ch) < 32 and ch not in "\r\n\t" for ch in head) > len(head) / 20:
+        raise ImportError_("This looks like an Excel or other binary file, not a CSV. In Excel: File, Save As, "
+                           "CSV (comma delimited), then upload that file.")
     sample = text[:5000]
     try:
         dialect = csv.Sniffer().sniff(sample, delimiters=",;\t")
@@ -234,6 +245,10 @@ def parse_csv(text: str, unit: str | None = None, id_prefix: str = "T-") -> tupl
         est, act = _parse_hours(cell(row, "estimate"), unit), _parse_hours(cell(row, "actual"), unit)
         if not est or not act or est <= 0 or act <= 0:
             skipped["no estimate or no actual"] = skipped.get("no estimate or no actual", 0) + 1
+            continue
+        if est > MAX_TASK_HOURS or act > MAX_TASK_HOURS:  # a typo or the wrong unit; one such row ruins every average
+            skipped[f"over {MAX_TASK_HOURS:,} hours (a typo or the wrong unit?)"] = \
+                skipped.get(f"over {MAX_TASK_HOURS:,} hours (a typo or the wrong unit?)", 0) + 1
             continue
         raw_id = re.sub(r"\s+", "", cell(row, "id")) or str(n)
         tid = raw_id if re.match(r"^[A-Za-z]+-\d+$", raw_id) else f"{id_prefix}{_slug(raw_id)}"

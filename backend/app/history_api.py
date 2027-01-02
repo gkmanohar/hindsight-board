@@ -285,8 +285,8 @@ def record_outcome(hid: str, body: OutcomeIn):
 # ---- Upload -----------------------------------------------------------------------------------
 
 class UploadIn(BaseModel):
-    name: str = Field(min_length=1, max_length=60)
-    csv: str = Field(min_length=1)
+    name: str = Field(default="My team", max_length=60)
+    csv: str = ""  # an empty file gets "The file is empty." from the parser, not a validation error
     unit: str | None = None  # hours, days or seconds; default: detected
 
 
@@ -296,9 +296,14 @@ def upload(body: UploadIn):
         tasks, report = history.parse_csv(body.csv, body.unit)
     except history.ImportError_ as exc:
         raise HTTPException(422, str(exc)) from None
+    if len(tasks) < history.MIN_TASKS:  # the first tasks have no history before them, so nothing could be tested
+        n = len(tasks)
+        raise HTTPException(422, f"Only {n} row{'s have' if n != 1 else ' has'} both an estimate and an actual. The board "
+                                 f"needs at least {history.MIN_TASKS} finished tasks to test your estimates against.")
     if _state["offline"]:
         # No Hindsight offline, so nothing is stored. The own-history test is arithmetic on the rows, so it still runs.
         return {"id": None, "offline": True, "report": {**report, "own_test": history.own_backtest(tasks)}}
+    body.name = body.name.strip() or "My team"
     existing = _uploads()
     hid = re.sub(r"[^a-z0-9]+", "-", body.name.lower()).strip("-")[:30] or "team"
     if hid == "sip":

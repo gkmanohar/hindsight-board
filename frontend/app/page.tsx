@@ -364,7 +364,7 @@ export default function Home() {
             </section>
             <section className="rounded-lg border border-[var(--line)] bg-white p-5">
               <h3 className="text-lg font-semibold">Teach it something new</h3>
-              <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={5} className="mt-3 w-full rounded border border-[var(--line)] p-2 text-sm"
+              <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={5} maxLength={1000} className="mt-3 w-full rounded border border-[var(--line)] p-2 text-sm"
                 placeholder="Example: Dmitri Volkov will be on parental leave from January 5 to April 1." />
               <button onClick={teach} disabled={!note.trim() || !!busy} className="mt-2 rounded bg-[var(--ink)] px-3 py-1.5 text-white disabled:opacity-50">{busy === "teach" ? "Remembering…" : "Remember and ask again"}</button>
             </section>

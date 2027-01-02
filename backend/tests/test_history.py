@@ -170,3 +170,25 @@ def test_own_history_test_is_fast_on_the_largest_allowed_file():
     t = time.time()
     assert h.own_backtest(tasks)["scored"] > 19_000
     assert time.time() - t < 5, "an upload must not hang on a large export"
+
+
+@pytest.mark.parametrize("text, words", [
+    ("", "The file is empty."),
+    ("   \n  ", "The file is empty."),
+    ("PK\x03\x04\x14\x00\x06\x00" + "\x01\x02\x03" * 50, "Save As, CSV"),
+    ("estimate,actual\n4,5\n3,3\n8,12\n", "at least 10 finished tasks"),
+    ("estimate,actual\n" + "\n".join("1000000000000,2000000000000" for _ in range(20)), "over 5,000 hours"),
+])
+def test_odd_files_get_one_plain_sentence(monkeypatch, text, words):
+    """A judge may pick the Excel file, an empty export or a file with a typo: say what to do."""
+    from fastapi.testclient import TestClient
+    from app import history_api, main
+    monkeypatch.setitem(history_api._state, "offline", True)
+    r = TestClient(main.app).post("/api/history/upload", json={"name": "", "csv": text})
+    assert r.status_code == 422 and words in r.json()["detail"]
+
+
+def test_a_typo_row_is_skipped_not_averaged():
+    rows = "\n".join(f"{3 + i % 4},{4 + i % 5}" for i in range(20))
+    tasks, report = h.parse_csv("estimate,actual\n" + rows + "\n40000,45000\n")
+    assert len(tasks) == 20 and report["skipped"] == {"over 5,000 hours (a typo or the wrong unit?)": 1}

@@ -833,3 +833,14 @@ def test_with_no_model_a_click_skips_the_memory_work(monkeypatch):
     monkeypatch.setattr(main, "llm", llm_mod.GroqLLM(api_key=""))
     with pytest.raises(llm_mod.LLMError, match="no GROQ_API_KEY"):
         main.need_llm()
+
+
+def test_every_refusal_names_the_field_in_plain_words():
+    c = TestClient(main.app)
+    assert c.post("/api/advise", json={"title": "x", "text": "Move search to OpenSearch, platform team", "predicted_weeks": "six"}).json()["detail"] \
+        == "The predicted weeks must be a number."
+    assert c.post("/api/teach", json={}).json()["detail"] == "The text is missing."
+    r = c.post("/api/teach", json={"text": "  ok  "})
+    assert r.status_code == 422 and "Write the fact in a sentence" in r.json()["detail"]
+    r = c.post("/api/teach", json={"text": "Dmitri is away. " * 100})
+    assert r.status_code == 422 and "under 1,000 characters" in r.json()["detail"]
