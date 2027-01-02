@@ -1,6 +1,7 @@
 """Advisor agents: one without memory, one with Hindsight memory."""
 from __future__ import annotations
 
+import hashlib
 import re
 
 from concurrent.futures import ThreadPoolExecutor
@@ -139,17 +140,63 @@ def advise_without_memory(llm: GroqLLM, p: dict) -> dict[str, Any]:
     return normalize(llm.json(OFF_SYSTEM, brief(p), temperature=0), p)
 
 
+def evidence_queries(p: dict) -> list[tuple[str, list[str] | None, bool]]:
+    """The four recall angles as (query, tags, reusable). Only the first one reads the proposal's own words;
+    the other three depend on the kind of work and the team alone, so their answers can be reused."""
+    return [
+        (f"{p['title']}. {p['text']}", None, False),
+        (f"{p['kind']} decisions by the {p['team']} team: how long they took, what slipped, what failed", None, True),
+        ("owner, spike, key person, vendor alternative, ship date: which conditions predicted success or failure", None, True),
+        (f"Outcome of past {p['kind']} decisions: estimated, took, slip ratio, what went wrong", [f"kind:{p['kind']}"], True),
+    ]
+
+
+# Hindsight answers recalls about one at a time: four together took 21 s, one alone 4.5 s. A reusable angle
+# is kept until the bank's documents change (anything stored, tagged or forgotten changes the version).
+_RECALL_CACHE: dict[tuple, list[Memory]] = {}
+
+
+def memory_version(store: MemoryStore, bank: str) -> str | None:
+    try:
+        docs = store.documents(bank)
+    except Exception:
+        return None
+    return hashlib.sha1("|".join(sorted(f"{d['id']}:{','.join(sorted(d.get('tags') or []))}" for d in docs)).encode()).hexdigest()
+
+
+def cached_recall(store: MemoryStore, bank: str, query: str, tags: list[str] | None, version: str | None) -> list[Memory]:
+    if version is None:
+        return store.recall(bank, query, limit=8, tags=tags)
+    key = (getattr(store, "name", ""), bank, version, query, tuple(tags or ()))
+    if key not in _RECALL_CACHE:
+        _RECALL_CACHE[key] = store.recall(bank, query, limit=8, tags=tags)
+    return _RECALL_CACHE[key]
+
+
+def warm_evidence(store: MemoryStore, bank: str, proposals: list[dict], kinds: list[str]) -> int:
+    """Run the reusable angles ahead of the first question (stage proposals, then every kind), one at a time so
+    Hindsight stays free for a click. A judge's own proposal then needs one new recall, not four."""
+    version, done = memory_version(store, bank), 0
+    if version is None:
+        return 0
+    wanted = [q for p in proposals for q in evidence_queries(p)[1:]]
+    wanted += [q for k in kinds for q in evidence_queries({"title": "", "text": "", "kind": k, "team": "Platform"})[2:]]
+    for query, tags in dict.fromkeys((q, tuple(t or ())) for q, t, _ in wanted):
+        try:
+            cached_recall(store, bank, query, list(tags) or None, version)
+            done += 1
+        except Exception:
+            break
+    return done
+
+
 def gather_evidence(store: MemoryStore, bank: str, p: dict) -> list[Memory]:
     """Four recall angles, merged and de-duplicated. The last one is limited to decisions of the
     same kind (build, buy, launch, migration), so a build is compared with past builds."""
-    queries = [
-        (f"{p['title']}. {p['text']}", None),
-        (f"{p['kind']} decisions by the {p['team']} team: how long they took, what slipped, what failed", None),
-        ("owner, spike, key person, vendor alternative, ship date: which conditions predicted success or failure", None),
-        (f"Outcome of past {p['kind']} decisions: estimated, took, slip ratio, what went wrong", [f"kind:{p['kind']}"]),
-    ]
+    version = memory_version(store, bank)
+    queries = evidence_queries(p)
     with ThreadPoolExecutor(max_workers=4) as pool:
-        batches = list(pool.map(lambda q: store.recall(bank, q[0], limit=8, tags=q[1]), queries))
+        batches = list(pool.map(lambda q: cached_recall(store, bank, q[0], q[1], version if q[2] else None), queries))
     # Hindsight can return the same fact twice (a world fact and the observation built
     # from it), so de-duplicate by normalized text as well as by id.
     seen, merged = set(), []
@@ -388,6 +435,12 @@ def apply_team_notes(store: MemoryStore, llm: GroqLLM, bank: str, p: dict, forec
     """Facts taught live are notes in Hindsight (document IDs start with 'note-'). When one is
     recalled for this proposal, ask the model how much it moves the forecast."""
     notes = {m.text: m for m in evidence if (m.document_id or "").startswith("note-")}
+    try:
+        # No taught note in memory: skip the recall (7 s live) instead of searching for one.
+        if not notes and not any(d["id"].startswith("note-") for d in store.documents(bank)):
+            return
+    except Exception:
+        pass
     try:
         for m in store.recall(bank, f"Team note: leave, absence, availability, freeze. {p['text'][:300]}", limit=8):
             if (m.document_id or "").startswith("note-"):

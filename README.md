@@ -262,7 +262,7 @@ Data: SiP Task Effort Estimation, 2019, Dr Stephen Cullum / Software in Partners
 `backend/data/sip/` unchanged (see its LICENSE.md and README.md).
 
 ## Tests
-`cd backend && USE_FAKE_MEMORY=1 DEV_STUB=1 pytest` (104 tests, 15 of them for the Band agents, which run when `band-sdk` is installed) runs offline with a keyword-matching fake store and a stub LLM. These exist only for CI. The demo runs on real Hindsight.
+`cd backend && USE_FAKE_MEMORY=1 DEV_STUB=1 pytest` (106 tests, 15 of them for the Band agents, which run when `band-sdk` is installed) runs offline with a keyword-matching fake store and a stub LLM. These exist only for CI. The demo runs on real Hindsight.
 
 `node scripts/stage_test.mjs` clicks through the whole demo in a real browser with the backend in offline mode (`DEMO_MODE=saved`): every proposal, the post-mortem, the rewrite, the saved replay, failure patterns, the real-company result, a real task with its evidence strength and reveal, a question to the memory, a team file tested offline, the stage check and large text (18 steps). CI starts the app for it with `start_demo.py --offline`, exactly as a presenter would, on every push. The page also passes an axe-core check (WCAG 2 A and AA) with no violations.
 
@@ -281,3 +281,4 @@ Halcyon Pay is fictional. `seed_data.py` holds 28 decisions across 2024 to 2026 
 - Teach clicked twice offline: the saved one-note answer is shown, not an error.
 - Groq's free plan allows 100 requests a day per model: `start_demo.py` prints what is left today and warns below 25.
 - A backend from an earlier run still open in the other mode, or a port held by another program: `start_demo.py` stops with the fix instead of silently reusing it.
+- A proposal typed by a judge has no saved answer, so it must answer live within 40 s. Hindsight answers recalls about one at a time (4 together: 21 s), so three of the four evidence recalls, which do not depend on the proposal's words, are kept until memory changes and are run ahead when the backend starts. The notes recall is skipped when memory holds no note. Measured live on Jan 2: a new purchase proposal 35.7 s to 21.5 s; billing 29 s to 10.7 s, same 18 weeks and 25%.

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
 from datetime import datetime, timezone
@@ -15,7 +16,7 @@ from pydantic import BaseModel, Field
 from . import config, demo_cache, history_api
 from .demo_cache import NoAnswer, key_for, live_or_saved
 from .agents import (_PROFILES, advise_with_memory, advise_without_memory, improve, patterns_from_recall, premortem,
-                     reconsider_with_notes)
+                     reconsider_with_notes, warm_evidence)
 from .llm import GroqLLM
 from .memory import (ensure_bank_safe, make_store, outcome_tags, proposal_tags, retain_outcome, retain_proposal)
 from .replay import load_cache, replay, save_cache
@@ -39,6 +40,17 @@ taught = 0  # notes taught since the last reset; part of the saved-answer key
 taught_docs: list[str] = []  # their document ids, so rehearsal can remove them again
 unread_notes: list = []  # teach jobs that had not finished within the time limit (or failed)
 
+
+
+def warm_in_background() -> None:
+    """Live only: run the recalls that do not depend on a proposal's words, so the first question is faster."""
+    if OFFLINE or store.name != "hindsight":
+        return
+    kinds = sorted({d["kind"] for d in DECISIONS})
+    threading.Thread(target=warm_evidence, args=(store, config.MAIN_BANK, PROPOSALS, kinds), daemon=True).start()
+
+
+warm_in_background()
 
 
 def _utc_now() -> datetime:
@@ -190,6 +202,8 @@ def seed():
             _PROFILES.clear()
     except Exception as exc:
         raise HTTPException(502, f"memory store error: {exc}") from exc
+    if not jobs:  # memory is complete: get the reusable recalls ready before the first click
+        warm_in_background()
     return {"retained_documents": len(jobs), "already_stored": skipped, "tags_added": tagged, "bank": config.MAIN_BANK, "store": store.name,
             "pending": _pending()}
 

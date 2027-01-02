@@ -577,3 +577,44 @@ def test_teaching_twice_offline_still_shows_the_saved_after_teaching_answer(monk
         c.post("/api/teach", json={"text": "Dmitri Volkov is on leave Jan 5 to Apr 1."})
         r = c.post("/api/reconsider", json=body)
         assert r.status_code == 200 and r.json()["with_memory"]["expected_weeks"] == 30.4
+
+
+def test_reusable_recalls_are_kept_until_memory_changes():
+    """Three of the four evidence recalls do not depend on the proposal's words; they are reused until a
+    document is stored or forgotten, so a judge's own proposal needs one new recall, not four."""
+    from datetime import datetime
+
+    from app import agents
+    from app.memory import FakeStore, retain_outcome, retain_proposal
+    from app.seed_data import DECISIONS
+    from app.stub_llm import StubLLM
+    store = FakeStore(StubLLM())
+    for d in DECISIONS:
+        retain_proposal(store, "b", d)
+        retain_outcome(store, "b", d)
+    calls = []
+    real = store.recall
+    store.recall = lambda *a, **k: calls.append(a[1]) or real(*a, **k)
+    agents._RECALL_CACHE.clear()
+    assert agents.warm_evidence(store, "b", PROPOSALS[:1], ["buy"]) == 4  # the conditions angle is shared
+    calls.clear()
+    p = {**PROPOSALS[0], "text": "A different wording of the billing move."}
+    first = agents.gather_evidence(store, "b", p)
+    assert len(calls) == 1  # only the proposal's own words are new
+    store.retain("b", "Team note: Dmitri is on leave.", context="team note", timestamp=datetime(2027, 1, 2),
+                 document_id="note-1", tags=["source:note"])
+    calls.clear()
+    agents.gather_evidence(store, "b", p)
+    assert len(calls) == 4 and first  # memory changed, so nothing stale is reused
+
+
+def test_no_note_recall_when_memory_holds_no_note():
+    from app import agents
+    from app.memory import FakeStore
+    from app.stub_llm import StubLLM
+    store = FakeStore(StubLLM())
+    calls = []
+    store.recall = lambda *a, **k: calls.append(a) or []
+    f = {"expected_weeks": 18.0, "p_on_time": 25.0}
+    agents.apply_team_notes(store, StubLLM(), "b", PROPOSALS[0], f, [])
+    assert calls == [] and "note_adjustment" not in f
