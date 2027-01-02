@@ -66,9 +66,31 @@ def clean(content: str) -> str:
     return re.sub(r"\s+", " ", _MENTION.sub(" ", content or "")).strip()
 
 
+# The kind of work predicts slip best (every past build slipped 1.7x to 1.9x, every purchase landed within
+# 1.2x), so a Band message must be read as one. The first verb decides: it reads 27 of the 28 past decision
+# titles and all four demo proposals right (test_band_agents). Other words are the fallback.
+VERBS = {"build": "build", "create": "build", "develop": "build", "write": "build",
+         "buy": "buy", "purchase": "buy", "license": "buy", "subscribe": "buy", "outsource": "buy",
+         "migrate": "migration", "move": "migration", "rewrite": "migration", "replace": "migration", "port": "migration",
+         "upgrade": "migration", "extract": "migration", "adopt": "migration", "split": "migration",
+         "launch": "launch", "ship": "launch", "release": "launch", "roll": "launch", "introduce": "launch",
+         "hire": "hiring", "recruit": "hiring", "start": "process"}
+KIND_WORDS = [("buy", r"\b(buy|purchase|vendor|licen[cs]e|subscription)\b"), ("build", r"\b(build|in-house|our own)\b"),
+              ("migration", r"\b(migrat\w*|move|rewrite|replace)\b"), ("launch", r"\b(launch\w*|ship|release)\b")]
+
+
+def kind_of(text: str) -> str:
+    """build, buy, migration, launch, hiring or process, from the words of a proposal; unknown if none fits."""
+    t = re.sub(r"^\W*(we (will|want to|plan to|should)|let's|lets|plan to|proposal:)\s+", "", text.strip().lower())
+    first = re.match(r"[a-z]+", t)
+    if first and first.group() in VERBS:
+        return VERBS[first.group()]
+    return next((k for k, rx in KIND_WORDS if re.search(rx, t)), "unknown")
+
+
 def _proposal(text: str) -> dict:
     weeks = re.search(r"(\d+(?:\.\d+)?)\s*weeks?", text)
-    return {"id": "band", "title": text[:60], "team": "unknown", "kind": "unknown",
+    return {"id": "band", "title": text[:60], "team": "unknown", "kind": kind_of(text),
             "date": datetime.now(timezone.utc).date().isoformat(), "text": text,
             "predicted_weeks": float(weeks.group(1)) if weeks else 8, "confidence": 80}
 
@@ -181,7 +203,11 @@ def skeptic(text: str) -> str:
         return task_forecast(text)
     if demo_cache.DEMO_MODE == "saved":
         raise ConnectionError("offline mode")
-    return _say(advise_with_memory(store, llm, BANK, _proposal(text))[0])
+    p = _proposal(text)
+    f = advise_with_memory(store, llm, BANK, p)[0]
+    noun = {"buy": "purchase", "hiring": "hiring decision", "process": "process change"}.get(p["kind"], p["kind"])
+    read = f"Read as a {noun}; compared with past {noun} decisions first.\n" if p["kind"] != "unknown" else ""
+    return read + _say(f)
 
 
 def skeptic_saved(text: str) -> str | None:

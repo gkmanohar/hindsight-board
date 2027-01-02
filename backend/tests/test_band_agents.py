@@ -132,3 +132,22 @@ def test_person_is_read_from_common_phrasings():
     for text in ("6h task by developer 58", "task 6h developer 58", "6h task by 58", "6 hours task for person 58"):
         m = ba._PERSON.search(text)
         assert (m.group(1) or m.group(2)) == "58", text
+
+
+def test_kind_of_work_is_read_from_the_message():
+    """The kind decides the reference class, so a Band message gets the same forecast as the app."""
+    from app.seed_data import PROPOSALS
+    right = sum(ba.kind_of(d["title"]) == d["kind"] for d in DECISIONS)
+    assert right >= 27  # D-014 "Rewrite ... in Go" is filed as a build
+    assert [ba.kind_of(p["text"]) for p in PROPOSALS] == [p["kind"] for p in PROPOSALS]
+    assert ba.kind_of("We want to buy a managed vault") == "buy" and ba.kind_of("Something vague") == "unknown"
+
+
+def test_skeptic_in_band_gives_the_same_billing_forecast_as_the_app(memory):
+    from app.agents import advise_with_memory
+    from app.seed_data import PROPOSALS
+    p = PROPOSALS[0]
+    app_answer = advise_with_memory(memory, ba.llm, ba.BANK, p)[0]
+    reply = ba.skeptic(p["text"])
+    assert reply.startswith("Read as a migration")
+    assert f"Expect {ba._num(app_answer['expected_weeks'])} weeks, {ba._num(app_answer['p_on_time'])}%" in reply
