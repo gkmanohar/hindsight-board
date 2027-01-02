@@ -520,7 +520,9 @@ def test_a_slow_note_never_holds_the_stage_and_ask_again_uses_the_saved_answer(m
     assert "reading the taught note" in again["fallback_reason"]
     release.set()
     main.unread_notes[0].result(timeout=10)
-    assert c.post("/api/reconsider", json={"proposal": p, "with_memory": shown}).json()["source"] == "live"
+    after = c.post("/api/reconsider", json={"proposal": p, "with_memory": shown}).json()
+    # Read now: the note is applied live, or (when memory cannot recall it) the saved answer; never "no change".
+    assert "note_adjustment" in after["with_memory"] if after["source"] == "live" else after["with_memory"]["expected_weeks"] == 31.0
     assert c.post("/api/forget-notes").json()["forgotten"] and not main.unread_notes
 
 
@@ -656,3 +658,178 @@ def test_a_rewrite_that_copies_the_brief_header_is_cleaned():
             return super().json(system, user, **k)
     r = agents.improve(FakeStore(StubLLM()), LLM(), "b", PROPOSALS[0], {"required_changes": []})
     assert r["proposal"]["text"] == "Move billing events. Owner: Dmitri."
+
+
+@pytest.mark.parametrize("change, words", [
+    ({"text": ""}, "sentence or two"),
+    ({"text": "      "}, "sentence or two"),
+    ({"text": "🚀🔥💯🤖"}, "sentence or two"),
+    ({"text": "Move search to OpenSearch. " * 400}, "Keep it under 4,000"),
+    ({"predicted_weeks": 0}, "between 0.5 and 104"),
+    ({"predicted_weeks": -3}, "between 0.5 and 104"),
+    ({"predicted_weeks": 1000}, "between 0.5 and 104"),
+])
+def test_odd_input_gets_one_plain_sentence_before_any_model_call(monkeypatch, change, words):
+    """A judge typing something odd sees what to fix, at once, with no memory or model call."""
+    calls = []
+    monkeypatch.setattr(main, "advise_with_memory", lambda *a, **k: calls.append(a))
+    body = {"title": "x", "text": "Move search to OpenSearch. Platform owns it.", "predicted_weeks": 6, **change}
+    r = TestClient(main.app).post("/api/advise", json=body)
+    assert r.status_code == 422 and isinstance(r.json()["detail"], str) and words in r.json()["detail"]
+    assert calls == []
+
+
+def test_odd_but_readable_input_is_accepted_and_cleaned():
+    p = main.ProposalIn(title="x", text="  బిల్లింగ్ సేవను కొత్త వ్యవస్థకు మార్చండి  ", kind="spaceship", confidence=250, predicted_weeks=6)
+    assert p.text.startswith("బిల్లింగ్") and p.kind == "unknown" and p.confidence == 100
+
+
+def test_failure_messages_are_plain_words():
+    from app.demo_cache import plain_reason
+    assert "Hindsight" in plain_reason("ClientConnectorError: Cannot connect to host localhost:8888 ssl:default")
+    assert "too long" in plain_reason("LLMError: 413 Payload Too Large")
+    assert "request limit" in plain_reason("LLMError: could not get JSON: qwen rate limited for 11s")
+    assert "40 seconds" in plain_reason("live call took over 40s")
+    for r in ("ClientConnectorError: x 8888", "413", "rate limited", "took over"):
+        assert "Error" not in plain_reason(r) and "ssl" not in plain_reason(r)
+
+
+def test_text_that_is_not_a_plan_says_so_instead_of_a_confident_forecast(monkeypatch):
+    from app import agents, config
+    monkeypatch.setattr(config, "USE_REFLECT", False)
+    from app.memory import FakeStore
+    from app.stub_llm import StubLLM
+
+    class LLM(StubLLM):
+        def json(self, system, user, **k):
+            if system is agents.ON_SYSTEM:
+                return {"expected_weeks": 12.6, "p_on_time": 20, "verdict": "stop", "headline": "Stop.", "is_plan": False}
+            return super().json(system, user, **k)
+    p = {**PROPOSALS[0], "text": "I want pizza for lunch tomorrow.", "predicted_weeks": 6}
+    f, _ = agents.advise_with_memory(FakeStore(StubLLM()), LLM(), "b", p)
+    assert f["not_a_plan"] and f["headline"].startswith("This does not read like an engineering plan")
+    assert "6-week estimate" in f["headline"]
+    real, _ = agents.advise_with_memory(FakeStore(StubLLM()), StubLLM(), "b", PROPOSALS[0])
+    assert "not_a_plan" not in real
+
+
+def test_typed_text_is_checked_once_for_being_a_plan_and_the_demo_proposals_are_not(monkeypatch):
+    from app import agents, config
+    from app.memory import FakeStore
+    from app.stub_llm import StubLLM
+    monkeypatch.setattr(config, "USE_REFLECT", False)
+    asked = []
+
+    class LLM(StubLLM):
+        def json(self, system, user, **k):
+            if system is agents.PLAN_CHECK_SYSTEM:
+                asked.append(user)
+                return {"is_plan": "asdkjh" not in user}
+            return super().json(system, user, **k)
+    custom = {**PROPOSALS[0], "id": "custom", "text": "asdkjh qwpoe zzxmn lorem blorp"}
+    f, _ = agents.advise_with_memory(FakeStore(StubLLM()), LLM(), "b", custom)
+    assert f.get("not_a_plan") and asked == ["asdkjh qwpoe zzxmn lorem blorp"]
+    f, _ = agents.advise_with_memory(FakeStore(StubLLM()), LLM(), "b", {**custom, "text": "Shard Postgres. Ana owns it. 6 weeks."})
+    assert not f.get("not_a_plan")
+    asked.clear()
+    agents.advise_with_memory(FakeStore(StubLLM()), LLM(), "b", PROPOSALS[0])
+    assert asked == []  # the demo proposals are plans: no extra request
+
+
+def test_a_paused_model_is_skipped_and_a_third_model_answers(monkeypatch):
+    """Live on Jan 2 two models were paused at once: the third answers, and the paused ones are not asked again."""
+    import httpx
+    from app import llm as llm_mod
+    monkeypatch.setattr(llm_mod, "_PAUSED_UNTIL", {})
+    asked = []
+
+    class R:
+        def __init__(self, code, body=None):
+            self.status_code, self._body, self.headers = code, body, {"retry-after": "30"}
+        def json(self):
+            return self._body
+        def raise_for_status(self):
+            pass
+
+    def post(url, json, headers, timeout):
+        asked.append(json["model"])
+        if json["model"] in ("a", "b"):
+            return R(429)
+        return R(200, {"choices": [{"message": {"content": '{"ok": true}'}}]})
+    monkeypatch.setattr(httpx, "post", post)
+    g = llm_mod.GroqLLM(api_key="k", model="a", fallback="b")
+    g.models = ["a", "b", "c"]
+    assert g.json("s", "u") == {"ok": True} and asked == ["a", "b", "c"]
+    asked.clear()
+    assert g.json("s", "u") == {"ok": True} and asked == ["c"]  # no request spent on the paused ones
+
+
+def test_the_model_chain_has_three_models_by_default():
+    from app.llm import GroqLLM
+    assert GroqLLM(api_key="k").models == ["openai/gpt-oss-20b", "qwen/qwen3.8-27b", "openai/gpt-oss-120b"]
+
+
+def test_groq_down_fails_at_once_instead_of_retrying(monkeypatch):
+    """With no key or a rejected key the stage must fall back in a second, not after minutes of retries."""
+    import time as _t
+
+    import httpx
+    from app import llm as llm_mod
+    monkeypatch.setattr(llm_mod, "_GROQ_DOWN", {"until": 0.0, "why": ""})
+    calls = []
+
+    class R:
+        status_code, headers = 401, {}
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: calls.append(1) or R())
+    t = _t.time()
+    with pytest.raises(llm_mod.LLMError):
+        llm_mod.GroqLLM(api_key="").json("s", "u")
+    assert calls == []  # no key: no request at all
+    g = llm_mod.GroqLLM(api_key="wrong")
+    with pytest.raises(llm_mod.LLMError):
+        g.json("s", "u")
+    assert len(calls) == 1  # rejected once, then every model is skipped
+    with pytest.raises(llm_mod.LLMError):
+        g.json("s", "u")
+    assert len(calls) == 1 and _t.time() - t < 1
+
+
+def test_ask_again_never_shows_an_unread_note_as_no_change(monkeypatch):
+    """Live on Jan 2 with no model: Ask again showed the numbers from before the note, as a live answer."""
+    from app import agents
+    c = TestClient(main.app)
+    monkeypatch.setattr(main, "taught", 0)
+    monkeypatch.setattr(main, "taught_texts", [])
+    p = PROPOSALS[0]
+    demo_cache.record(demo_cache.key_for("reconsider", p, 1), {"proposal": p, "with_memory": {"expected_weeks": 30.4, "p_on_time": 14.8}, "evidence": []})
+    monkeypatch.setattr(agents, "apply_team_notes", lambda *a, **k: None)  # the note could not be read
+    c.post("/api/teach", json={"text": "Dmitri Volkov is on leave Jan 5 to Apr 1."})
+    r = c.post("/api/reconsider", json={"proposal": p, "with_memory": {"expected_weeks": 18.0, "p_on_time": 25.0}})
+    assert r.status_code == 200 and r.json()["source"] == "saved" and r.json()["with_memory"]["expected_weeks"] == 30.4
+
+
+def test_the_saved_ask_again_answer_is_never_shown_for_a_different_note(monkeypatch):
+    c = TestClient(main.app)
+    monkeypatch.setattr(main, "taught", 0)
+    monkeypatch.setattr(main, "taught_texts", [])
+    monkeypatch.setattr(main, "OFFLINE", True)
+    monkeypatch.setattr(demo_cache, "DEMO_MODE", "saved")
+    p = PROPOSALS[0]
+    demo_cache.record(demo_cache.key_for("reconsider", p, 1), {"proposal": p, "with_memory": {"expected_weeks": 30.4, "p_on_time": 14.8}, "evidence": []})
+    c.post("/api/teach", json={"text": "Ana Souza is out from March 1 to March 20."})
+    r = c.post("/api/reconsider", json={"proposal": p, "with_memory": {"expected_weeks": 18.0, "p_on_time": 25.0}})
+    assert r.status_code == 502 and "only the rehearsed note" in r.json()["detail"]
+
+
+def test_rehearsed_note_is_recognised_in_the_ways_a_presenter_types_it():
+    yes = ["Dmitri Volkov is on leave Jan 5 to Apr 1.", "Dmitri Volkov will be on parental leave from January 5 to April 1.",
+           "dmitri volkov on leave jan. 5 - apr. 1"]
+    no = ["Dmitri Volkov is on leave Jan 5 to Apr 10.", "Ana Souza is on leave Jan 5 to Apr 1.", "Dmitri is back Jan 5."]
+    assert all(main.is_rehearsed_note(t) for t in yes) and not any(main.is_rehearsed_note(t) for t in no)
+
+
+def test_with_no_model_a_click_skips_the_memory_work(monkeypatch):
+    from app import llm as llm_mod
+    monkeypatch.setattr(main, "llm", llm_mod.GroqLLM(api_key=""))
+    with pytest.raises(llm_mod.LLMError, match="no GROQ_API_KEY"):
+        main.need_llm()

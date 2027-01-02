@@ -188,6 +188,14 @@ Live demos fail on venue Wi-Fi. Hindsight Board saves every good live answer and
 - **Replay.** If the live replay errors or sends nothing for 45 seconds, the saved run plays instead.
 - **Offline mode.** `python scripts/start_demo.py --offline` (or `DEMO_MODE=saved uvicorn app.main:app --port 8000`) never touches the network. Every click answers from saved answers, and an uploaded team file is still tested, though not stored.
 - **One command, one verdict.** `python scripts/start_demo.py` starts everything and ends with `READY` or the list of what is missing. The **Stage check** button in the app shows the same report.
+- **Failure test.** `python scripts/failure_test.py http://localhost:8000` clicks the whole stage flow (four proposals, their rewrites and post-mortems, failure patterns, teach and ask again) and checks every answer against the saved stage numbers, within 45 s. Measured on Jan 2, every click PASS in all three cases:
+
+  | Case | Slowest click | Where the answers came from |
+  |---|---|---|
+  | Everything working | 35.7 s (ask again after teaching) | live |
+  | Hindsight stopped | 8.4 s | saved answers, same numbers |
+  | Groq unavailable (no key) | 0.0 s for every forecast click | saved answers, same numbers |
+- **Odd input.** Empty text, emoji only, a 100,000-character paste, or an estimate of 0, -3 or 1,000 weeks gets one plain sentence at once, with no memory or model call. Text that is not a plan at all (random letters, "hello world test", a lunch plan) still gets numbers, under a warning that they come only from the type and estimate chosen. A separate question decides this; in a test it judged 11 of 11 texts right, including "Shard Postgres", "Outsource QA" and a plan in Telugu. Failures read as plain words ("The memory (Hindsight) is not reachable: check that Docker is running ..."), not exception names.
 - **Rehearse.** With the backend running on real Hindsight and Groq:
   ```bash
   python scripts/rehearse.py --reset --replay
@@ -262,9 +270,9 @@ Data: SiP Task Effort Estimation, 2019, Dr Stephen Cullum / Software in Partners
 `backend/data/sip/` unchanged (see its LICENSE.md and README.md).
 
 ## Tests
-`cd backend && USE_FAKE_MEMORY=1 DEV_STUB=1 pytest` (108 tests, 15 of them for the Band agents, which run when `band-sdk` is installed) runs offline with a keyword-matching fake store and a stub LLM. These exist only for CI. The demo runs on real Hindsight.
+`cd backend && USE_FAKE_MEMORY=1 DEV_STUB=1 pytest` (127 tests, 16 of them for the Band agents, which run when `band-sdk` is installed) runs offline with a keyword-matching fake store and a stub LLM. These exist only for CI. The demo runs on real Hindsight.
 
-`node scripts/stage_test.mjs` clicks through the whole demo in a real browser with the backend in offline mode (`DEMO_MODE=saved`): every proposal, the post-mortem, the rewrite, the saved replay, failure patterns, the real-company result, a real task with its evidence strength and reveal, a question to the memory, a team file tested offline, the stage check and large text (18 steps). CI starts the app for it with `start_demo.py --offline`, exactly as a presenter would, on every push. The page also passes an axe-core check (WCAG 2 A and AA) with no violations.
+`node scripts/stage_test.mjs` clicks through the whole demo in a real browser with the backend in offline mode (`DEMO_MODE=saved`): every proposal, the post-mortem, the rewrite, the saved replay, failure patterns, the real-company result, a real task with its evidence strength and reveal, a question to the memory, a team file tested offline, the stage check and large text (19 steps). CI starts the app for it with `start_demo.py --offline`, exactly as a presenter would, on every push. The page also passes an axe-core check (WCAG 2 A and AA) with no violations.
 
 ## The dataset
 Halcyon Pay is fictional. `seed_data.py` holds 28 decisions across 2024 to 2026 with hidden patterns the agent is never told: unowned migrations slip about 2x, custom builds of commodity tools slip about 1.8x, buying lands on time, launches in the last three weeks of a quarter cause incidents, and a spike plus one owner keeps slip near 15%.
@@ -282,3 +290,5 @@ Halcyon Pay is fictional. `seed_data.py` holds 28 decisions across 2024 to 2026 
 - Groq's free plan allows 100 requests a day per model: `start_demo.py` prints what is left today and warns below 25.
 - A backend from an earlier run still open in the other mode, or a port held by another program: `start_demo.py` stops with the fix instead of silently reusing it.
 - A proposal typed by a judge has no saved answer, so it must answer live within 40 s. Hindsight answers recalls about one at a time (4 together: 21 s), so three of the four evidence recalls, which do not depend on the proposal's words, are kept until memory changes and are run ahead when the backend starts. The notes recall is skipped when memory holds no note. Measured live on Jan 2: a new purchase proposal 35.7 s to 21.5 s; billing 29 s to 10.7 s, same 18 weeks and 25%.
+- Groq models pause on their own per-minute and per-day limits: a third model (gpt-oss-120b) is in the chain, and a paused model is skipped until its pause ends instead of being asked again. If Groq cannot answer at all (no key, key rejected, no network), every call fails at once for 30 s, so the stage shows the saved answer in a second.
+- Ask again after Teach never shows the numbers from before the note as if it had been read: if the note cannot be read, the saved answer is shown. The saved answer belongs to the rehearsed note (Dmitri Volkov on leave Jan 5 to Apr 1) and is never shown for another note.

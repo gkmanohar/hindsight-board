@@ -49,6 +49,7 @@ FORECAST_SCHEMA = {
             "properties": {"named_owner": {"type": ["boolean", "null"]}, "spike": {"type": ["boolean", "null"]},
                            "key_person_risk": {"type": ["boolean", "null"]}},
         },
+        "is_plan": {"type": "boolean", "description": "false when the text is not a piece of engineering work at all"},
         "likely_failed_assumptions": {"type": "array", "items": {"type": "string"}},
         "required_changes": {"type": "array", "items": {"type": "string"}},
         "risk_phrases": {
@@ -84,9 +85,30 @@ ON_SYSTEM = (
     "proposal builds in-house), likely_failed_assumptions, required_changes, "
     "proposal_conditions ({named_owner, spike, key_person_risk}: true or false from the proposal text, null if it "
     "does not say; a team without a named person is named_owner false), "
+    "is_plan (false only when the text does not describe a piece of engineering work at all, such as random letters, "
+    "lunch plans or a question; a real plan in any language is true), "
     "risk_phrases (list of {phrase, decision_id, why}). Each phrase must be 2-8 words copied EXACTLY from the proposal text, "
     "for example 'skipping a spike' or 'The Platform team will take it on', and must point to the past decision it repeats."
 )
+
+
+# Is the text a plan at all? Asked on its own, because a side question inside the long forecast prompt is
+# answered unreliably (random letters: 1 of 2). On its own, on the larger model: 11 of 11 right in a test
+# (random letters, "hello world test", a lunch plan flagged; "Shard Postgres", "Outsource QA", Telugu passed).
+PLAN_CHECK_SYSTEM = (
+    "Decide if a text describes a piece of work a company team could plan: software, infrastructure, a purchase, "
+    "a launch, hiring or a process change, in any language, however short. Random letters, greetings, test words, "
+    "food or personal plans, and questions are not. Return JSON {\"is_plan\": true or false}.")
+
+
+def is_a_plan(llm: GroqLLM, text: str) -> bool | None:
+    """False only when the model is sure the text is not a plan; None when the check could not run."""
+    checker = GroqLLM(model=config.PLAN_CHECK_MODEL, fallback=config.GROQ_FALLBACK_MODEL) if isinstance(llm, GroqLLM) else llm
+    try:
+        v = checker.json(PLAN_CHECK_SYSTEM, text[:1500], temperature=0).get("is_plan")
+    except Exception:
+        return None
+    return v if isinstance(v, bool) else None
 
 
 def brief(p: dict) -> str:
@@ -125,6 +147,8 @@ def normalize(raw: dict[str, Any], p: dict) -> dict[str, Any]:
             risk_phrases.append({"phrase": phrase, "decision_id": did, "why": str(item.get("why", ""))})
     pc = raw.get("proposal_conditions")
     extra = {"proposal_conditions": {k: v for k, v in pc.items() if isinstance(v, bool)}} if isinstance(pc, dict) else {}
+    if raw.get("is_plan") is False:
+        extra["not_a_plan"] = True
     return {
         **extra,
         "risk_phrases": risk_phrases,
@@ -154,6 +178,7 @@ def evidence_queries(p: dict) -> list[tuple[str, list[str] | None, bool]]:
 # Hindsight answers recalls about one at a time: four together took 21 s, one alone 4.5 s. A reusable angle
 # is kept until the bank's documents change (anything stored, tagged or forgotten changes the version).
 _RECALL_CACHE: dict[tuple, list[Memory]] = {}
+_check_pool = ThreadPoolExecutor(max_workers=2)
 
 
 def memory_version(store: MemoryStore, bank: str) -> str | None:
@@ -211,6 +236,8 @@ def gather_evidence(store: MemoryStore, bank: str, p: dict) -> list[Memory]:
 
 def advise_with_memory(store: MemoryStore, llm: GroqLLM, bank: str, p: dict,
                        ground: bool = True) -> tuple[dict[str, Any], list[Memory]]:
+    # Only text a person typed is checked (the demo proposals are plans), alongside the recalls, so no extra wait.
+    plan_check = _check_pool.submit(is_a_plan, llm, p["text"]) if p.get("id") in ("custom", "band") else None
     evidence = gather_evidence(store, bank, p)
     # Give the model each recalled decision's incident history up front: an on-time launch that
     # caused an incident looks like a success if the model only sees the slip ratio.
@@ -243,6 +270,16 @@ def advise_with_memory(store: MemoryStore, llm: GroqLLM, bank: str, p: dict,
         apply_incident_history(store, bank, forecast, evidence, known=incidents)
         apply_memory_facts(store, bank, forecast, p)
         apply_team_notes(store, llm, bank, p, forecast, evidence)
+    if plan_check is not None:
+        try:
+            if plan_check.result(timeout=20) is False:
+                forecast["not_a_plan"] = True
+        except Exception:
+            pass
+    if forecast.get("not_a_plan"):  # a judge testing the board with nonsense sees why there is still a number
+        forecast["headline"] = (f"This does not read like an engineering plan, so the numbers below come only from the "
+                                f"type ({p['kind']}) and the {p['predicted_weeks']:g}-week estimate you chose.")
+        forecast["risk_phrases"] = []
     # Make sure every cited ID appears in the evidence list shown to the user.
     cited = {x["decision_id"] for x in forecast["precedents"]}
     forecast["cited_ids"] = sorted(cited)

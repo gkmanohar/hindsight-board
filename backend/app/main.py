@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -11,20 +12,32 @@ from datetime import datetime, timezone
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, field_validator
 
 from . import config, demo_cache, history_api
 from .demo_cache import NoAnswer, key_for, live_or_saved
 from .agents import (_PROFILES, advise_with_memory, advise_without_memory, improve, patterns_from_recall, premortem,
                      reconsider_with_notes, warm_evidence)
-from .llm import GroqLLM
+from .llm import GroqLLM, LLMError
 from .memory import (ensure_bank_safe, make_store, outcome_tags, proposal_tags, retain_outcome, retain_proposal)
 from .replay import load_cache, replay, save_cache
 from .seed_data import DECISIONS, PEOPLE, PROPOSALS
 
 DEV_STUB = os.getenv("DEV_STUB", "0") == "1"
 
+MAX_PROPOSAL_CHARS = 4000  # the model rejects much longer requests (413 Payload Too Large)
+KINDS = {"build", "buy", "migration", "launch", "hiring", "process"}
+
 app = FastAPI(title="Hindsight Board")
+
+
+@app.exception_handler(RequestValidationError)
+async def plain_validation_error(_request, exc: RequestValidationError):
+    """FastAPI lists validation errors as objects; the page shows one readable sentence instead."""
+    msgs = [str(e.get("msg", "")).removeprefix("Value error, ") for e in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": " ".join(dict.fromkeys(m for m in msgs if m)) or "Check the proposal."})
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 if DEV_STUB:
@@ -37,6 +50,7 @@ OFFLINE = demo_cache.DEMO_MODE == "saved"
 history_api.init(store, OFFLINE)
 app.include_router(history_api.router)
 taught = 0  # notes taught since the last reset; part of the saved-answer key
+taught_texts: list[str] = []  # what was taught, so the saved answer is only used for the rehearsed note
 taught_docs: list[str] = []  # their document ids, so rehearsal can remove them again
 unread_notes: list = []  # teach jobs that had not finished within the time limit (or failed)
 
@@ -51,6 +65,21 @@ def warm_in_background() -> None:
 
 
 warm_in_background()
+
+
+def need_llm() -> None:
+    """Fail at once when no model can answer, so the saved answer shows in a second, not after the memory work."""
+    why = getattr(llm, "unavailable", lambda: "")()
+    if why:
+        raise LLMError(why)
+
+
+def is_rehearsed_note(text: str) -> bool:
+    """The saved "ask again" answer is for one note: Dmitri Volkov on leave Jan 5 to Apr 1. Any other note
+    (another person, other dates) must never be shown that answer."""
+    t = text.lower()
+    return ("dmitri" in t and "leave" in t and re.search(r"\bjan(uary)?\.?\s*5\b", t) is not None
+            and re.search(r"\bapr(il)?\.?\s*1\b", t) is not None)
 
 
 def _utc_now() -> datetime:
@@ -68,6 +97,35 @@ class ProposalIn(BaseModel):
     text: str
     predicted_weeks: float = 8
     confidence: float = 80
+
+    # Checked before any memory or model call, so odd input gets one plain sentence at once.
+    @field_validator("text")
+    @classmethod
+    def _text(cls, v: str) -> str:
+        v = v.strip()
+        if len(re.findall(r"\w", v)) < 10:
+            raise ValueError("Write the proposal in a sentence or two: what you will do, who owns it, and how many weeks.")
+        if len(v) > MAX_PROPOSAL_CHARS:
+            raise ValueError(f"The proposal is {len(v):,} characters. Keep it under {MAX_PROPOSAL_CHARS:,}: "
+                             "the plan in a few sentences, not the whole design doc.")
+        return v
+
+    @field_validator("predicted_weeks")
+    @classmethod
+    def _weeks(cls, v: float) -> float:
+        if not 0.5 <= v <= 104:
+            raise ValueError("The estimate must be between 0.5 and 104 weeks (two years).")
+        return v
+
+    @field_validator("confidence")
+    @classmethod
+    def _confidence(cls, v: float) -> float:
+        return min(max(v, 0.0), 100.0)
+
+    @field_validator("kind")
+    @classmethod
+    def _kind(cls, v: str) -> str:
+        return v if v in KINDS else "unknown"
 
 
 class FollowIn(BaseModel):
@@ -149,6 +207,7 @@ def reset():
     taught = 0
     taught_docs.clear()
     unread_notes.clear()
+    taught_texts.clear()
     return seed()
 
 
@@ -220,6 +279,7 @@ def advise(p: ProposalIn):
     prop = p.model_dump()
 
     def live():
+        need_llm()
         with ThreadPoolExecutor(max_workers=2) as pool:
             off_f = pool.submit(advise_without_memory, llm, prop)
             on_f = pool.submit(advise_with_memory, store, llm, config.MAIN_BANK, prop)
@@ -229,7 +289,7 @@ def advise(p: ProposalIn):
     try:
         return live_or_saved(key_for("advise", prop, taught), live, fallback_key=key_for("advise", prop))
     except NoAnswer as exc:
-        raise HTTPException(502, f"advice failed: {exc}") from exc
+        raise HTTPException(502, f"Could not judge this proposal. {exc}") from exc
 
 
 @app.post("/api/reconsider")
@@ -242,14 +302,27 @@ def reconsider(body: FollowIn):
         if unread := [j for j in unread_notes if not j.done() or j.exception()]:
             raise RuntimeError("memory has not finished reading the taught note" if not unread[0].done()
                                else f"the taught note did not reach memory: {unread[0].exception()}")
+        need_llm()
         on, evidence = reconsider_with_notes(store, llm, config.MAIN_BANK, prop, body.with_memory)
+        if taught and "note_adjustment" not in on:  # never show "no change" as if the note had been read
+            raise RuntimeError("the taught note could not be read")
         return {"proposal": prop, "with_memory": on, "evidence": [m.to_dict() for m in evidence]}
+    if taught_texts and not all(is_rehearsed_note(t) for t in taught_texts):
+        if OFFLINE:
+            raise HTTPException(502, "Offline, the board can apply only the rehearsed note (Dmitri Volkov is on leave "
+                                     "Jan 5 to Apr 1). To teach your own, start the board live: python scripts/start_demo.py")
+        try:
+            return {**live(), "source": "live"}
+        except Exception as exc:
+            raise HTTPException(502, "Could not read your note right now. "
+                                     f"{demo_cache.plain_reason(f'{exc.__class__.__name__}: {exc}')} "
+                                     "The saved answer is for the rehearsed note about Dmitri, so it is not shown for yours.") from exc
     try:
         # A second note (or the same one taught twice) has no rehearsal answer of its own: the one-note answer is
         # the closest saved one, so a repeated click on stage still shows a forecast.
         return live_or_saved(key_for("reconsider", prop, taught), live, fallback_key=key_for("reconsider", prop, 1))
     except NoAnswer as exc:
-        raise HTTPException(502, f"reconsider failed: {exc}") from exc
+        raise HTTPException(502, f"Could not ask again. {exc}") from exc
 
 
 @app.post("/api/premortem")
@@ -258,10 +331,10 @@ def premortem_ep(body: FollowIn):
     prop = body.proposal.model_dump()
     try:
         return live_or_saved(key_for("premortem", prop, taught),
-                             lambda: premortem(store, llm, config.MAIN_BANK, prop, body.with_memory),
+                             lambda: need_llm() or premortem(store, llm, config.MAIN_BANK, prop, body.with_memory),
                              fallback_key=key_for("premortem", prop))
     except NoAnswer as exc:
-        raise HTTPException(502, f"pre-mortem failed: {exc}") from exc
+        raise HTTPException(502, f"Could not write the post-mortem. {exc}") from exc
 
 
 @app.post("/api/improve")
@@ -270,10 +343,10 @@ def improve_ep(body: FollowIn):
     prop = body.proposal.model_dump()
     try:
         return live_or_saved(key_for("improve", prop, taught),
-                             lambda: improve(store, llm, config.MAIN_BANK, prop, body.with_memory),
+                             lambda: need_llm() or improve(store, llm, config.MAIN_BANK, prop, body.with_memory),
                              fallback_key=key_for("improve", prop))
     except NoAnswer as exc:
-        raise HTTPException(502, f"rewrite failed: {exc}") from exc
+        raise HTTPException(502, f"Could not rewrite the plan. {exc}") from exc
 
 
 @app.post("/api/teach")
@@ -281,6 +354,7 @@ def teach(t: TeachIn):
     """Live learning: add one new fact to memory so the next advice changes."""
     global taught
     taught += 1
+    taught_texts.append(t.text)
     if OFFLINE:
         return {"retained": True, "source": "saved"}
     doc = f"note-{_utc_now().strftime('%Y%m%d%H%M%S%f')}"
@@ -326,8 +400,9 @@ def forget_notes():
             failed.append(f"{doc}: {exc}")
     taught = 0
     unread_notes.clear()
+    taught_texts.clear()
     if failed:
-        raise HTTPException(502, "could not forget: " + "; ".join(failed))
+        raise HTTPException(502, "Could not remove the taught notes. " + demo_cache.plain_reason("; ".join(failed)))
     return {"forgotten": True}
 
 
@@ -343,7 +418,7 @@ def patterns(refresh: bool = False):
     try:
         return live_or_saved(key_for("patterns"), live)
     except NoAnswer as exc:
-        raise HTTPException(502, f"patterns failed: {exc}") from exc
+        raise HTTPException(502, f"Could not count the failure patterns. {exc}") from exc
 
 
 @app.get("/api/replay/cached")

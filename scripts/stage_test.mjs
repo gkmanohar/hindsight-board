@@ -78,6 +78,26 @@ await step("write your own: type and estimate read from the words", async () => 
   await box.fill("Buy a managed feature-flag service. The Growth team owns it. 6 weeks.");
   if ((await type.inputValue()) !== "build" || (await weeks.inputValue()) !== "6") throw new Error("a type picked by hand was overwritten");
 });
+await step("write your own: odd input gets one plain sentence", async () => {
+  await page.getByRole("button", { name: "Write your own", exact: true }).click();
+  const box = page.getByPlaceholder(/payouts service in Rust/);
+  const ask = page.getByRole("button", { name: "Ask the board" }).first();
+  await box.fill("hi");
+  if (!(await ask.isDisabled())) throw new Error("Ask is clickable with two letters");
+  await page.getByText("Write a sentence or two first").waitFor({ timeout: 5_000 });
+  const answer = async (text) => {
+    const wait = page.waitForResponse((r) => r.url().includes("/api/advise"), { timeout: 10_000 });
+    await ask.click();
+    if ((await wait).status() !== 422) throw new Error("odd input was not refused with 422");
+    await page.getByRole("alert").filter({ hasText: text }).waitFor({ timeout: 5_000 });
+  };
+  await box.fill("🚀🔥💯🤖🚀🔥💯🤖🚀🔥💯🤖");
+  await answer("sentence or two");
+  await box.fill("Move search to OpenSearch. The Platform team owns it. A spike first.");
+  await page.getByLabel("Estimate (weeks)").fill("0");
+  await answer("between 0.5 and 104");
+  if ((await box.getAttribute("maxlength")) !== "4000") throw new Error("no length limit on the box");
+});
 await step("proposals lock while an answer loads", async () => {
   // Hold the answer for 2 s, as a slow live call would, then try to switch proposals.
   await page.route("**/api/advise", async (r) => { await new Promise((ok) => setTimeout(ok, 2000)); await r.continue(); });

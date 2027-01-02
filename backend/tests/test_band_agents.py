@@ -82,7 +82,8 @@ def test_memory_failure_still_replies(monkeypatch):
         raise ConnectionError("down")
     monkeypatch.setitem(ba.AGENTS, "historian", (broken, ba.historian_saved))
     (m,) = say("historian", "@historian Rewrite payouts in Rust, 7 weeks").messages_sent
-    assert "could not reach memory" in m["content"] and m["mentions"] == ["user-1"]
+    assert "memory (Hindsight) is not reachable" in m["content"] and m["mentions"] == ["user-1"]
+    assert "Error" not in m["content"]
 
 
 def test_offline_skeptic_answers_a_demo_proposal_from_the_saved_run(monkeypatch):
@@ -159,3 +160,11 @@ def test_the_app_form_reads_the_kind_with_the_same_verbs_as_band():
     src = (Path(__file__).resolve().parents[2] / "frontend" / "app" / "page.tsx").read_text()
     block = src[src.index("const VERBS"):src.index("};", src.index("const VERBS"))]
     assert dict(re.findall(r"(\w+): \"(\w+)\"", block)) == ba.VERBS
+
+
+def test_odd_band_messages_get_a_plain_reply_not_a_crash():
+    for odd in ("@skeptic 🚀🔥💯🤖", "@skeptic hi there"):
+        (m,) = say("skeptic", odd).messages_sent
+        assert m["content"] == ba.USAGE["skeptic"]
+    (m,) = say("skeptic", "@skeptic " + "Move search to OpenSearch. " * 400).messages_sent
+    assert "characters" in m["content"] and "under 4,000" in m["content"]

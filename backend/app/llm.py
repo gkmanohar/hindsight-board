@@ -45,14 +45,47 @@ def extract_json(text: str) -> dict[str, Any]:
     return json.loads(candidate)
 
 
+# Models Groq has paused, and until when. Skipping them saves a request (and its wait) on every later call.
+_PAUSED_UNTIL: dict[str, float] = {}
+# Groq as a whole cannot answer (key rejected, no network): every call fails at once until this time.
+_GROQ_DOWN: dict[str, Any] = {"until": 0.0, "why": ""}
+
+
+def _ready_first(models: list[str]) -> list[str]:
+    """Models not paused first, in their order; paused ones after, the soonest free first."""
+    now = time.time()
+    ready = [m for m in models if _PAUSED_UNTIL.get(m, 0) <= now]
+    paused = sorted((m for m in models if m not in ready), key=lambda m: _PAUSED_UNTIL[m])
+    return ready + paused
+
+
 class GroqLLM:
     def __init__(self, api_key: str | None = None, model: str | None = None,
                  fallback: str | None = None, timeout: float = 60.0):
         self.api_key = api_key or config.GROQ_API_KEY
-        self.models = [m for m in (model or config.GROQ_MODEL, fallback or config.GROQ_FALLBACK_MODEL) if m]
+        # Each Groq model has its own per-minute and per-day limits, so a third model keeps answers coming
+        # when the first two are paused (live on Jan 2: 20b and qwen both limited, 120b with 72 requests left).
+        chain = [model or config.GROQ_MODEL, fallback or config.GROQ_FALLBACK_MODEL, *config.GROQ_EXTRA_MODELS]
+        self.models = list(dict.fromkeys(m for m in chain if m))
         self.timeout = timeout
 
+    def unavailable(self) -> str:
+        """Why no model can answer right now ("" when one can): checked before slow memory work starts."""
+        if not self.api_key:
+            return "no GROQ_API_KEY set"
+        if time.time() < _GROQ_DOWN["until"]:
+            return f"Groq unavailable: {_GROQ_DOWN['why']}"
+        if all(_PAUSED_UNTIL.get(m, 0) > time.time() for m in self.models):
+            return "every Groq model is rate limited"
+        return ""
+
     def _post(self, model: str, messages: list[dict], json_mode: bool, temperature: float) -> str:
+        # Fail at once when Groq cannot answer at all, so the stage shows the saved answer in a second, not in
+        # 25 to 40 s of retries (measured with no key: every click waited on 3 tries x 3 models x each request).
+        if not self.api_key:
+            raise LLMError("no GROQ_API_KEY set")
+        if time.time() < _GROQ_DOWN["until"]:
+            raise LLMError(f"Groq unavailable: {_GROQ_DOWN['why']}")
         body: dict[str, Any] = {"model": model, "messages": messages, "temperature": temperature}
         if json_mode:
             body["response_format"] = {"type": "json_object"}
@@ -66,9 +99,13 @@ class GroqLLM:
                     # worth it; a long one is not, so move on to the fallback model at once.
                     wait = float(r.headers.get("retry-after") or 30)
                     if wait > 8:
+                        _PAUSED_UNTIL[model] = time.time() + wait
                         raise LLMError(f"{model} rate limited for {wait:.0f}s")
                     time.sleep(wait + 0.5)
                     continue
+                if r.status_code in (401, 403):  # the key is wrong for every model: stop asking for 30 s
+                    _GROQ_DOWN.update(until=time.time() + 30, why=f"key rejected ({r.status_code})")
+                    raise LLMError(f"Groq rejected the key ({r.status_code})")
                 if r.status_code == 400 and json_mode:
                     body.pop("response_format", None)  # some models reject JSON mode
                     json_mode = False
@@ -77,6 +114,9 @@ class GroqLLM:
                 return r.json()["choices"][0]["message"]["content"] or ""
             except LLMError:
                 raise
+            except (httpx.ConnectError, httpx.ConnectTimeout) as exc:  # no route to Groq: the same for every model
+                _GROQ_DOWN.update(until=time.time() + 30, why=f"not reachable ({exc.__class__.__name__})")
+                raise LLMError(f"Groq not reachable: {exc.__class__.__name__}") from exc
             except (httpx.HTTPError, KeyError) as exc:
                 last = exc
                 time.sleep(0.8 * (attempt + 1))
@@ -84,7 +124,7 @@ class GroqLLM:
 
     def chat(self, system: str, user: str, temperature: float = 0.2) -> str:
         messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
-        for model in self.models:
+        for model in _ready_first(self.models):
             try:
                 out = self._post(model, messages, json_mode=False, temperature=temperature)
             except LLMError:
@@ -101,7 +141,7 @@ class GroqLLM:
             {"role": "user", "content": user},
         ]
         last_err: Exception | None = None
-        for model in self.models:
+        for model in _ready_first(self.models):
             try:
                 raw = self._post(model, messages, json_mode=True, temperature=temperature)
                 try:

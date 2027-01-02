@@ -239,6 +239,9 @@ USAGE = {
 }
 
 
+MAX_CHARS = 4000  # the same limit as the app: the model rejects much longer requests
+
+
 class BoardAgent(SimpleAdapter[Any]):
     """Runs one board function on each message from a person and replies to that person."""
 
@@ -256,8 +259,11 @@ class BoardAgent(SimpleAdapter[Any]):
             await tools.no_reply(f"{self.name} ignores {msg.sender_type} messages")
             return
         text = clean(msg.content)
-        if len(text) < 8:
+        if len(re.findall(r"\w", text)) < 10:  # empty, emoji only, "hi": say what to post instead
             answer = USAGE[self.name]
+        elif len(text) > MAX_CHARS:
+            answer = (f"That message is {len(text):,} characters. Post the plan in a few sentences "
+                      f"(under {MAX_CHARS:,}): what you will do, who owns it, and how many weeks.")
         else:
             try:
                 answer = await asyncio.wait_for(asyncio.to_thread(self.handler, text), REPLY_TIMEOUT_SECONDS)
@@ -267,8 +273,9 @@ class BoardAgent(SimpleAdapter[Any]):
                 if demo_cache.DEMO_MODE != "saved":
                     log.exception("%s failed on %r", self.name, text)
                 answer = (self.saved and self.saved(text)) or (
-                    f"I could not reach memory right now ({exc.__class__.__name__}). "
-                    "Offline, I can answer only the four demo proposals. Try again when memory is back.")
+                    "Offline, I can answer only the four demo proposals." if demo_cache.DEMO_MODE == "saved" else
+                    f"{demo_cache.plain_reason(f'{exc.__class__.__name__}: {exc}')} "
+                    "I can always answer the four demo proposals. Try again in a minute.")
         # Band rejects a message with no mention, so always address the sender.
         await tools.send_message(answer, mentions=[msg.sender_id])
 

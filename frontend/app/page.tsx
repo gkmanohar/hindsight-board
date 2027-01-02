@@ -44,8 +44,10 @@ function Panel({ title, tone, f, estimate, max, children }: { title: string; ton
   return (
     <section className="rounded-lg bg-[var(--panel)] p-5 border border-[var(--line)]" style={{ borderTop: `4px solid ${tone}` }}>
       <h3 className="text-lg font-semibold" style={{ color: tone }}>{title}</h3>
-      <p className="mt-2 text-xl leading-snug display">{f.headline}</p>
-      <div className="mt-3 flex items-baseline gap-4">
+      {f.not_a_plan
+        ? <p role="status" className="mt-2 rounded border border-[var(--slip)] bg-white p-3 text-base text-[var(--slip)]">{f.headline}</p>
+        : <p className="mt-2 text-xl leading-snug display">{f.headline}</p>}
+      <div className={`mt-3 flex items-baseline gap-4 ${f.not_a_plan ? "opacity-50" : ""}`}>
         <span className="display text-5xl font-bold">{f.expected_weeks}<span className="text-lg font-medium text-[var(--muted)]"> weeks</span></span>
         <span className="text-sm text-[var(--muted)]">{f.p_on_time}% chance of landing within plan · {VERDICT[f.verdict]}</span>
       </div>
@@ -276,14 +278,14 @@ export default function Home() {
             <div className="grid gap-3">
               <label className="text-sm font-medium">Your proposal, as you would write it in Slack or a design doc
                 <textarea value={custom.text} onChange={(e) => { const text = e.target.value; setCustom({ ...custom, text, title: text.slice(0, 60) || "Custom proposal",
-                  kind: picked.kind ? custom.kind : kindOf(text) ?? custom.kind, predicted_weeks: picked.weeks ? custom.predicted_weeks : weeksIn(text) ?? custom.predicted_weeks }); }} rows={4}
+                  kind: picked.kind ? custom.kind : kindOf(text) ?? custom.kind, predicted_weeks: picked.weeks ? custom.predicted_weeks : weeksIn(text) ?? custom.predicted_weeks }); }} rows={4} maxLength={4000}
                   className="mt-1 w-full rounded border border-[var(--line)] p-2 font-normal" placeholder="Example: Rewrite the payouts service in Rust. The Payments team will own it. 7 weeks. No spike needed." /></label>
               <div className="flex flex-wrap gap-4 text-sm">
                 <label>Team <input value={custom.team} onChange={(e) => setCustom({ ...custom, team: e.target.value })} className="ml-1 w-28 rounded border border-[var(--line)] p-1" /></label>
                 <label>Type <select value={custom.kind} onChange={(e) => { setPicked({ ...picked, kind: true }); setCustom({ ...custom, kind: e.target.value }); }} className="ml-1 rounded border border-[var(--line)] p-1">
                   {["migration", "build", "buy", "launch", "hiring", "process"].map((k) => <option key={k}>{k}</option>)}</select></label>
                 {!picked.kind && kindOf(custom.text) && <span className="self-center text-xs text-[var(--muted)]">Type and estimate read from your words; change them if wrong.</span>}
-                <label>Estimate (weeks) <input type="number" min={1} value={custom.predicted_weeks} onChange={(e) => { setPicked({ ...picked, weeks: true }); setCustom({ ...custom, predicted_weeks: Number(e.target.value) }); }} className="ml-1 w-16 rounded border border-[var(--line)] p-1" /></label>
+                <label>Estimate (weeks) <input type="number" min={0.5} max={104} step={0.5} value={custom.predicted_weeks} onChange={(e) => { setPicked({ ...picked, weeks: true }); setCustom({ ...custom, predicted_weeks: Number(e.target.value) }); }} className="ml-1 w-16 rounded border border-[var(--line)] p-1" /></label>
               </div>
             </div>
           ) : (
@@ -294,6 +296,7 @@ export default function Home() {
             </>
           )}
           <button onClick={() => ask()} disabled={!!busy || (sel.id === "custom" && custom.text.trim().length < 20)} className="mt-4 rounded bg-[var(--memory)] px-4 py-2 font-medium text-white disabled:opacity-50">{busy === "ask" ? "Reading history…" : "Ask the board"}</button>
+          {sel.id === "custom" && custom.text.trim().length < 20 && <p className="mt-1 text-xs text-[var(--muted)]">Write a sentence or two first: what you will do, who owns it, and how many weeks.</p>}
         </div>
       )}
 

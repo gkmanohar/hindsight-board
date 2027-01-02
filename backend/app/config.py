@@ -13,6 +13,8 @@ GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 # (qwen/qwen3-32b was retired by Groq; qwen/qwen3.8-27b replaces it.)
 GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 GROQ_FALLBACK_MODEL = os.getenv("GROQ_FALLBACK_MODEL", "qwen/qwen3.8-27b")
+GROQ_EXTRA_MODELS = [m for m in os.getenv("GROQ_EXTRA_MODELS", "openai/gpt-oss-120b").split(",") if m.strip()]
+PLAN_CHECK_MODEL = os.getenv("PLAN_CHECK_MODEL", "openai/gpt-oss-120b")  # "is this a plan?" (see agents.is_a_plan)
 MAIN_BANK = os.getenv("MAIN_BANK", "halcyon-board")
 # Set USE_FAKE_MEMORY=1 only for offline tests. The demo must run on real Hindsight.
 USE_FAKE_MEMORY = os.getenv("USE_FAKE_MEMORY", "0") == "1"

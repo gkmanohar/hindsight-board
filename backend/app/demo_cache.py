@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import logging
 import os
 import threading
@@ -96,7 +97,24 @@ def live_or_saved(key: str, fn: Callable[[], dict], *, fallback_key: str | None 
         if hit:
             return {**hit["payload"], "source": "saved", "saved_at": hit["saved_at"], "fallback_reason": reason}
     if DEMO_MODE == "saved":
-        raise NoAnswer("offline mode (DEMO_MODE=saved) has saved answers only for the four demo proposals "
-                       "and their follow-ups. To judge your own proposal, run the backend live with a Groq key "
-                       "and Hindsight (README: Run it)")
-    raise NoAnswer(f"{reason}; no saved answer for this question yet")
+        raise NoAnswer("Offline mode has saved answers only for the four demo proposals and their follow-ups. "
+                       "To judge your own proposal, start the board live: python scripts/start_demo.py")
+    raise NoAnswer(f"{plain_reason(reason)} This question has no saved answer, so it needs a live one. "
+                   "The four demo proposals always answer.")
+
+
+def plain_reason(reason: str) -> str:
+    """One sentence a judge can read, instead of the exception text (which stays in the log)."""
+    r = reason.lower()
+    if "took over" in r:
+        secs = re.search(r"took over (\d+)", r)
+        return f"The live answer took over {secs.group(1) if secs else round(LIVE_TIMEOUT_SECONDS)} seconds."
+    if any(w in r for w in ("8888", "connect", "hindsight", "memory store")):
+        return "The memory (Hindsight) is not reachable: check that Docker is running, then run python scripts/start_demo.py."
+    if "413" in r or "too large" in r:
+        return "The proposal is too long for the language model: shorten it."
+    if "rate limit" in r or "429" in r:
+        return "The language model (Groq) is over its request limit right now: wait a minute and try again."
+    if "groq_api_key" in r or "401" in r or "no key" in r:
+        return "No Groq key is set, so there is no live answer: run python scripts/start_demo.py, which asks for one."
+    return "The live answer failed."
