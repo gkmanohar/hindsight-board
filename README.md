@@ -54,12 +54,14 @@ Every engineering and product team writes ADRs and post-mortems. Nobody reads th
 |---|---|---|
 | `create_bank` with mission and disposition | `memory.py: ensure_bank` | The bank acts as a skeptical institutional memory that cites decision IDs |
 | `create_directive` | `memory.py: DIRECTIVES` | Forces citations and forbids invented history |
-| `retain` with `timestamp`, `document_id`, `tags` | `retain_proposal`, `retain_outcome` | Each decision and its later outcome are separate dated memories linked by ID |
+| `retain` with `timestamp`, `document_id`, `tags` | `retain_proposal`, `retain_outcome` | Each decision and its later outcome are separate dated memories linked by ID. The plan carries its conditions as exact tags (`named_owner:`, `spike:`, `key_person_risk:`); only the outcome carries `slip:`, so the replay cannot see a result early |
 | `recall` (4 angles, merged; one filtered by `tags`) | `agents.py: gather_evidence` | Shows judges exactly which memories shaped the answer |
-| `list documents` + tag-filtered `recall` per decision | `agents.py: all_profiles, reference_class` | Reads each past decision's owner, spike, key-person risk and slip ratio from memory, then forecasts from the matching ones |
+| `list documents` (exact tags) | `agents.py: all_profiles, profile_from_tags, reference_class` | Reads each past decision's owner, spike, key-person risk and slip from the tags stored with it, then forecasts from the matching ones. Hindsight rewords the facts it extracts on each load (a fresh load read 9 of 28 decisions wrong from text); tags come back exactly, 28 of 28, in 0.6 s instead of 14 s. Memory loaded before the tags falls back to tag-filtered `recall` of the text |
 | tag-filtered `recall` for incidents | `agents.py: incident_history` | On time is not safe: finds the incidents of cited and matching decisions |
 | the same profiles, grouped and counted | `agents.py: patterns_from_recall` | Failure patterns across 28 decisions, every number traceable to decision IDs, no LLM call |
-| `delete_document` | `memory.py: forget` | Removes a taught note after a rehearsal |
+| `delete_document` | `memory.py: forget` | Removes every taught note after a rehearsal, including one that finished loading late |
+| document `PATCH` with `add_tags` | `memory.py: add_tags`, `main.py: seed` | Adds the exact tags to memory loaded before they existed, without reading the text again (no LLM requests): 56 documents in 12 s |
+| operation cancel | `memory.py: cancel_queued` | A note still queued when it is forgotten is cancelled, so it cannot change later forecasts |
 | `retain_async` with exact numbers in `tags` (`person:`, `size:`, `est:`, `act:`, `done:`) | `history.py: task_tags`, `Loader` | Every real SiP task, or every row of an uploaded CSV, is one dated memory. The numbers live in tags, so they come back exact |
 | `list documents` (tags only), filtered by date | `history.py: memory_tasks, forecast` | The real-company forecast reads its reference class from memory, using only tasks finished before the estimate date. A test shows it equals the frozen, tested method |
 | tag-filtered `recall` on the class's `task:` tags | `history.py: recall_evidence` | Shows what Hindsight recalls about the exact past tasks behind each forecast |
@@ -155,7 +157,7 @@ A paid Groq plan (Dev tier) removes most of this.
 ## How the board checks the model against memory
 The model writes the forecast. Checks then hold it to what Hindsight remembers. Each one reads only recalled memories, so the replay cannot see the future, and each one shows its working on the card.
 
-0. **Reference class (first).** The board reads three conditions from the proposal: one named owner, a spike first, key-person risk. It finds the past decisions in memory of the same kind of work (build, buy, migration, launch...) with the same conditions. It reads each one's conditions and slip ratio from Hindsight with one tag-filtered recall (`decision:D-0xx`).
+0. **Reference class (first).** The board reads three conditions from the proposal: one named owner, a spike first, key-person risk. It finds the past decisions in memory of the same kind of work (build, buy, migration, launch...) with the same conditions. It reads each one's conditions and slip ratio from the exact tags stored with it in Hindsight (`named_owner:no`, `spike:no`, `key_person_risk:yes`, `slip:2.4` for D-020); memory loaded before the tags existed is read with one tag-filtered recall (`decision:D-0xx`).
    - Narrowest class first: the same kind with every known condition. Then the same kind with fewer conditions (key-person risk is dropped first, then spike). Then the kind alone. Only then other kinds with the same conditions. A class needs at least 2 decisions. The kind stays longest because it predicts slip best: in the history every build slipped 1.7x to 1.9x, and every purchase landed within 1.2x.
    - *Slip ratio* = actual weeks ÷ estimated weeks. D-020: 22 ÷ 9 = 2.4.
    - *Expected weeks* = team estimate × median slip ratio of the class. The median is the middle value, so one wild outlier cannot drag it; a mean would.
@@ -272,3 +274,10 @@ Halcyon Pay is fictional. `seed_data.py` holds 28 decisions across 2024 to 2026 
 - `reflect` off (`USE_REFLECT=0`) or its structured output missing: the board uses `recall` plus a direct LLM call.
 - Out-of-range forecasts are clamped. Missing fields get defaults.
 - Same-day events order outcomes before decisions in the replay, so there is no leakage.
+- Hindsight rewords extracted facts on every load: the reference class reads exact tags, not text, so the stage forecasts are the same on every load (live on Jan 1 and 2: 18.0 weeks, 25%; 11.1, 16.7%; 3.0, 87.5%; 3.0, 71.4%).
+- A taught absence: the model reads only the dates; code computes the overlap with the project (87 days ÷ 7 = 12.4 weeks), so the same note always adds the same weeks.
+- Memory slow to read a taught note (Groq rate-limited): Teach waits at most 40 s, and Ask again serves the saved answer until the note can be recalled, instead of a live answer that ignores it.
+- A note that finished loading after it was forgotten, or one left by an earlier run: Forget removes every note, the stage check flags any left, and `start_demo.py` clears them on start.
+- Teach clicked twice offline: the saved one-note answer is shown, not an error.
+- Groq's free plan allows 100 requests a day per model: `start_demo.py` prints what is left today and warns below 25.
+- A backend from an earlier run still open in the other mode, or a port held by another program: `start_demo.py` stops with the fix instead of silently reusing it.
