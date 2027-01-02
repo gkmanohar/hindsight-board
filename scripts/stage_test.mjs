@@ -67,6 +67,17 @@ await step("teach a note: the overlap is shown with its working", async () => {
   await click("Remember and ask again", "/api/reconsider");
   await page.getByText("87 days ÷ 7 = 12.4 weeks").first().waitFor({ timeout: 10_000 });
 });
+await step("write your own: type and estimate read from the words", async () => {
+  await page.getByRole("button", { name: "Write your own", exact: true }).click();
+  const box = page.getByPlaceholder(/payouts service in Rust/);
+  const type = page.getByLabel("Type");
+  const weeks = page.getByLabel("Estimate (weeks)");
+  await box.fill("Buy a managed feature-flag service. The Growth team owns it. 5 weeks.");
+  if ((await type.inputValue()) !== "buy" || (await weeks.inputValue()) !== "5") throw new Error(`read ${await type.inputValue()}, ${await weeks.inputValue()}`);
+  await type.selectOption("build");
+  await box.fill("Buy a managed feature-flag service. The Growth team owns it. 6 weeks.");
+  if ((await type.inputValue()) !== "build" || (await weeks.inputValue()) !== "6") throw new Error("a type picked by hand was overwritten");
+});
 await step("proposals lock while an answer loads", async () => {
   // Hold the answer for 2 s, as a slow live call would, then try to switch proposals.
   await page.route("**/api/advise", async (r) => { await new Promise((ok) => setTimeout(ok, 2000)); await r.continue(); });

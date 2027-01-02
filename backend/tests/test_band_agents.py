@@ -151,3 +151,11 @@ def test_skeptic_in_band_gives_the_same_billing_forecast_as_the_app(memory):
     reply = ba.skeptic(p["text"])
     assert reply.startswith("Read as a migration")
     assert f"Expect {ba._num(app_answer['expected_weeks'])} weeks, {ba._num(app_answer['p_on_time'])}%" in reply
+
+
+def test_the_app_form_reads_the_kind_with_the_same_verbs_as_band():
+    """frontend/app/page.tsx kindOf mirrors kind_of; a verb added to one must be added to the other."""
+    import re
+    src = (Path(__file__).resolve().parents[2] / "frontend" / "app" / "page.tsx").read_text()
+    block = src[src.index("const VERBS"):src.index("};", src.index("const VERBS"))]
+    assert dict(re.findall(r"(\w+): \"(\w+)\"", block)) == ba.VERBS

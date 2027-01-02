@@ -19,6 +19,27 @@ function shortDate(iso?: string) {
   return d && !isNaN(d.getTime()) ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : iso ?? "";
 }
 
+// Same rule as band/board_agents.py kind_of: the first verb sets the kind of work (27 of 28 past decision
+// titles read right), other words are the fallback. The kind decides which past decisions a forecast uses.
+const VERBS: Record<string, string> = { build: "build", create: "build", develop: "build", write: "build",
+  buy: "buy", purchase: "buy", license: "buy", subscribe: "buy", outsource: "buy",
+  migrate: "migration", move: "migration", rewrite: "migration", replace: "migration", port: "migration",
+  upgrade: "migration", extract: "migration", adopt: "migration", split: "migration",
+  launch: "launch", ship: "launch", release: "launch", roll: "launch", introduce: "launch",
+  hire: "hiring", recruit: "hiring", start: "process" };
+const KIND_WORDS: [string, RegExp][] = [["buy", /\b(buy|purchase|vendor|licen[cs]e|subscription)\b/], ["build", /\b(build|in-house|our own)\b/],
+  ["migration", /\b(migrat\w*|move|rewrite|replace)\b/], ["launch", /\b(launch\w*|ship|release)\b/]];
+function kindOf(text: string): string | null {
+  const t = text.trim().toLowerCase().replace(/^\W*(we (will|want to|plan to|should)|let's|lets|plan to|proposal:)\s+/, "");
+  const first = t.match(/^[a-z]+/)?.[0];
+  if (first && VERBS[first]) return VERBS[first];
+  return KIND_WORDS.find(([, rx]) => rx.test(t))?.[0] ?? null;
+}
+function weeksIn(text: string): number | null {
+  const m = text.match(/(\d+(?:\.\d+)?)\s*weeks?/i);
+  return m ? Number(m[1]) : null;
+}
+
 function Panel({ title, tone, f, estimate, max, children }: { title: string; tone: string; f: Forecast; estimate: number; max: number; children?: React.ReactNode }) {
   return (
     <section className="rounded-lg bg-[var(--panel)] p-5 border border-[var(--line)]" style={{ borderTop: `4px solid ${tone}` }}>
@@ -128,6 +149,7 @@ export default function Home() {
   const pmRef = useScrollIntoView<HTMLElement>(pm);
   const betterRef = useScrollIntoView<HTMLElement>(better);
   const [custom, setCustom] = useState<Proposal>(BLANK);
+  const [picked, setPicked] = useState({ kind: false, weeks: false }); // a value chosen by hand is never overwritten from the words
   // Projector mode: every size is in rem, so a bigger root font scales the whole page. Remembered per browser.
   const [large, setLarge] = useState(false);
   useEffect(() => {
@@ -253,13 +275,15 @@ export default function Home() {
           {sel.id === "custom" ? (
             <div className="grid gap-3">
               <label className="text-sm font-medium">Your proposal, as you would write it in Slack or a design doc
-                <textarea value={custom.text} onChange={(e) => setCustom({ ...custom, text: e.target.value, title: e.target.value.slice(0, 60) || "Custom proposal" })} rows={4}
+                <textarea value={custom.text} onChange={(e) => { const text = e.target.value; setCustom({ ...custom, text, title: text.slice(0, 60) || "Custom proposal",
+                  kind: picked.kind ? custom.kind : kindOf(text) ?? custom.kind, predicted_weeks: picked.weeks ? custom.predicted_weeks : weeksIn(text) ?? custom.predicted_weeks }); }} rows={4}
                   className="mt-1 w-full rounded border border-[var(--line)] p-2 font-normal" placeholder="Example: Rewrite the payouts service in Rust. The Payments team will own it. 7 weeks. No spike needed." /></label>
               <div className="flex flex-wrap gap-4 text-sm">
                 <label>Team <input value={custom.team} onChange={(e) => setCustom({ ...custom, team: e.target.value })} className="ml-1 w-28 rounded border border-[var(--line)] p-1" /></label>
-                <label>Type <select value={custom.kind} onChange={(e) => setCustom({ ...custom, kind: e.target.value })} className="ml-1 rounded border border-[var(--line)] p-1">
+                <label>Type <select value={custom.kind} onChange={(e) => { setPicked({ ...picked, kind: true }); setCustom({ ...custom, kind: e.target.value }); }} className="ml-1 rounded border border-[var(--line)] p-1">
                   {["migration", "build", "buy", "launch", "hiring", "process"].map((k) => <option key={k}>{k}</option>)}</select></label>
-                <label>Estimate (weeks) <input type="number" min={1} value={custom.predicted_weeks} onChange={(e) => setCustom({ ...custom, predicted_weeks: Number(e.target.value) })} className="ml-1 w-16 rounded border border-[var(--line)] p-1" /></label>
+                {!picked.kind && kindOf(custom.text) && <span className="self-center text-xs text-[var(--muted)]">Type and estimate read from your words; change them if wrong.</span>}
+                <label>Estimate (weeks) <input type="number" min={1} value={custom.predicted_weeks} onChange={(e) => { setPicked({ ...picked, weeks: true }); setCustom({ ...custom, predicted_weeks: Number(e.target.value) }); }} className="ml-1 w-16 rounded border border-[var(--line)] p-1" /></label>
               </div>
             </div>
           ) : (
