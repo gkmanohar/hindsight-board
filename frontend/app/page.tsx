@@ -13,6 +13,12 @@ const BLANK: Proposal = { id: "custom", title: "Write your own", team: "Platform
 
 const VERDICT: Record<string, string> = { go: "Go", go_with_changes: "Go, with changes", stop: "Stop" };
 
+/** "2027-01-05" -> "Jan 5" (a date that cannot be read stays as written). */
+function shortDate(iso?: string) {
+  const d = iso ? new Date(`${iso}T00:00:00Z`) : null;
+  return d && !isNaN(d.getTime()) ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : iso ?? "";
+}
+
 function Panel({ title, tone, f, estimate, max, children }: { title: string; tone: string; f: Forecast; estimate: number; max: number; children?: React.ReactNode }) {
   return (
     <section className="rounded-lg bg-[var(--panel)] p-5 border border-[var(--line)]" style={{ borderTop: `4px solid ${tone}` }}>
@@ -62,6 +68,13 @@ function Panel({ title, tone, f, estimate, max, children }: { title: string; ton
       {f.note_adjustment && f.note_adjustment.weeks > 0 && (
         <p className="mt-2 rounded bg-[var(--paper)] px-2 py-1 text-xs">
           <b>+{f.note_adjustment.weeks} weeks from a note you taught</b>{f.before_note ? ` (was ${f.before_note.expected_weeks} weeks, ${f.before_note.p_on_time}% on time)` : ""}: {f.note_adjustment.reason}
+          {f.note_adjustment.overlap_days !== undefined && f.note_adjustment.away_from && f.note_adjustment.project_end && (
+            <span className="mt-1 block text-[var(--muted)]">
+              Away {shortDate(f.note_adjustment.away_from)} to {shortDate(f.note_adjustment.away_to)}, inside the project ({shortDate(f.note_adjustment.project_start)} to {shortDate(f.note_adjustment.project_end)}):
+              {" "}{f.note_adjustment.overlap_days} days ÷ 7 = {(f.note_adjustment.overlap_days / 7).toFixed(1)} weeks{f.note_adjustment.backup_named ? ", and a backup is named, so a quarter of that" : ""}.
+              {f.before_note ? ` On-time chance: ${f.before_note.p_on_time}% × ${f.before_note.expected_weeks} ÷ ${f.expected_weeks} = ${f.p_on_time}%.` : ""}
+            </span>
+          )}
         </p>
       )}
       {f.incident_basis && Object.keys(f.incident_basis).length > 0 && (

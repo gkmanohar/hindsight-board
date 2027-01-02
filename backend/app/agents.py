@@ -397,6 +397,7 @@ def apply_team_notes(store: MemoryStore, llm: GroqLLM, bank: str, p: dict, forec
     if not notes:
         return
     text = "\n".join(f"- ({m.date}) " + re.sub(r"\s*\|.*$", "", m.text) for m in notes.values())
+    working: dict[str, Any] = {}
     try:
         end = _add_weeks(p["date"], forecast["expected_weeks"])
         raw = llm.json(NOTES_SYSTEM, f"{brief(p)}\nThe project runs from {p['date']} to {end} "
@@ -408,13 +409,16 @@ def apply_team_notes(store: MemoryStore, llm: GroqLLM, bank: str, p: dict, forec
             # The model reads the dates; the overlap is arithmetic, so the same note always adds the same weeks.
             # Only one person is away, so no backup stops that work: add the overlap. With a backup, a quarter of it.
             overlap = absence_weeks(p["date"], end, raw.get("away_from"), raw.get("away_to"))
+            if overlap is not None:  # the working, so the screen can show where the weeks come from
+                working = {"away_from": raw["away_from"], "away_to": raw["away_to"], "project_start": p["date"],
+                           "project_end": end, "overlap_days": round(overlap * 7), "backup_named": bool(raw.get("backup_named"))}
             if overlap is None:
                 overlap = float(raw.get("extra_weeks") or 0)  # no readable dates: the model's own estimate
             extra = max(0.0, min(overlap / 4 if raw.get("backup_named") else overlap, 26.0))
     except (LLMError, TypeError, ValueError):
         return
     forecast["note_adjustment"] = {"weeks": round(extra, 1), "reason": str(raw.get("reason", "")).strip(),
-                                   "notes": [re.sub(r"\s*\|.*$", "", t) for t in notes]}
+                                   "notes": [re.sub(r"\s*\|.*$", "", t) for t in notes], **working}
     if extra > 0:
         before = forecast["expected_weeks"]
         forecast["expected_weeks"] = round(before + extra, 1)

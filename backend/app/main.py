@@ -231,7 +231,9 @@ def reconsider(body: FollowIn):
         on, evidence = reconsider_with_notes(store, llm, config.MAIN_BANK, prop, body.with_memory)
         return {"proposal": prop, "with_memory": on, "evidence": [m.to_dict() for m in evidence]}
     try:
-        return live_or_saved(key_for("reconsider", prop, taught), live)
+        # A second note (or the same one taught twice) has no rehearsal answer of its own: the one-note answer is
+        # the closest saved one, so a repeated click on stage still shows a forecast.
+        return live_or_saved(key_for("reconsider", prop, taught), live, fallback_key=key_for("reconsider", prop, 1))
     except NoAnswer as exc:
         raise HTTPException(502, f"reconsider failed: {exc}") from exc
 

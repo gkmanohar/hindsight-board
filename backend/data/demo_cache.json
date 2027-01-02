@@ -3151,7 +3151,7 @@
   }
  },
  "reconsider:P-A:ffb73d42b4:t1": {
-  "saved_at": "2027-01-02T02:43:48+00:00",
+  "saved_at": "2027-01-02T04:45:55+00:00",
   "payload": {
    "proposal": {
     "id": "P-A",
@@ -3274,7 +3274,13 @@
      "reason": "Dmitri Volkov will be away from 2027-01-05 to 2027-04-01.",
      "notes": [
       "Dmitri Volkov is on leave from January 5, 2027 to April 1, 2027."
-     ]
+     ],
+     "away_from": "2027-01-05",
+     "away_to": "2027-04-01",
+     "project_start": "2026-12-15",
+     "project_end": "2027-04-20",
+     "overlap_days": 87,
+     "backup_named": false
     },
     "before_note": {
      "expected_weeks": 18.0,
@@ -3383,11 +3389,11 @@
      ]
     },
     {
-     "id": "917ca240-7971-4b9e-beb4-27ae0d7c766b",
+     "id": "5da8849a-467d-422f-8b93-6198d4e56d6b",
      "text": "Dmitri Volkov is on leave from January 5, 2027 to April 1, 2027. | When: 2027-01-05 to 2027-04-01 | Involving: Dmitri Volkov",
      "type": "world",
      "date": "2027-01-05",
-     "document_id": "note-20270102024322069513",
+     "document_id": "note-20270102044522263975",
      "tags": [
       "source:user"
      ],

@@ -55,6 +55,18 @@ for (const [i, title] of proposals.filter((t) => t !== "Write your own").entries
   }
 }
 
+await step("teach a note: the overlap is shown with its working", async () => {
+  await page.getByRole("button", { name: proposals[0], exact: true }).click();
+  await click("Ask the board", "/api/advise");
+  await page.getByPlaceholder(/parental leave/).fill("Dmitri Volkov is on leave Jan 5 to Apr 1.");
+  await click("Remember and ask again", "/api/reconsider");
+  await page.getByText("87 days ÷ 7 = 12.4 weeks").waitFor({ timeout: 10_000 });
+  await page.getByText("25% × 18 ÷ 30.4 = 14.8%").waitFor({ timeout: 5_000 });
+  // A nervous second click must still show a forecast, not an error.
+  await page.getByPlaceholder(/parental leave/).fill("Dmitri Volkov is on leave Jan 5 to Apr 1.");
+  await click("Remember and ask again", "/api/reconsider");
+  await page.getByText("87 days ÷ 7 = 12.4 weeks").first().waitFor({ timeout: 10_000 });
+});
 await step("proposals lock while an answer loads", async () => {
   // Hold the answer for 2 s, as a slow live call would, then try to switch proposals.
   await page.route("**/api/advise", async (r) => { await new Promise((ok) => setTimeout(ok, 2000)); await r.continue(); });

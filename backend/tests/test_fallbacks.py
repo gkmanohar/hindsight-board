@@ -561,3 +561,19 @@ def test_a_note_adds_the_overlap_computed_in_code_not_the_model_guess():
     note = Memory(id="n", text="Dmitri Volkov is on leave Jan 5 to Apr 1.", document_id="note-1", date="2027-01-02")
     apply_team_notes(FakeStore(), LLM(), "b", p, f, [note])
     assert (f["expected_weeks"], f["p_on_time"], f["note_adjustment"]["weeks"]) == (30.4, 14.8, 12.4)
+    adj = f["note_adjustment"]
+    assert (adj["away_from"], adj["away_to"], adj["project_end"], adj["overlap_days"]) == ("2027-01-05", "2027-04-01", "2027-04-20", 87)
+
+
+def test_teaching_twice_offline_still_shows_the_saved_after_teaching_answer(monkeypatch):
+    """Offline on stage, a second click on Remember and ask again must not end in an error."""
+    c = TestClient(main.app)
+    p = PROPOSALS[0]
+    demo_cache.record(demo_cache.key_for("reconsider", p, 1), {"proposal": p, "with_memory": {"expected_weeks": 30.4}, "evidence": []})
+    monkeypatch.setattr(main, "OFFLINE", True)
+    monkeypatch.setattr(demo_cache, "DEMO_MODE", "saved")
+    body = {"proposal": p, "with_memory": {"expected_weeks": 18.0, "p_on_time": 25.0}}
+    for _ in range(2):
+        c.post("/api/teach", json={"text": "Dmitri Volkov is on leave Jan 5 to Apr 1."})
+        r = c.post("/api/reconsider", json=body)
+        assert r.status_code == 200 and r.json()["with_memory"]["expected_weeks"] == 30.4
