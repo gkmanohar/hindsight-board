@@ -20,7 +20,7 @@ Run `python scripts/start_demo.py` once and wait for **READY**. Memory loads and
 | 0:55 | Scroll the list | D-026 had one owner and a spike: 1.2×. That is the way out. |
 | 1:05 | **Write the post-mortem now** | Dated April 20, 2027. The project has not started. |
 | 1:20 | **Rewrite it the way that works** | One owner, a backup, a 1-week spike: **25% → 62.5%.** |
-| 1:35 | Type "Dmitri Volkov is on leave Jan 5 to Apr 1." → **Remember and ask again** | **18 → 31 weeks**, 25% × 18 ÷ 31 = **14.5%**. |
+| 1:35 | Type "Dmitri Volkov is on leave Jan 5 to Apr 1." → **Remember and ask again** | His leave overlaps the project by 12.4 weeks: **18 → 30.4 weeks**, 25% × 18 ÷ 30.4 = **14.8%**. |
 | 1:55 | *Ship usage-based pricing on Dec 18* | On time (3 weeks, 87.5%), but 4 of 6 launches caused incidents. Move the date. |
 | 2:10 | *Buy a managed secrets vault* | **Go**, 3 weeks. It is not a pessimist. |
 | 2:20 | **Show failure patterns** | Nobody told it these. Builds 0 of 5 on time; one owner and a spike: 1.1×. |

@@ -345,14 +345,25 @@ def apply_memory_facts(store: MemoryStore, bank: str, forecast: dict, p: dict | 
 
 
 NOTES_SYSTEM = (
-    "You adjust a project forecast for notes the team recorded recently. "
-    "If a person the proposal depends on (its owner, or the only engineer who knows the system) is away during "
-    "the project and the proposal names no backup, the work only they can do stops: add the weeks the absence "
-    "overlaps the project. If a backup is named, add about a quarter of the overlap. "
-    "Notes that do not touch this project's people, dates or systems add 0. "
-    "Return JSON: {\"overlap_weeks\": weeks of overlap you computed, \"extra_weeks\": number 0-26, "
-    "\"reason\": one plain sentence that names the person and the dates}."
+    "You read notes the team recorded recently and say whether one takes away a person this project depends on "
+    "(its owner, or the only engineer who knows the system). Do not compute any weeks: report only the dates. "
+    "Return JSON: {\"affects_project\": true or false, \"person\": name, \"away_from\": \"YYYY-MM-DD\", "
+    "\"away_to\": \"YYYY-MM-DD\" (the last day away), \"backup_named\": true if the proposal names a backup for "
+    "that person, \"reason\": one plain sentence that names the person and the dates}. "
+    "Notes that do not touch this project's people add nothing: affects_project false."
 )
+
+
+def absence_weeks(start: str, end: str, away_from: str, away_to: str) -> float | None:
+    """Weeks an absence overlaps the project: days from max(start, away_from) to min(end, day after away_to),
+    divided by 7. The last day away counts as a day off. None if a date cannot be read."""
+    from datetime import date, timedelta
+    try:
+        s, e = date.fromisoformat(start), date.fromisoformat(end)
+        a, b = date.fromisoformat(away_from), date.fromisoformat(away_to) + timedelta(days=1)
+    except (TypeError, ValueError):
+        return None
+    return max(0, (min(e, b) - max(s, a)).days) / 7
 
 
 def reconsider_with_notes(store: MemoryStore, llm: GroqLLM, bank: str, p: dict,
@@ -391,7 +402,15 @@ def apply_team_notes(store: MemoryStore, llm: GroqLLM, bank: str, p: dict, forec
         raw = llm.json(NOTES_SYSTEM, f"{brief(p)}\nThe project runs from {p['date']} to {end} "
                                      f"({forecast['expected_weeks']} weeks, {forecast['p_on_time']}% on time).\n"
                                      f"NOTES:\n{text}", temperature=0)
-        extra = max(0.0, min(float(raw.get("extra_weeks") or 0), 26.0))
+        if raw.get("affects_project") is False:
+            extra = 0.0
+        else:
+            # The model reads the dates; the overlap is arithmetic, so the same note always adds the same weeks.
+            # Only one person is away, so no backup stops that work: add the overlap. With a backup, a quarter of it.
+            overlap = absence_weeks(p["date"], end, raw.get("away_from"), raw.get("away_to"))
+            if overlap is None:
+                overlap = float(raw.get("extra_weeks") or 0)  # no readable dates: the model's own estimate
+            extra = max(0.0, min(overlap / 4 if raw.get("backup_named") else overlap, 26.0))
     except (LLMError, TypeError, ValueError):
         return
     forecast["note_adjustment"] = {"weeks": round(extra, 1), "reason": str(raw.get("reason", "")).strip(),

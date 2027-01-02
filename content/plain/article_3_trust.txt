@@ -79,7 +79,7 @@ Note: p after = p before × weeks before ÷ weeks after. A formula, not the mode
 
 forecast["p_on_time"] = round(forecast["p_on_time"] * before / forecast["expected_weeks"], 1)
 
-18 weeks becomes 31, and 25% becomes 25 × 18 ÷ 31 = 14.5%. The forecast on screen stays as it was, and only the note is applied. Re-running the whole forecast would mix the note's effect with the model's run-to-run noise.
+His leave overlaps the project for 87 days, 12.4 weeks, computed from the dates in code, so 18 weeks becomes 30.4, and 25% becomes 25 × 18 ÷ 30.4 = 14.8%. The forecast on screen stays as it was, and only the note is applied. Re-running the whole forecast would mix the note's effect with the model's run-to-run noise.
 
 5. Reading conditions: explicit beats implied
 

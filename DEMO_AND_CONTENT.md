@@ -2,7 +2,7 @@
 
 **On stage, use the one-page version: [`content/STAGE_CARD.md`](content/STAGE_CARD.md)** (start steps, clicks with their numbers, backup plan, top judge answers).
 
-**Two kinds of numbers.** Numbers with a *(Data: ...)* note come from the fixed seed data and are always true. Numbers with a *(Run: ...)* note come from the real rehearsal on Dec 18 (Hindsight 1.3.2, Groq free plan, gpt-oss-20b). They are saved in `backend/data/demo_cache.json`, so the screen shows the same numbers if a live call is slow. If you rehearse again, run `python scripts/demo_numbers.py` and update the *(Run)* numbers.
+**Two kinds of numbers.** Numbers with a *(Data: ...)* note come from the fixed seed data and are always true. Numbers with a *(Run: ...)* note come from the real live rehearsal on Jan 1 and 2 (Hindsight 1.3.2, Groq free plan, gpt-oss-20b), run after past decisions were stored with exact tags; the replay and the risk-rules rewrite are from the Dec 18 rehearsal. They are saved in `backend/data/demo_cache.json`, so the screen shows the same numbers if a live call is slow. If you rehearse again, run `python scripts/demo_numbers.py` and update the *(Run)* numbers.
 
 ## The formulas on screen (read this once before you present)
 1. **Slip ratio** = actual weeks ÷ estimated weeks, for one past decision.
@@ -14,8 +14,8 @@
 4. **On-time chance** = (k + 1) ÷ (n + 2). Here *n* is the size of the class and *k* is how many landed within 115% of their estimate. This is Laplace's rule of succession: it never says 0% or 100% from a small sample.
    - P-A: 0 of 2 on time → (0 + 1) ÷ (2 + 2) = 25%.
    - P-C: 6 of 6 on time → (6 + 1) ÷ (6 + 2) = 87.5%.
-5. **Taught note**: p after = p before × weeks before ÷ weeks after. The same plan needs more weeks, so its chance shrinks in proportion.
-   - P-A: 25% × 18 ÷ 31 = 14.5%.
+5. **Taught note**: extra weeks = days the absence overlaps the project ÷ 7, then p after = p before × weeks before ÷ weeks after. The model reads only the dates from the note; code computes both. The same plan needs more weeks, so its chance shrinks in proportion.
+   - P-A: Dmitri away Jan 5 to Apr 1 inside Dec 15 to Apr 20 = 87 days = 12.4 weeks, so 18 → 30.4 weeks, and 25% × 18 ÷ 30.4 = 14.8%.
 6. **Average miss** (learning curve) = the average of |forecast weeks − actual weeks| over a set of decisions. |x| means the size of x without its sign, so a 3-week over-forecast and a 3-week under-forecast both count as 3.
 7. **Brier score** (on-time calibration) = the average of (p − o)². Here *p* is the forecast on-time chance as a fraction (0.25), and *o* is 1 if the decision landed on time, 0 if not. Lower is better; always saying 50% scores 0.25.
 
@@ -35,20 +35,20 @@ How they connect: formula 2 picks the decisions. Formulas 1 and 3 give the weeks
 
 **0:55 What happened last time.** Scroll the list under the card. Each line is written from memory, not by the model: "D-020: Migration with no single named owner, no spike, key-person risk. Took 2.4x its estimate (slipped). Caused an incident. In the reference class." Point at D-026: "Same kind of work, but it had one named owner, a spike first. Took 1.2x." "That is the way out, and it is the rewrite's next step."
 
-**1:05 Pre-mortem.** Click **Write the post-mortem now**. "This post-mortem is dated April 20, 2027. The project has not started." Read one root cause: "We skipped the spike because the design doc seemed solid, ignoring that 'Kafka is Kafka' is a false assumption [D-020]."
+**1:05 Pre-mortem.** Click **Write the post-mortem now**. "This post-mortem is dated April 20, 2027. The project has not started." Read one root cause: "The team skipped a spike, assuming the design doc was sufficient, which contradicts the lesson that spikes prevent major slips [D-026]."
 *(Run: dated 2027-04-20; the timeline places D-003's corruption and D-020's dropped messages in the project, and it ends "18 weeks, a 2.25x slip".)*
 
 **1:20 Rewrite.** Click **Rewrite it the way that works**. "Dmitri Volkov owns it now, with Ana Souza as backup. It starts with a 1-week spike and ships March 20, after the holiday freeze. The board checks the rewrite the same way: it now matches six past migrations with a spike and one owner, which took 1.1x to 1.2x. On-time chance goes from 25% to 62.5%. Same goal."
 *(Run: 25% → 62.5%, 9 weeks promised, 9.9 expected. Class D-001, D-006, D-012, D-019, D-023, D-026. Data: those six took 1.1x to 1.2x.)*
 
-**1:35 Teach it.** Type: "Dmitri Volkov is on leave Jan 5 to Apr 1." Click **Remember and ask again**. "The forecast on screen stays; only the note is applied. Dmitri is the one engineer who knows the event bus, and no backup is named, so the overlap adds 13 weeks: 18 becomes 31. The chance shrinks in proportion: 25% × 18 ÷ 31 = 14.5%."
-*(Run: 18.0 → 31.0 weeks, 25% → 14.5%. The teach call takes about 4 seconds; the reconsider call about 30.)*
+**1:35 Teach it.** Type: "Dmitri Volkov is on leave Jan 5 to Apr 1." Click **Remember and ask again**. "The forecast on screen stays; only the note is applied. Dmitri is the one engineer who knows the event bus, and no backup is named, so the work only he can do stops. His leave overlaps the project for 87 days, 12.4 weeks, computed from the dates, not guessed: 18 becomes 30.4. The chance shrinks in proportion: 25% × 18 ÷ 30.4 = 14.8%."
+*(Run: 18.0 → 30.4 weeks, 25% → 14.8%, +12.4 weeks (Jan 5 to Apr 1, last day included, inside Dec 15 + 18 weeks). The model reads only the dates; code computes the overlap. The teach call takes a few seconds when Groq is not busy, at most 40; the reconsider call about 25.)*
 
 **1:55 On time is not safe.** Pick *Ship usage-based pricing on Dec 18*. "It will land on time: 3 weeks, 87.5%. Every past launch did. But 4 of those 6 launches caused incidents: D-011 double-applied a fee waiver to 412 merchants, D-022 broke CSV export for 1,900 merchants. So the board adds a required change: move the date out of the holiday freeze and the last weeks of a quarter. Dec 18 is both."
-*(Run: 3.0 weeks, 87.5%, go with changes, 4 of 6 incidents: D-007, D-011, D-022, D-027. Without memory: 3.0 weeks, 80%, no incident warning.)*
+*(Run: 3.0 weeks, 87.5%, go with changes, 4 of 6 incidents: D-007, D-011, D-022, D-027. Without memory: 3.0 weeks, 70%, no incident warning.)*
 
-**2:10 It is not a pessimist.** Pick *Buy a managed secrets vault*. "Go: 3 weeks. It compared this with four past purchases with a named owner: D-002, D-009, D-021 took exactly their estimate, D-013 took 1.2x."
-*(Run: 3.0 weeks, 66.7% (3 of 4 within 115%, so 4 ÷ 6), go.)*
+**2:10 It is not a pessimist.** Pick *Buy a managed secrets vault*. "Go: 3 weeks. It compared this with five past purchases with a named owner: D-002, D-009, D-021 and D-025 took exactly their estimate, D-013 took 1.2x."
+*(Run: 3.0 weeks, 71.4% (4 of 5 within 115%, so 5 ÷ 7), go.)*
 
 **2:20 Patterns.** Click **Show failure patterns**. "Nobody told it these. It recalled every past decision from Hindsight, read its owner, spike, key-person risk, slip and incidents, then counted. Builds: median 1.9x, 0 of 5 on time. Purchases: 4 of 5 on time. One named owner and a spike first: median 1.1x."
 *(Run: 7 groups, computed from memory in about 20 seconds; no model writes these numbers.)*
@@ -64,7 +64,7 @@ If a judge asks, type their own task in the box under the targets, or click **Re
 
 **2:55 Close.** "Every company has this memory. Nobody reads it. Hindsight Board does."
 
-**Also true from this run.** *Build our own payments risk-rules engine* (6 weeks planned): with memory 11.1 weeks, 16.7% on time. Its class is the four past builds D-004, D-010, D-018, D-024 (1.7x to 1.9x, median 1.85; 6 × 1.85 = 11.1). The rewrite switches to buying a vendor with a 2-week trial and moves into the class of purchases: 66.7% on time.
+**Also true from this run.** *Build our own payments risk-rules engine* (6 weeks planned): with memory 11.1 weeks, 16.7% on time. Its class is the four past builds D-004, D-010, D-018, D-024 (1.7x to 1.9x, median 1.85; 6 × 1.85 = 11.1). The rewrite switches to buying a vendor with a 2-week trial and moves into the class of purchases: 66.7% on time (Dec 18 run, before D-025 was read reliably; today it would count 5 purchases).
 
 ## Rubric checklist
 - Innovation (30%): decision calibration and leakage-free backtest, not a chatbot.

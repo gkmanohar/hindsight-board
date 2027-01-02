@@ -541,3 +541,23 @@ def test_forget_removes_notes_left_by_earlier_runs_and_the_stage_check_flags_the
     assert c.post("/api/forget-notes").json()["forgotten"]
     assert [d["id"] for d in store.documents(main.config.MAIN_BANK)] == ["D-001-proposal"]
     assert "taught_notes" not in c.get("/api/preflight").json()["checks"]
+
+
+def test_a_note_adds_the_overlap_computed_in_code_not_the_model_guess():
+    """Dmitri away Jan 5 to Apr 1 (last day off), project Dec 15 for 18 weeks (to Apr 20): 87 days = 12.4 weeks,
+    so 18 -> 30.4 weeks and 25% x 18 / 30.4 = 14.8%, whatever number the model would have guessed."""
+    from app.agents import absence_weeks, apply_team_notes
+    from app.memory import FakeStore, Memory
+    assert round(absence_weeks("2026-12-15", "2027-04-20", "2027-01-05", "2027-04-01"), 1) == 12.4
+    assert absence_weeks("2026-12-15", "2027-04-20", "2027-05-01", "2027-06-01") == 0
+    assert absence_weeks("2026-12-15", "2027-04-20", "soon", None) is None
+
+    class LLM:
+        def json(self, *a, **k):
+            return {"affects_project": True, "person": "Dmitri Volkov", "away_from": "2027-01-05",
+                    "away_to": "2027-04-01", "backup_named": False, "extra_weeks": 13, "reason": "Dmitri is away."}
+    p = {**PROPOSALS[0], "date": "2026-12-15"}
+    f = {"expected_weeks": 18.0, "p_on_time": 25.0}
+    note = Memory(id="n", text="Dmitri Volkov is on leave Jan 5 to Apr 1.", document_id="note-1", date="2027-01-02")
+    apply_team_notes(FakeStore(), LLM(), "b", p, f, [note])
+    assert (f["expected_weeks"], f["p_on_time"], f["note_adjustment"]["weeks"]) == (30.4, 14.8, 12.4)

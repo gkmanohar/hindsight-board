@@ -1,6 +1,6 @@
 {
  "advise:P-A:ffb73d42b4:t0": {
-  "saved_at": "2026-12-18T06:16:39+00:00",
+  "saved_at": "2027-01-01T18:40:20+00:00",
   "payload": {
    "proposal": {
     "id": "P-A",
@@ -17,104 +17,91 @@
     "expected_weeks": 8.0,
     "p_on_time": 70.0,
     "verdict": "go_with_changes",
-    "headline": "Event-driven billing migration: proceed with caution and additional safeguards",
+    "headline": "Event\u2011driven billing migration needs broader expertise and risk mitigation",
     "precedents": [],
     "likely_failed_assumptions": [
-     "Skipping a spike will miss hidden integration complexities",
-     "Only one engineer has event bus experience, risking knowledge bottleneck",
-     "New schema registry integration may break existing consumers",
-     "Batch-to-stream migration may introduce data loss or duplication",
-     "No rollback plan for billing downtime",
-     "Insufficient end-to-end testing for billing consistency",
-     "Monitoring and alerting for new event flow not defined",
-     "Cross-team coordination with billing, finance, and ops not planned",
-     "Training for ops and support teams on new architecture omitted"
+     "Design doc is fully solid without a spike",
+     "One engineer\u2019s experience on the event bus is sufficient for a critical billing migration",
+     "Skipping a spike will not surface integration or schema issues",
+     "Migration will be smooth without extensive testing or rollback plans"
     ],
     "required_changes": [
-     "Conduct a short spike to validate event bus integration and schema registry",
-     "Add at least one additional engineer with event bus experience to the team",
-     "Define a rollback strategy for billing downtime",
-     "Implement comprehensive end-to-end testing for data consistency",
-     "Set up monitoring, alerting, and logging for the new event flow",
-     "Plan cross-team coordination meetings with billing, finance, and ops",
-     "Create training materials for ops and support on the new architecture",
-     "Document schema evolution policies and backward compatibility"
+     "Add a short spike to validate design assumptions and integration points",
+     "Involve at least two engineers with event\u2011bus experience in the migration",
+     "Develop a comprehensive testing strategy (unit, integration, end\u2011to\u2011end)",
+     "Define a rollback plan and monitoring strategy for billing events",
+     "Coordinate with the billing team to ensure schema compatibility and data integrity",
+     "Allocate time for training and knowledge transfer to the Platform team"
     ]
    },
    "with_memory": {
-    "risk_phrases": [],
+    "risk_phrases": [
+     {
+      "phrase": "skipping a spike",
+      "decision_id": "D-028",
+      "why": "Skipping spikes in migrations has historically led to 1.7x-2.4x slippage."
+     },
+     {
+      "phrase": "The Platform team will take it on",
+      "decision_id": "D-020",
+      "why": "Lack of a named owner in Platform team migrations correlates with higher slip ratios and incidents."
+     },
+     {
+      "phrase": "Dmitri Volkov is the only engineer",
+      "decision_id": "D-028",
+      "why": "Key-person risk without backup has been a primary driver of failed assumptions and slippage."
+     }
+    ],
     "expected_weeks": 18.0,
     "p_on_time": 25.0,
     "verdict": "stop",
-    "headline": "Proposal P-A: Move billing events to new event-driven architecture \u2013 high risk due to key\u2011person dependency and lack of spike",
+    "headline": "Proposal repeats the exact conditions of the worst historical slip (2.4x) and the incident-prone Kafka migration (D-020).",
     "precedents": [
      {
       "decision_id": "D-020",
       "what_happened": "Migration with no single named owner, no spike, key-person risk. Took 2.4x its estimate (slipped). Caused an incident.",
       "why_it_matters": "In the reference class.",
       "relation": "similar",
-      "model_said": "Migrated event bus to Confluent, no spike, key\u2011person risk noted, landed on time but caused incident (silent message drop)"
-     },
-     {
-      "decision_id": "D-003",
-      "what_happened": "Migration with no single named owner, no spike, key-person risk. Took 2.1x its estimate (slipped). Caused an incident.",
-      "why_it_matters": "In the reference class.",
-      "relation": "similar",
-      "model_said": "Migrated search pipeline, no spike, key\u2011person risk noted, landed on time but caused data corruption incident"
-     },
-     {
-      "decision_id": "D-004",
-      "what_happened": "Build with one named owner, no spike, key-person risk. Took 1.8x its estimate (slipped).",
-      "why_it_matters": "Different kind of work (build), shown to compare.",
-      "relation": "contrast",
-      "model_said": "Built in\u2011house feature flag service, no spike, key\u2011person risk noted, slipped 1.8x"
-     },
-     {
-      "decision_id": "D-014",
-      "what_happened": "Build with no single named owner, no spike, key-person risk. Took 1.9x its estimate (slipped).",
-      "why_it_matters": "Different kind of work (build), shown to compare.",
-      "relation": "contrast",
-      "model_said": "Rewrote notification service, no spike, key\u2011person risk noted, landed on time with no incident"
-     },
-     {
-      "decision_id": "D-016",
-      "what_happened": "Migration with no single named owner, no spike. Took 2.0x its estimate (slipped).",
-      "why_it_matters": "Same kind of work, but it had no key-person risk.",
-      "relation": "contrast",
-      "model_said": "Extracted reporting module, no spike, no key\u2011person risk, landed on time with no incident"
-     },
-     {
-      "decision_id": "D-026",
-      "what_happened": "Migration with one named owner, a spike first. Took 1.2x its estimate (slipped).",
-      "why_it_matters": "Same kind of work, but it had one named owner, a spike first, no key-person risk.",
-      "relation": "contrast",
-      "model_said": "Migrated auth sessions, had spike, no key\u2011person risk, slipped 1.2x"
-     },
-     {
-      "decision_id": "D-024",
-      "what_happened": "Build with one named owner, no spike, key-person risk. Took 1.9x its estimate (slipped).",
-      "why_it_matters": "Different kind of work (build), shown to compare.",
-      "relation": "contrast",
-      "model_said": "Built experimentation platform, had spike, no key\u2011person risk, slipped 1.9x"
+      "model_said": "Migrated event bus to managed Confluent; caused INC-2544 where consumers dropped messages for 6 days."
      },
      {
       "decision_id": "D-028",
       "what_happened": "Migration with one named owner, no spike, key-person risk. Took 1.7x its estimate (slipped).",
       "why_it_matters": "Same kind of work, but it had one named owner.",
       "relation": "contrast",
-      "model_said": "Migrated analytics warehouse, no spike, key\u2011person risk noted, slipped 1.7x"
+      "model_said": "Migrated analytics warehouse; slipped 1.7x (17 weeks vs 10) due to no spike and key-person risk."
+     },
+     {
+      "decision_id": "D-003",
+      "what_happened": "Migration with no single named owner, no spike, key-person risk. Took 2.1x its estimate (slipped). Caused an incident.",
+      "why_it_matters": "In the reference class.",
+      "relation": "similar",
+      "model_said": "Migrated search pipeline; slipped 2.1x (21 weeks vs 10) and caused INC-2217 (data corruption)."
+     },
+     {
+      "decision_id": "D-026",
+      "what_happened": "Migration with one named owner, a spike first. Took 1.2x its estimate (slipped).",
+      "why_it_matters": "Same kind of work, but it had one named owner, a spike first, no key-person risk.",
+      "relation": "contrast",
+      "model_said": "Migrated auth sessions; slipped 1.2x (7 weeks vs 6) but included a spike and named owner (Dmitri Volkov)."
      }
     ],
     "likely_failed_assumptions": [
-     "Design doc is solid enough to skip spike",
-     "Dmitri Volkov alone can handle event bus changes"
+     "The design doc is solid enough to skip a spike",
+     "Dmitri Volkov is available and sufficient as the sole engineer",
+     "The new schema registry will not introduce consumer compatibility issues"
     ],
     "required_changes": [
-     "Add a spike to validate design",
-     "Assign a named owner to reduce key\u2011person risk",
-     "Engage additional engineers or vendor support"
+     "Conduct a 1-week spike to validate schema registry compatibility and consumer behavior",
+     "Assign a named owner other than just 'Platform team'",
+     "Identify a backup engineer for the event bus to mitigate key-person risk"
     ],
     "via": "recall+llm",
+    "conditions_read": {
+     "named_owner": false,
+     "spike": false,
+     "key_person_risk": true
+    },
     "reference_class": {
      "conditions": {
       "named_owner": false,
@@ -135,280 +122,294 @@
      "median": 2.25,
      "on_time": 0,
      "n": 2,
-     "model_weeks": 8.0,
-     "model_p_on_time": 25.0,
+     "model_weeks": 16.0,
+     "model_p_on_time": 15.0,
      "incidents": [
       "D-003",
       "D-020"
      ]
     },
     "incident_basis": {
-     "D-020": "Two consumers silently dropped messages for 6 days (INC-2544).",
-     "D-003": "Dual-write corrupted 3% of documents in week 9 (INC-2217)."
+     "D-020": "Two consumers silently dropped messages for 6 days (INC-2544)",
+     "D-003": "Dual-write corrupted 3% of documents in week 9 of the migration, recorded as incident INC-2217."
     },
+    "incidents_on_time": false,
     "cited_ids": [
      "D-003",
-     "D-004",
-     "D-014",
-     "D-016",
      "D-020",
-     "D-024",
      "D-026",
      "D-028"
-    ],
-    "conditions_read": {
-     "named_owner": false,
-     "spike": false,
-     "key_person_risk": true
-    }
+    ]
    },
    "evidence": [
     {
-     "id": "90173200-1768-4171-b1bc-8c2ab493da1b",
-     "text": "Decision D-020: Migrate event bus from self-hosted Kafka to managed Confluent, decided on 2025-09-22, Platform team owns it, no spike/trial, key-person risk noted, estimate 9 weeks, 85% confident, assumptions: Kafka is Kafka, no spike; consumers need no code changes. | When: Monday, September 22, 2025 | Involving: Platform team",
+     "id": "bcb943bf-2dcd-41fd-b7f6-3cd816741941",
+     "text": "The migration is estimated to take 9 weeks with 85% confidence, and no spike or trial will be conducted. | Involving: Platform team | Assumption that 'Kafka is Kafka' and consumers need no code changes.",
      "type": "world",
      "date": "2025-09-22",
      "document_id": "D-020-proposal",
      "tags": [
       "decision:D-020",
       "kind:migration",
-      "team:platform"
-     ],
-     "decision_ids": [
-      "D-020"
-     ]
-    },
-    {
-     "id": "05867d7f-57f8-42a6-a561-7914d91c1607",
-     "text": "Decision D-026: Migrate auth sessions from the database to Redis, decided on 2026-04-13, owned by Dmitri Volkov, Platform team, spike trial before committing, key-person risk not noted, estimate 6 weeks with 75% confidence, one-week spike first, assumption that Session TTL semantics match. | When: 2026-04-13 | Involving: Dmitri Volkov, Platform team",
-     "type": "world",
-     "date": "2026-04-13",
-     "document_id": "D-026-proposal",
-     "tags": [
-      "decision:D-026",
-      "kind:migration",
-      "team:platform"
-     ],
-     "decision_ids": [
-      "D-026"
-     ]
-    },
-    {
-     "id": "54164902-b95e-46ca-9537-c4cbc1df0561",
-     "text": "Decision D-016: extract the reporting module from the monolith into a service, type migration, decided on 2025-05-12 by the Data team with Platform and Data jointly owning the work, no spike or key-person risk, proposal to split reporting out of the monolith with shared work, assumptions that reporting has clean boundaries and shared ownership works, estimate 8 weeks with 80% confidence. | When: 2025-05-12 | Involving: Data team, Platform team",
-     "type": "world",
-     "date": "2025-05-12",
-     "document_id": "D-016-proposal",
-     "tags": [
-      "decision:D-016",
-      "kind:migration",
-      "team:data"
-     ],
-     "decision_ids": [
-      "D-016"
-     ]
-    },
-    {
-     "id": "54956662-b5f6-4222-a07d-12f53cf0bb1d",
-     "text": "Dmitri reported that the spike showed TTL rounding differs by 1 second, which was handled in code. | Involving: Dmitri Volkov",
-     "type": "world",
-     "date": "2026-04-13",
-     "document_id": "D-026-proposal",
-     "tags": [
-      "decision:D-026",
-      "kind:migration",
-      "team:platform"
+      "team:platform",
+      "named_owner:no",
+      "spike:no",
+      "key_person_risk:yes"
      ],
      "decision_ids": []
     },
     {
-     "id": "3b9af380-4534-4d94-8d2a-aeddf962e435",
-     "text": "Decision D-003: Migrate search pipeline from Elasticsearch 6 to OpenSearch with new ingestion, no spike or trial, key-person risk noted, APIs compatible, dual-write simple, schema registry reused; decision made by Platform team on 2024-03-04 | When: 2024-03-04 | Involving: Platform team | Elasticsearch 6 reaches end of life",
+     "id": "f2c10e26-f9f6-4e4a-ad23-a85d22d67e24",
+     "text": "A one\u2011week spike will be conducted before committing to the migration. | Involving: Platform team",
+     "type": "world",
+     "date": "2026-04-13",
+     "document_id": "D-026-proposal",
+     "tags": [
+      "decision:D-026",
+      "kind:migration",
+      "team:platform",
+      "named_owner:yes",
+      "spike:yes",
+      "key_person_risk:no"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "bc74f55d-dbc8-4fed-897d-2a5c111b6db9",
+     "text": "The migration is estimated to take 10 weeks with 85% confidence. | Involving: Platform team",
      "type": "world",
      "date": "2024-03-04",
      "document_id": "D-003-proposal",
      "tags": [
       "decision:D-003",
       "kind:migration",
-      "team:platform"
-     ],
-     "decision_ids": [
-      "D-003"
-     ]
-    },
-    {
-     "id": "792e0559-e935-40e8-9e4e-f2518f6bcfc2",
-     "text": "Assumptions: rewrite is a straight port and existing tests cover behavior; estimate 9 weeks, 80% confident | When: 2025-03-10 | Involving: Platform team",
-     "type": "world",
-     "date": "2025-03-10",
-     "document_id": "D-014-proposal",
-     "tags": [
-      "decision:D-014",
-      "kind:build",
-      "team:platform"
+      "team:platform",
+      "named_owner:no",
+      "spike:no",
+      "key_person_risk:yes"
      ],
      "decision_ids": []
     },
     {
-     "id": "0056c927-7edf-406b-90ad-536f612a7afa",
-     "text": "Decision D-014: rewrite notification service in Go, decided on 2025-03-10, Platform team owns it, no named owner, no spike, key-person risk noted | When: 2025-03-10 | Involving: Platform team | for performance",
+     "id": "e03e7a8f-3f5c-48fc-b60c-4c767594ad15",
+     "text": "Decision D-026 was made on 2026-04-13 to migrate authentication sessions from the database to Redis. | When: 2026-04-13 | Involving: Platform team, Dmitri Volkov",
+     "type": "world",
+     "date": "2026-04-13",
+     "document_id": "D-026-proposal",
+     "tags": [
+      "decision:D-026",
+      "kind:migration",
+      "team:platform",
+      "named_owner:yes",
+      "spike:yes",
+      "key_person_risk:no"
+     ],
+     "decision_ids": [
+      "D-026"
+     ]
+    },
+    {
+     "id": "926aecea-c945-47fb-8842-f4d0804d6aaa",
+     "text": "The rewrite is estimated to take 9 weeks with 80% confidence, assuming it is a straight port and existing tests cover behavior. | Involving: Platform team | Planning constraints",
      "type": "world",
      "date": "2025-03-10",
      "document_id": "D-014-proposal",
      "tags": [
       "decision:D-014",
       "kind:build",
-      "team:platform"
+      "team:platform",
+      "named_owner:no",
+      "spike:no",
+      "key_person_risk:yes"
      ],
-     "decision_ids": [
-      "D-014"
-     ]
+     "decision_ids": []
     },
     {
-     "id": "4601f07b-2432-47b4-bcc2-6165541f1674",
-     "text": "Decision D-004: Build an in-house feature flag service decided on 2024-04-08 by Platform team, owner Priya Raman, no spike/trial, key-person risk noted, estimate 6 weeks, 80% confident, assumptions: needs simple, targeting rules small problem, 6 weeks enough, LaunchDarkly costs $60k/yr, Priya will lead, others will help. | When: 2024-04-08 | Involving: Platform team, Priya Raman",
+     "id": "21ea1d65-b946-47d6-991b-218e569099c5",
+     "text": "Decision D-020: Migrate the event bus from self-hosted Kafka to managed Confluent, owned by the Platform team. | When: 2025-09-22 | Involving: Platform team",
      "type": "world",
-     "date": "2024-04-08",
-     "document_id": "D-004-proposal",
+     "date": "2025-09-22",
+     "document_id": "D-020-proposal",
      "tags": [
-      "decision:D-004",
-      "kind:build",
-      "team:platform"
-     ],
-     "decision_ids": [
-      "D-004"
-     ]
-    },
-    {
-     "id": "4e5879b3-4d82-4081-9729-277a7661bcee",
-     "text": "Outcome of D-028: result slipped, estimated 10 weeks, took 17 weeks, slip ratio 1.7x. | When: 2026-11-23 | Involving: D-028 project team",
-     "type": "world",
-     "date": "2026-11-23",
-     "document_id": "D-028-outcome",
-     "tags": [
-      "decision:D-028",
+      "decision:D-020",
       "kind:migration",
-      "team:data"
+      "team:platform",
+      "named_owner:no",
+      "spike:no",
+      "key_person_risk:yes"
      ],
      "decision_ids": [
-      "D-028"
+      "D-020"
      ]
     },
     {
-     "id": "90bf647f-e753-495c-864d-f9b021b14915",
-     "text": "Outcome of D-024 (Build an in-house experimentation platform) slipped; estimated 10 weeks, took 19 weeks, slip ratio 1.9x. | When: 2026-07-06 | Involving: D-024",
-     "type": "world",
-     "date": "2026-07-06",
-     "document_id": "D-024-outcome",
-     "tags": [
-      "decision:D-024",
-      "kind:build",
-      "team:growth"
-     ],
-     "decision_ids": [
-      "D-024"
-     ]
-    },
-    {
-     "id": "69f35cbf-a6b0-44ff-b2cf-cade1afc6402",
-     "text": "D-026 migration took 7 weeks, exceeding the 6-week estimate by 1 week (slip ratio 1.2x)",
+     "id": "ca2d8221-5d67-4aaa-bf0c-ac34d5fd6108",
+     "text": "Lesson learned: assigning a named owner and conducting a spike works for the Platform team as well.",
      "type": "world",
      "date": "2026-06-15",
      "document_id": "D-026-outcome",
      "tags": [
       "decision:D-026",
       "kind:migration",
-      "team:platform"
-     ],
-     "decision_ids": [
-      "D-026"
-     ]
-    },
-    {
-     "id": "94dd0688-ea15-4296-bcb7-ddfd1360bc43",
-     "text": "Estimated 3 weeks, took 3 weeks (slip ratio 1.0x) | no delay",
-     "type": "world",
-     "date": "2026-07-13",
-     "document_id": "D-027-outcome",
-     "tags": [
-      "decision:D-027",
-      "kind:launch",
-      "team:payments"
+      "team:platform",
+      "slip:1.2"
      ],
      "decision_ids": []
     },
     {
-     "id": "001f4d35-b795-491d-a8ec-94a2d8442908",
-     "text": "The D-026 migration took 7 weeks, exceeding the 6-week estimate by 1 week (slip ratio 1.2x).",
-     "type": "observation",
-     "date": "2026-06-15",
-     "document_id": null,
+     "id": "1eb0a781-962b-4e9b-bdb7-0fb157eb9e8b",
+     "text": "The spike showed that session TTL rounding differs by 1 second, which was handled in code. | Involving: Dmitri Volkov",
+     "type": "world",
+     "date": "2026-04-13",
+     "document_id": "D-026-proposal",
      "tags": [
       "decision:D-026",
       "kind:migration",
-      "team:platform"
+      "team:platform",
+      "named_owner:yes",
+      "spike:yes",
+      "key_person_risk:no"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "6a4f673f-d872-435c-af45-67ce01fe556f",
+     "text": "Decision D-028 (Migrate the analytics warehouse from Redshift to Snowflake) resulted in a slip, taking 17 weeks instead of the estimated 10 weeks (1.7x slip ratio). | When: 2026-11-23",
+     "type": "world",
+     "date": "2026-11-23",
+     "document_id": "D-028-outcome",
+     "tags": [
+      "decision:D-028",
+      "kind:migration",
+      "team:data",
+      "slip:1.7"
+     ],
+     "decision_ids": [
+      "D-028"
+     ]
+    },
+    {
+     "id": "3a065638-47af-487d-b2cc-246063672b71",
+     "text": "The migration of auth sessions from the database to Redis (decision D-026) took 7 weeks, one week longer than the estimated 6 weeks, resulting in a slip ratio of 1.2x.",
+     "type": "world",
+     "date": "2026-06-15",
+     "document_id": "D-026-outcome",
+     "tags": [
+      "decision:D-026",
+      "kind:migration",
+      "team:platform",
+      "slip:1.2"
      ],
      "decision_ids": [
       "D-026"
      ]
     },
     {
-     "id": "0ce5ef37-fed2-4e8c-bb23-bbd9162398c4",
-     "text": "The outcome of D-004 (Build an in-house feature flag service) slipped from an estimated 6 weeks to 11 weeks, a slip ratio of 1.8x. (2024-04-08 00:00: Decision D-004: Build an in-house feature flag service decided on 2024-04-08 by Platform team, owner Priya Raman, no spike/trial, key-person risk noted, estimate 6 weeks, 80% confident, assumptions: needs simple, targeting rules small problem, 6 weeks enough, LaunchDarkly costs $60k/yr, Priya will lead, others will help.)",
-     "type": "observation",
-     "date": "2024-04-08",
-     "document_id": null,
+     "id": "d66519ed-16cf-4818-bbee-901348f61d5b",
+     "text": "The migration was estimated to take 9 weeks but actually took 22 weeks, a slip ratio of 2.4x | When: 2026-03-09",
+     "type": "world",
+     "date": "2026-03-09",
+     "document_id": "D-020-outcome",
      "tags": [
-      "decision:D-004",
-      "kind:build",
-      "team:platform"
+      "decision:D-020",
+      "kind:migration",
+      "team:platform",
+      "slip:2.4"
      ],
-     "decision_ids": [
-      "D-004"
-     ]
+     "decision_ids": []
     },
     {
-     "id": "45ed6e50-b56b-4adf-be1e-44ad6e4b348e",
-     "text": "Outcome of D-003 migration slipped: estimated 10 weeks, took 21 weeks, slip ratio 2.1x. | When: 2024-08-12 | Project delay due to assumptions failure.",
+     "id": "52354cde-a6f6-43ce-bf5a-f6b8cae62657",
+     "text": "Failed assumptions for the migration included that SQL was close enough and that Kofi's notes were sufficient. | Involving: Kofi",
+     "type": "world",
+     "date": "2026-11-23",
+     "document_id": "D-028-outcome",
+     "tags": [
+      "decision:D-028",
+      "kind:migration",
+      "team:data",
+      "slip:1.7"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "df560394-0eec-4845-8b40-7372c45f4315",
+     "text": "Decision D-003 (Migrate search pipeline from Elasticsearch 6 to OpenSearch with new ingestion) resulted in a slip, taking 21 weeks against an estimated 10 weeks (2.1x slip ratio). | When: 2024-08-12",
      "type": "world",
      "date": "2024-08-12",
      "document_id": "D-003-outcome",
      "tags": [
       "decision:D-003",
       "kind:migration",
-      "team:platform"
+      "team:platform",
+      "slip:2.1"
      ],
      "decision_ids": [
       "D-003"
      ]
     },
     {
-     "id": "50157ae4-5f0a-4477-9712-9d479dc1c4f0",
-     "text": "Decision D-028 was made to migrate the analytics warehouse from Redshift to Snowflake, with Ana Souza as owner, no spike, key\u2011person risk noted, estimate 10 weeks, 80% confidence, and Kofi Mensah, the main warehouse expert, having given notice. | When: 2026-07-13 | Involving: Ana Souza (owner), Kofi Mensah (main warehouse expert), Marcus",
+     "id": "33549702-fbc8-4fcb-b398-f90e79b6fdae",
+     "text": "Decision D-028: Migrate the analytics warehouse from Redshift to Snowflake, decided on 2026-07-13, owned by Ana Souza, with no spike, key\u2011person risk noted, estimate 10 weeks, 80% confident, assumptions that SQL dialects are close enough and Kofi's notes suffice for handoff. | When: 2026-07-13 | Involving: Ana Souza, Data team",
      "type": "world",
      "date": "2026-07-13",
      "document_id": "D-028-proposal",
      "tags": [
       "decision:D-028",
       "kind:migration",
-      "team:data"
+      "team:data",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:yes"
      ],
      "decision_ids": [
       "D-028"
      ]
+    },
+    {
+     "id": "38cd79b6-a640-4bdc-b15e-7bc0159826e7",
+     "text": "Decision D-017 to launch self-serve onboarding was made, assigning Lina Chen as owner, with the Growth team responsible, and noting no spike or key-person risk. | When: 2025-06-16 | Involving: Lina Chen (owner), Growth team | to let merchants onboard without sales",
+     "type": "world",
+     "date": "2025-06-16",
+     "document_id": "D-017-proposal",
+     "tags": [
+      "decision:D-017",
+      "kind:launch",
+      "team:growth",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
+     ],
+     "decision_ids": [
+      "D-017"
+     ]
+    },
+    {
+     "id": "b8108494-6dac-4d89-8cfd-752acf47eca0",
+     "text": "Lesson learned: lack of owner, no spike, and a departing key person caused the worst slip | When: 2026-03-09",
+     "type": "world",
+     "date": "2026-03-09",
+     "document_id": "D-020-outcome",
+     "tags": [
+      "decision:D-020",
+      "kind:migration",
+      "team:platform",
+      "slip:2.4"
+     ],
+     "decision_ids": []
     }
    ]
   }
  },
  "premortem:P-A:ffb73d42b4:t0": {
-  "saved_at": "2026-12-18T07:10:29+00:00",
+  "saved_at": "2027-01-01T18:40:38+00:00",
   "payload": {
    "dated": "2027-04-20",
-   "text": "**Summary**\nThe migration of billing events to an event-driven architecture failed to meet its 8-week target, slipping to 18 weeks. The project suffered from silent message drops and schema corruption due to skipped validation steps.\n\n**Timeline**\n*   2026-12-15: Project kickoff with an 8-week estimate and no spike.\n*   2027-01-29: Dual-write phase begins; 3% of billing documents corrupted in week 9 [D-003].\n*   2027-02-12: Two consumers silently drop messages for 6 days [D-020].\n*   2027-04-20: Project concludes at 18 weeks, a 2.25x slip.\n\n**Root causes**\nWe skipped the spike because the design doc seemed solid, ignoring that \"Kafka is Kafka\" is a false assumption [D-020]. This led to silent message drops that went undetected for six days [D-020]. Additionally, the dual-write strategy corrupted 3% of documents because we assumed schema compatibility without testing [D-003]. Relying on Dmitri Volkov as the sole engineer with event bus experience created a key-person bottleneck that slowed debugging [D-020].\n\n**What we should have done**\nWe should have run a one-week spike to validate consumer code changes and schema registry behavior before committing to the full migration [D-026]. We needed to implement strict monitoring for message loss rather than assuming the new architecture was transparent [D-020]. Finally, we should have cross-trained a second engineer on the event bus to mitigate key-person risk [D-020]."
+   "text": "**Summary**\nThe migration of billing events to an event-driven architecture failed to meet its 8.0-week estimate, completing in 18.0 weeks. The project suffered from a 2.25x slip due to skipped validation and single-point-of-failure staffing.\n\n**Timeline**\n*   2026-12-15: Project kickoff with an 8.0-week estimate and no spike.\n*   2027-01-29: Dual-write phase begins; data corruption detected in billing records.\n*   2027-02-12: Silent message drops discovered in the new consumer group.\n*   2027-04-20: Migration completed after 18.0 weeks of work.\n\n**Root causes**\nThe team skipped a spike, assuming the design doc was sufficient, which contradicts the lesson that spikes prevent major slips [D-026]. This led to a dual-write corruption incident similar to INC-2217, where 3% of documents were corrupted during the transition [D-003]. Additionally, the project relied solely on Dmitri Volkov, the only engineer with event bus experience, creating a key-person risk that exacerbated delays. The lack of a named owner and the assumption that existing infrastructure required no code changes resulted in the silent message drops seen in INC-2544 [D-020].\n\n**What we should have done**\nWe should have conducted a one-week spike to validate consumer behavior and schema compatibility before committing to the migration. We needed to assign a named owner and ensure at least two engineers were proficient in the event bus to mitigate key-person risk. Finally, we should have planned for a longer duration, acknowledging that similar migrations have historically slipped by a median of 2.25x."
   }
  },
  "improve:P-A:ffb73d42b4:t0": {
-  "saved_at": "2026-12-18T06:39:10+00:00",
+  "saved_at": "2027-01-01T18:41:08+00:00",
   "payload": {
    "proposal": {
     "id": "P-A-v2",
@@ -416,78 +417,83 @@
     "team": "Platform",
     "kind": "migration",
     "date": "2026-12-15",
-    "text": "Proposal P-A: Move billing events to a new event-driven architecture\nTeam: Platform\nType: migration\nStart Date: 2027-01-10\nShip Date: 2027-03-20\n\nGoal: Move billing events off the nightly batch jobs onto an event-driven architecture with a new schema registry.\n\nOwner: Dmitri Volkov (Platform engineer)\nBackup: Ana Souza (Data lead)\n\nKey Actions:\n- Spike: Validate event-driven design with a small proof\u2011of\u2011concept (1 week, 2027-01-10 to 2027-01-17).\n- Design & implementation of new event bus and schema registry (7 weeks, 2027-01-18 to 2027-03-04).\n- Engage Elena Ortiz (Payments lead) and Dev Patel (SRE lead) for design review, testing, and operational support.\n- Migration of billing event flows from nightly batch to event-driven pipeline.\n- End\u2011to\u2011end testing and rollback plan.\n\nRisk Mitigation:\n- Backup engineer Ana Souza to cover Dmitri Volkov.\n- Additional engineering support from Elena Ortiz and Dev Patel.\n\nEstimated effort: 9.0 weeks (confidence 85.0%).",
+    "text": "Move billing events off the nightly batch jobs onto an event-driven architecture with a new schema registry. Dmitri Volkov is the owner. We will conduct a 1-week spike to validate schema registry compatibility and consumer behavior before full implementation. Dev Patel will serve as the backup engineer for the event bus to mitigate key-person risk. The project will launch in Q1 2027 to avoid the holiday freeze.",
     "predicted_weeks": 9.0,
     "confidence": 85.0
    },
    "with_memory": {
     "risk_phrases": [
      {
-      "phrase": "Move billing events off the nightly batch jobs",
-      "decision_id": "D-020",
-      "why": "D-020 involved migrating event bus infrastructure and resulted in silent message drops (INC-2544)."
+      "phrase": "launch in Q1 2027",
+      "decision_id": "D-022",
+      "why": "Q1 launch is too close to the holiday freeze, repeating the timing error of D-022."
      },
      {
-      "phrase": "Owner: Dmitri Volkov (Platform engineer)",
-      "decision_id": "D-026",
-      "why": "D-026, owned by Dmitri Volkov, slipped by 1 week despite a spike."
-     },
-     {
-      "phrase": "Backup: Ana Souza (Data lead)",
+      "phrase": "1-week spike",
       "decision_id": "D-028",
-      "why": "D-028, owned by Ana Souza, slipped by 1.7x, indicating high risk when she is the primary or backup owner for migrations."
+      "why": "Short spikes may not uncover deep compatibility issues seen in D-028."
      }
     ],
     "expected_weeks": 9.9,
     "p_on_time": 62.5,
     "verdict": "go_with_changes",
-    "headline": "High risk of slip due to Platform team history and key-person dependencies, despite spike inclusion.",
+    "headline": "Spike and named owner mitigate risk, but Q1 launch date is too close to holiday freeze for a 9-week migration.",
     "precedents": [
      {
-      "decision_id": "D-020",
-      "what_happened": "Migration with no single named owner, no spike, key-person risk. Took 2.4x its estimate (slipped). Caused an incident.",
-      "why_it_matters": "Same kind of work, but it had no single named owner, no spike, key-person risk.",
+      "decision_id": "D-028",
+      "what_happened": "Migration with one named owner, no spike, key-person risk. Took 1.7x its estimate (slipped).",
+      "why_it_matters": "Same kind of work, but it had no spike.",
       "relation": "contrast",
-      "model_said": "Migrated event bus without spike; slipped and caused incident INC-2544 (messages dropped)."
+      "model_said": "Migrated analytics warehouse, slipped 1.7x (17 weeks vs 10)."
      },
      {
       "decision_id": "D-026",
       "what_happened": "Migration with one named owner, a spike first. Took 1.2x its estimate (slipped).",
       "why_it_matters": "In the reference class.",
       "relation": "similar",
-      "model_said": "Migration with spike; slipped from 6 to 7 weeks (1.2x slip)."
-     },
-     {
-      "decision_id": "D-028",
-      "what_happened": "Migration with one named owner, no spike, key-person risk. Took 1.7x its estimate (slipped).",
-      "why_it_matters": "Same kind of work, but it had no spike, key-person risk.",
-      "relation": "contrast",
-      "model_said": "Migration without spike; slipped from 10 to 17 weeks (1.7x slip)."
+      "model_said": "Migrated auth sessions, slipped 1.2x (7 weeks vs 6)."
      },
      {
       "decision_id": "D-003",
       "what_happened": "Migration with no single named owner, no spike, key-person risk. Took 2.1x its estimate (slipped). Caused an incident.",
-      "why_it_matters": "Same kind of work, but it had no single named owner, no spike, key-person risk.",
+      "why_it_matters": "Same kind of work, but it had no single named owner, no spike.",
       "relation": "contrast",
-      "model_said": "Migration slipped from 10 to 21 weeks (2.1x slip)."
+      "model_said": "Migrated search pipeline, slipped 2.1x (21 weeks vs 10)."
+     },
+     {
+      "decision_id": "D-022",
+      "what_happened": "Launch with one named owner, no spike. Took 1.0x its estimate (on time).",
+      "why_it_matters": "Different kind of work (launch), shown to compare.",
+      "relation": "contrast",
+      "model_said": "Launched just before holiday freeze, caused CSV export incident for 1,900 merchants."
+     },
+     {
+      "decision_id": "D-001",
+      "what_happened": "Migration with one named owner, a spike first. Took 1.1x its estimate (on time).",
+      "why_it_matters": "In the reference class.",
+      "relation": "similar",
+      "model_said": "Terraform migration with spike, estimated 8 weeks."
      }
     ],
     "likely_failed_assumptions": [
-     "Event-driven design is a straight port from batch jobs",
-     "Schema registry integration will not require significant rework",
-     "9 weeks is sufficient for end-to-end testing and rollback planning"
+     "Schema registry compatibility will be validated in 1 week",
+     "Consumer behavior will not require significant code changes",
+     "9 weeks is sufficient for event-driven architecture migration"
     ],
     "required_changes": [
-     "Extend timeline to 12-15 weeks to account for historical slip ratios (1.2x-1.7x)",
-     "Add explicit contingency for schema registry compatibility issues",
-     "Confirm Elena Ortiz and Dev Patel availability for the full 9+ week duration, not just design review"
+     "Move launch date to Q2 2027 to ensure buffer before holiday freeze",
+     "Increase estimate to 12 weeks to account for historical slip ratios"
     ],
     "via": "recall+llm",
+    "conditions_read": {
+     "named_owner": true,
+     "spike": true,
+     "key_person_risk": true
+    },
     "reference_class": {
      "conditions": {
       "named_owner": true,
-      "spike": true,
-      "key_person_risk": false
+      "spike": true
      },
      "kind": "migration",
      "decisions": [
@@ -519,267 +525,290 @@
      "median": 1.1,
      "on_time": 4,
      "n": 6,
-     "model_weeks": 15.0,
-     "model_p_on_time": 35.0,
+     "model_weeks": 11.7,
+     "model_p_on_time": 65.0,
      "incidents": []
     },
     "incident_basis": {
-     "D-020": "Two consumers silently dropped messages for 6 days (INC-2544).",
-     "D-003": "Dual-write corrupted 3% of documents in week 9 (INC-2217)."
+     "D-003": "Dual-write corrupted 3% of documents in week 9 of the migration, recorded as incident INC-2217."
     },
+    "incidents_on_time": false,
     "cited_ids": [
+     "D-001",
      "D-003",
-     "D-020",
+     "D-022",
      "D-026",
      "D-028"
-    ],
-    "conditions_read": {
-     "named_owner": true,
-     "spike": true,
-     "key_person_risk": false
-    }
+    ]
    },
    "changes": [
-    "Added a 1\u2011week spike to validate the event\u2011driven design.",
-    "Assigned Dmitri Volkov as owner and added backup engineer Ana Souza.",
-    "Engaged Elena Ortiz and Dev Patel for additional engineering support.",
-    "Moved start date to 2027\u201101\u201110 to avoid the holiday freeze.",
-    "Updated ship date to 2027\u201103\u201120 to accommodate the 9\u2011week estimate."
+    "Added a 1-week spike to validate schema registry compatibility and consumer behavior.",
+    "Assigned Dmitri Volkov as the named owner.",
+    "Assigned Dev Patel as the backup engineer for the event bus.",
+    "Moved the launch date to Q1 2027 to avoid the holiday freeze."
    ],
    "evidence": [
     {
-     "id": "90173200-1768-4171-b1bc-8c2ab493da1b",
-     "text": "Decision D-020: Migrate event bus from self-hosted Kafka to managed Confluent, decided on 2025-09-22, Platform team owns it, no spike/trial, key-person risk noted, estimate 9 weeks, 85% confident, assumptions: Kafka is Kafka, no spike; consumers need no code changes. | When: Monday, September 22, 2025 | Involving: Platform team",
-     "type": "world",
-     "date": "2025-09-22",
-     "document_id": "D-020-proposal",
-     "tags": [
-      "decision:D-020",
-      "kind:migration",
-      "team:platform"
-     ],
-     "decision_ids": [
-      "D-020"
-     ]
-    },
-    {
-     "id": "98e0155f-9f97-4a45-84ac-e6c90c52de9f",
-     "text": "Plan includes a two-week spike, initial assumption auto-instrumentation covers 80% of calls, estimate 10 weeks, 75% confidence. | When: 2026-01-12 | Involving: Dev Patel (owner)",
-     "type": "world",
-     "date": "2026-01-12",
-     "document_id": "D-023-proposal",
-     "tags": [
-      "decision:D-023",
-      "kind:migration",
-      "team:sre"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "3a467b23-e8dc-4a6b-b251-68691d573167",
-     "text": "Key-person risk noted: no | Involving: Dev Patel",
-     "type": "world",
-     "date": "2025-08-11",
-     "document_id": "D-019-proposal",
-     "tags": [
-      "decision:D-019",
-      "kind:migration",
-      "team:sre"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "05867d7f-57f8-42a6-a561-7914d91c1607",
-     "text": "Decision D-026: Migrate auth sessions from the database to Redis, decided on 2026-04-13, owned by Dmitri Volkov, Platform team, spike trial before committing, key-person risk not noted, estimate 6 weeks with 75% confidence, one-week spike first, assumption that Session TTL semantics match. | When: 2026-04-13 | Involving: Dmitri Volkov, Platform team",
+     "id": "c74771d7-93d7-4fc5-b131-9dca2780e7f5",
+     "text": "Dmitri Volkov is the named owner of the decision. | Involving: Dmitri Volkov",
      "type": "world",
      "date": "2026-04-13",
      "document_id": "D-026-proposal",
      "tags": [
       "decision:D-026",
       "kind:migration",
-      "team:platform"
-     ],
-     "decision_ids": [
-      "D-026"
-     ]
-    },
-    {
-     "id": "792e0559-e935-40e8-9e4e-f2518f6bcfc2",
-     "text": "Assumptions: rewrite is a straight port and existing tests cover behavior; estimate 9 weeks, 80% confident | When: 2025-03-10 | Involving: Platform team",
-     "type": "world",
-     "date": "2025-03-10",
-     "document_id": "D-014-proposal",
-     "tags": [
-      "decision:D-014",
-      "kind:build",
-      "team:platform"
+      "team:platform",
+      "named_owner:yes",
+      "spike:yes",
+      "key_person_risk:no"
      ],
      "decision_ids": []
     },
     {
-     "id": "1812c0b7-b9ca-41a1-a7b9-367e1a888d78",
-     "text": "Decision D-013: Buy a fraud-scoring vendor, decided on 2025-02-10, owner Elena Ortiz, team Payments, type buy, no spike/trial, no key-person risk, proposal to buy vendor instead of building rules, assumption vendor API latency under 120ms, estimate 5 weeks, 80% confident. | When: 2025-02-10 | Involving: Elena Ortiz (owner), Payments team",
+     "id": "01055bf7-9031-4f1d-8afe-23795f638c63",
+     "text": "Plan includes a one-week spike on the three largest repositories before full migration. | Involving: Dev Patel | Validate feasibility before committing",
      "type": "world",
-     "date": "2025-02-10",
-     "document_id": "D-013-proposal",
+     "date": "2024-06-03",
+     "document_id": "D-006-proposal",
      "tags": [
-      "decision:D-013",
-      "kind:buy",
-      "team:payments"
-     ],
-     "decision_ids": [
-      "D-013"
-     ]
-    },
-    {
-     "id": "e306aeba-9cf2-4fbb-b36e-44a26832a3d5",
-     "text": "Ana Souza said retries, backfills and alerting will come later. | Involving: Ana Souza",
-     "type": "world",
-     "date": "2024-10-14",
-     "document_id": "D-010-proposal",
-     "tags": [
-      "decision:D-010",
-      "kind:build",
-      "team:data"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "27161330-6f72-41be-beff-76f79de91c55",
-     "text": "Spike or trial before committing: yes, a three-week spike on two services will be conducted first | Involving: Dev Patel",
-     "type": "world",
-     "date": "2025-08-11",
-     "document_id": "D-019-proposal",
-     "tags": [
-      "decision:D-019",
+      "decision:D-006",
       "kind:migration",
-      "team:sre"
+      "team:sre",
+      "named_owner:yes",
+      "spike:yes",
+      "key_person_risk:no"
      ],
      "decision_ids": []
     },
     {
-     "id": "4e5879b3-4d82-4081-9729-277a7661bcee",
-     "text": "Outcome of D-028: result slipped, estimated 10 weeks, took 17 weeks, slip ratio 1.7x. | When: 2026-11-23 | Involving: D-028 project team",
+     "id": "8937ae54-be90-4664-9e5c-b56aba4247d1",
+     "text": "The decision notes that there will be no spike or trial before committing and records a key\u2011person risk | Involving: Decision D-024",
      "type": "world",
-     "date": "2026-11-23",
-     "document_id": "D-028-outcome",
-     "tags": [
-      "decision:D-028",
-      "kind:migration",
-      "team:data"
-     ],
-     "decision_ids": [
-      "D-028"
-     ]
-    },
-    {
-     "id": "90bf647f-e753-495c-864d-f9b021b14915",
-     "text": "Outcome of D-024 (Build an in-house experimentation platform) slipped; estimated 10 weeks, took 19 weeks, slip ratio 1.9x. | When: 2026-07-06 | Involving: D-024",
-     "type": "world",
-     "date": "2026-07-06",
-     "document_id": "D-024-outcome",
+     "date": "2026-02-09",
+     "document_id": "D-024-proposal",
      "tags": [
       "decision:D-024",
       "kind:build",
-      "team:growth"
+      "team:growth",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:yes"
      ],
      "decision_ids": [
       "D-024"
      ]
     },
     {
-     "id": "69f35cbf-a6b0-44ff-b2cf-cade1afc6402",
-     "text": "D-026 migration took 7 weeks, exceeding the 6-week estimate by 1 week (slip ratio 1.2x)",
+     "id": "7745b294-eb42-4c67-835b-707af126cef3",
+     "text": "Dev Patel is the named owner of Decision D-009 | Involving: Dev Patel",
+     "type": "world",
+     "date": "2024-09-09",
+     "document_id": "D-009-proposal",
+     "tags": [
+      "decision:D-009",
+      "kind:buy",
+      "team:sre",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
+     ],
+     "decision_ids": [
+      "D-009"
+     ]
+    },
+    {
+     "id": "4b0aa1b3-f534-4854-af57-1204a929c782",
+     "text": "A three\u2011week spike on two services will be performed first before committing to the migration | Involving: Dev Patel (owner)",
+     "type": "world",
+     "date": "2025-08-11",
+     "document_id": "D-019-proposal",
+     "tags": [
+      "decision:D-019",
+      "kind:migration",
+      "team:sre",
+      "named_owner:yes",
+      "spike:yes",
+      "key_person_risk:no"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "5050bfb3-882c-49ef-90af-ca767db8e8eb",
+     "text": "Lesson learned: billing changes during the holiday freeze cause incidents",
+     "type": "world",
+     "date": "2024-12-16",
+     "document_id": "D-011-outcome",
+     "tags": [
+      "decision:D-011",
+      "kind:launch",
+      "team:growth",
+      "slip:1.0"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "9343e342-ea8e-4628-a513-9a5ba88221bb",
+     "text": "Decision D-001: Adopt Terraform for all infrastructure, decided on 2024-01-15, owner Dev Patel, team SRE, migration type, spike before committing, key\u2011person risk none, proposal to move all AWS resources from console clicks and ad\u2011hoc scripts to Terraform, two\u2011week spike on the staging VPC first, assumptions that staging VPC import covers 90% of resource types and the team can learn HCL in a week, estimate 8 weeks with 75% confidence. | When: 2024-01-15 | Involving: Dev Patel (owner), SRE team",
+     "type": "world",
+     "date": "2024-01-15",
+     "document_id": "D-001-proposal",
+     "tags": [
+      "decision:D-001",
+      "kind:migration",
+      "team:sre",
+      "named_owner:yes",
+      "spike:yes",
+      "key_person_risk:no"
+     ],
+     "decision_ids": [
+      "D-001"
+     ]
+    },
+    {
+     "id": "d76b2d6f-309f-4da0-9077-ed9a85f93562",
+     "text": "Lesson: Launches just before the holiday freeze have no room for fixes. | Involving: D-022",
+     "type": "world",
+     "date": "2025-12-22",
+     "document_id": "D-022-outcome",
+     "tags": [
+      "decision:D-022",
+      "kind:launch",
+      "team:growth",
+      "slip:1.0"
+     ],
+     "decision_ids": [
+      "D-022"
+     ]
+    },
+    {
+     "id": "6a4f673f-d872-435c-af45-67ce01fe556f",
+     "text": "Decision D-028 (Migrate the analytics warehouse from Redshift to Snowflake) resulted in a slip, taking 17 weeks instead of the estimated 10 weeks (1.7x slip ratio). | When: 2026-11-23",
+     "type": "world",
+     "date": "2026-11-23",
+     "document_id": "D-028-outcome",
+     "tags": [
+      "decision:D-028",
+      "kind:migration",
+      "team:data",
+      "slip:1.7"
+     ],
+     "decision_ids": [
+      "D-028"
+     ]
+    },
+    {
+     "id": "3a065638-47af-487d-b2cc-246063672b71",
+     "text": "The migration of auth sessions from the database to Redis (decision D-026) took 7 weeks, one week longer than the estimated 6 weeks, resulting in a slip ratio of 1.2x.",
      "type": "world",
      "date": "2026-06-15",
      "document_id": "D-026-outcome",
      "tags": [
       "decision:D-026",
       "kind:migration",
-      "team:platform"
+      "team:platform",
+      "slip:1.2"
      ],
      "decision_ids": [
       "D-026"
      ]
     },
     {
-     "id": "94dd0688-ea15-4296-bcb7-ddfd1360bc43",
-     "text": "Estimated 3 weeks, took 3 weeks (slip ratio 1.0x) | no delay",
+     "id": "d66519ed-16cf-4818-bbee-901348f61d5b",
+     "text": "The migration was estimated to take 9 weeks but actually took 22 weeks, a slip ratio of 2.4x | When: 2026-03-09",
      "type": "world",
-     "date": "2026-07-13",
-     "document_id": "D-027-outcome",
+     "date": "2026-03-09",
+     "document_id": "D-020-outcome",
      "tags": [
-      "decision:D-027",
-      "kind:launch",
-      "team:payments"
+      "decision:D-020",
+      "kind:migration",
+      "team:platform",
+      "slip:2.4"
      ],
      "decision_ids": []
     },
     {
-     "id": "001f4d35-b795-491d-a8ec-94a2d8442908",
-     "text": "The D-026 migration took 7 weeks, exceeding the 6-week estimate by 1 week (slip ratio 1.2x).",
-     "type": "observation",
-     "date": "2026-06-15",
-     "document_id": null,
+     "id": "f2c10e26-f9f6-4e4a-ad23-a85d22d67e24",
+     "text": "A one\u2011week spike will be conducted before committing to the migration. | Involving: Platform team",
+     "type": "world",
+     "date": "2026-04-13",
+     "document_id": "D-026-proposal",
      "tags": [
       "decision:D-026",
       "kind:migration",
-      "team:platform"
+      "team:platform",
+      "named_owner:yes",
+      "spike:yes",
+      "key_person_risk:no"
      ],
-     "decision_ids": [
-      "D-026"
-     ]
+     "decision_ids": []
     },
     {
-     "id": "0ce5ef37-fed2-4e8c-bb23-bbd9162398c4",
-     "text": "The outcome of D-004 (Build an in-house feature flag service) slipped from an estimated 6 weeks to 11 weeks, a slip ratio of 1.8x. (2024-04-08 00:00: Decision D-004: Build an in-house feature flag service decided on 2024-04-08 by Platform team, owner Priya Raman, no spike/trial, key-person risk noted, estimate 6 weeks, 80% confident, assumptions: needs simple, targeting rules small problem, 6 weeks enough, LaunchDarkly costs $60k/yr, Priya will lead, others will help.)",
-     "type": "observation",
-     "date": "2024-04-08",
-     "document_id": null,
+     "id": "52354cde-a6f6-43ce-bf5a-f6b8cae62657",
+     "text": "Failed assumptions for the migration included that SQL was close enough and that Kofi's notes were sufficient. | Involving: Kofi",
+     "type": "world",
+     "date": "2026-11-23",
+     "document_id": "D-028-outcome",
      "tags": [
-      "decision:D-004",
-      "kind:build",
-      "team:platform"
+      "decision:D-028",
+      "kind:migration",
+      "team:data",
+      "slip:1.7"
      ],
-     "decision_ids": [
-      "D-004"
-     ]
+     "decision_ids": []
     },
     {
-     "id": "45ed6e50-b56b-4adf-be1e-44ad6e4b348e",
-     "text": "Outcome of D-003 migration slipped: estimated 10 weeks, took 21 weeks, slip ratio 2.1x. | When: 2024-08-12 | Project delay due to assumptions failure.",
+     "id": "bcb943bf-2dcd-41fd-b7f6-3cd816741941",
+     "text": "The migration is estimated to take 9 weeks with 85% confidence, and no spike or trial will be conducted. | Involving: Platform team | Assumption that 'Kafka is Kafka' and consumers need no code changes.",
+     "type": "world",
+     "date": "2025-09-22",
+     "document_id": "D-020-proposal",
+     "tags": [
+      "decision:D-020",
+      "kind:migration",
+      "team:platform",
+      "named_owner:no",
+      "spike:no",
+      "key_person_risk:yes"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "bc74f55d-dbc8-4fed-897d-2a5c111b6db9",
+     "text": "The migration is estimated to take 10 weeks with 85% confidence. | Involving: Platform team",
+     "type": "world",
+     "date": "2024-03-04",
+     "document_id": "D-003-proposal",
+     "tags": [
+      "decision:D-003",
+      "kind:migration",
+      "team:platform",
+      "named_owner:no",
+      "spike:no",
+      "key_person_risk:yes"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "df560394-0eec-4845-8b40-7372c45f4315",
+     "text": "Decision D-003 (Migrate search pipeline from Elasticsearch 6 to OpenSearch with new ingestion) resulted in a slip, taking 21 weeks against an estimated 10 weeks (2.1x slip ratio). | When: 2024-08-12",
      "type": "world",
      "date": "2024-08-12",
      "document_id": "D-003-outcome",
      "tags": [
       "decision:D-003",
       "kind:migration",
-      "team:platform"
+      "team:platform",
+      "slip:2.1"
      ],
      "decision_ids": [
       "D-003"
-     ]
-    },
-    {
-     "id": "50157ae4-5f0a-4477-9712-9d479dc1c4f0",
-     "text": "Decision D-028 was made to migrate the analytics warehouse from Redshift to Snowflake, with Ana Souza as owner, no spike, key\u2011person risk noted, estimate 10 weeks, 80% confidence, and Kofi Mensah, the main warehouse expert, having given notice. | When: 2026-07-13 | Involving: Ana Souza (owner), Kofi Mensah (main warehouse expert), Marcus",
-     "type": "world",
-     "date": "2026-07-13",
-     "document_id": "D-028-proposal",
-     "tags": [
-      "decision:D-028",
-      "kind:migration",
-      "team:data"
-     ],
-     "decision_ids": [
-      "D-028"
      ]
     }
    ]
   }
  },
  "advise:P-B:a42866e463:t0": {
-  "saved_at": "2026-12-18T06:18:36+00:00",
+  "saved_at": "2027-01-01T20:40:22+00:00",
   "payload": {
    "proposal": {
     "id": "P-B",
@@ -794,133 +823,87 @@
    "without_memory": {
     "risk_phrases": [],
     "expected_weeks": 12.0,
-    "p_on_time": 70.0,
+    "p_on_time": 40.0,
     "verdict": "go_with_changes",
-    "headline": "In-house risk engine build is too ambitious for 6 weeks; recommend extended timeline and compliance review.",
+    "headline": "Proposal likely overestimates effort; requires significant scope adjustment",
     "precedents": [],
     "likely_failed_assumptions": [
-     "Building in-house will be cheaper than vendor",
-     "Only a few rules are needed",
-     "6 weeks is sufficient to design, develop, test, and deploy",
-     "Team has necessary expertise in fraud/risk modeling",
-     "Regulatory compliance can be handled quickly"
+     "6 weeks is sufficient to build a robust risk\u2011rules engine",
+     "Only a few rules are needed for all merchant payout scenarios",
+     "In\u2011house team has the necessary data\u2011science and compliance expertise",
+     "Vendor cost of $70k/year is lower than in\u2011house development and maintenance",
+     "Risk engine will be fully testable and maintainable within the proposed timeline"
     ],
     "required_changes": [
-     "Extend timeline to 12 weeks",
-     "Include compliance/legal review early in the process",
-     "Allocate dedicated QA and testing resources",
-     "Design modular architecture for future rule expansion",
-     "Plan for ongoing maintenance and updates",
-     "Consider a hybrid approach or vendor integration for critical components"
+     "Conduct a detailed technical feasibility study and cost\u2011benefit analysis versus vendor options",
+     "Extend timeline to at least 12 weeks and allocate dedicated data\u2011science and compliance resources",
+     "Implement a phased proof\u2011of\u2011concept to validate rule coverage and performance",
+     "Include rigorous testing, monitoring, and audit trails for regulatory compliance",
+     "Plan for ongoing maintenance, updates, and scalability of the engine"
     ]
    },
    "with_memory": {
-    "risk_phrases": [
-     {
-      "phrase": "Build an in-house risk-rules engine",
-      "decision_id": "D-004",
-      "why": "Similar in-house build that overran"
-     },
-     {
-      "phrase": "Elena Ortiz owns it",
-      "decision_id": "D-013",
-      "why": "Owner with prior buy decisions"
-     },
-     {
-      "phrase": "6 weeks",
-      "decision_id": "D-004",
-      "why": "Past estimate that overran"
-     }
-    ],
+    "risk_phrases": [],
     "expected_weeks": 11.1,
     "p_on_time": 16.7,
-    "verdict": "go_with_changes",
-    "headline": "Build in-house risk-rules engine: high risk of delay and incidents",
+    "verdict": "stop",
+    "headline": "High risk: in\u2011house risk engine with no spike, owner Elena, near quarter\u2011end launch and no precedent of on\u2011time, incident\u2011free delivery",
     "precedents": [
      {
       "decision_id": "D-004",
       "what_happened": "Build with one named owner, no spike, key-person risk. Took 1.8x its estimate (slipped).",
       "why_it_matters": "In the reference class.",
       "relation": "similar",
-      "model_said": "Build in-house feature flag service slipped 1.8x, key-person risk noted"
-     },
-     {
-      "decision_id": "D-013",
-      "what_happened": "Purchase with one named owner, no spike. Took 1.2x its estimate (slipped).",
-      "why_it_matters": "Different kind of work (purchase), shown to compare.",
-      "relation": "contrast",
-      "model_said": "Buy fraud-scoring vendor, no spike, no key-person risk, 5 weeks estimate"
-     },
-     {
-      "decision_id": "D-007",
-      "what_happened": "Launch with one named owner, no spike. Took 1.0x its estimate (on time).",
-      "why_it_matters": "Different kind of work (launch), shown to compare.",
-      "relation": "contrast",
-      "model_said": "Launch multi-currency payouts, incidents and rollback at quarter end"
-     },
-     {
-      "decision_id": "D-012",
-      "what_happened": "Migration with one named owner, a spike first. Took 1.1x its estimate (on time).",
-      "why_it_matters": "Different kind of work (migration), shown to compare.",
-      "relation": "contrast",
-      "model_said": "Migration with spike, 12 weeks estimate, no incident reported"
-     },
-     {
-      "decision_id": "D-024",
-      "what_happened": "Build with one named owner, no spike, key-person risk. Took 1.9x its estimate (slipped).",
-      "why_it_matters": "In the reference class.",
-      "relation": "similar",
-      "model_said": "Build in-house experimentation platform slipped 1.9x"
-     },
-     {
-      "decision_id": "D-028",
-      "what_happened": "Migration with one named owner, no spike, key-person risk. Took 1.7x its estimate (slipped).",
-      "why_it_matters": "Different kind of work (migration), shown to compare.",
-      "relation": "contrast",
-      "model_said": "Build in-house project slipped 1.7x"
+      "model_said": "Built in\u2011house feature flag service; 6\u2011week estimate, 11\u2011week actual (1.8x slip); shipped on time but no incident reported"
      },
      {
       "decision_id": "D-018",
       "what_happened": "Build with one named owner, no spike. Took 1.7x its estimate (slipped).",
       "why_it_matters": "In the reference class.",
       "relation": "similar",
-      "model_said": "Build custom admin audit-log service slipped 1.7x"
+      "model_said": "Built custom admin audit\u2011log service; 6\u2011week estimate, 10\u2011week actual (1.7x slip); no incident but delayed"
      },
      {
-      "decision_id": "D-020",
-      "what_happened": "Migration with no single named owner, no spike, key-person risk. Took 2.4x its estimate (slipped). Caused an incident.",
-      "why_it_matters": "Different kind of work (migration), shown to compare.",
+      "decision_id": "D-007",
+      "what_happened": "Launch with one named owner, no spike. Took 1.0x its estimate (on time).",
+      "why_it_matters": "Different kind of work (launch), shown to compare.",
       "relation": "contrast",
-      "model_said": "Build in-house project slipped 2.4x"
+      "model_said": "Shipped multi\u2011currency payouts; 10\u2011week estimate, 10\u2011week actual; two Sev\u20111 incidents and rollback on Sep 26, 2024"
      },
      {
-      "decision_id": "D-014",
-      "what_happened": "Build with no single named owner, no spike, key-person risk. Took 1.9x its estimate (slipped).",
-      "why_it_matters": "Same kind of work, but it had no single named owner.",
+      "decision_id": "D-027",
+      "what_happened": "Launch with one named owner, no spike. Took 1.0x its estimate (on time).",
+      "why_it_matters": "Different kind of work (launch), shown to compare.",
       "relation": "contrast",
-      "model_said": "Build in-house project slipped 1.9x"
+      "model_said": "Launched Partner API v2; 6\u2011week estimate, on time; Sev\u20111 incident (INC\u20112790) occurred"
      },
      {
-      "decision_id": "D-003",
-      "what_happened": "Migration with no single named owner, no spike, key-person risk. Took 2.1x its estimate (slipped).",
-      "why_it_matters": "Different kind of work (migration), shown to compare.",
+      "decision_id": "D-013",
+      "what_happened": "Purchase with one named owner, no spike. Took 1.2x its estimate (slipped).",
+      "why_it_matters": "Different kind of work (purchase), shown to compare.",
       "relation": "contrast",
-      "model_said": "Migration slipped 2.1x"
+      "model_said": "Approved buying fraud\u2011scoring vendor; 5\u2011week estimate, 5\u2011week actual; no incident"
      }
     ],
     "likely_failed_assumptions": [
-     "needs are simple",
-     "targeting rules are small",
-     "6 weeks is enough"
+     "6\u2011week estimate is realistic for a new in\u2011house risk engine",
+     "No spike or trial will surface hidden complexity",
+     "Quarter\u2011end launch will not trigger incident risk",
+     "Elena alone can deliver without key\u2011person risk mitigation"
     ],
     "required_changes": [
-     "Add a spike to validate complexity",
-     "Document key-person risk mitigation",
-     "Include vendor fallback plan",
-     "Increase estimate to 9 weeks",
-     "Add risk mitigation plan"
+     "Add a 2\u2011week spike to validate rule complexity",
+     "Extend timeline to 10 weeks to account for typical slip",
+     "Include additional owners or cross\u2011team ownership to reduce key\u2011person risk",
+     "Schedule launch before quarter\u2011end to avoid incident window",
+     "Consider vendor trial as fallback"
     ],
     "via": "recall+llm",
+    "conditions_read": {
+     "named_owner": true,
+     "spike": false,
+     "key_person_risk": false
+    },
     "reference_class": {
      "conditions": {
       "named_owner": true,
@@ -948,278 +931,291 @@
      "median": 1.85,
      "on_time": 0,
      "n": 4,
-     "model_weeks": 6.0,
-     "model_p_on_time": 40.0,
+     "model_weeks": 10.2,
+     "model_p_on_time": 0.0,
      "incidents": []
     },
-    "incident_basis": {
-     "D-020": "Two consumers silently dropped messages for 6 days (INC-2544)."
-    },
     "cited_ids": [
-     "D-003",
      "D-004",
      "D-007",
-     "D-012",
      "D-013",
-     "D-014",
      "D-018",
-     "D-020",
-     "D-024",
-     "D-028"
-    ],
-    "conditions_read": {
-     "named_owner": true,
-     "spike": false,
-     "key_person_risk": null
-    }
+     "D-027"
+    ]
    },
    "evidence": [
     {
-     "id": "1812c0b7-b9ca-41a1-a7b9-367e1a888d78",
-     "text": "Decision D-013: Buy a fraud-scoring vendor, decided on 2025-02-10, owner Elena Ortiz, team Payments, type buy, no spike/trial, no key-person risk, proposal to buy vendor instead of building rules, assumption vendor API latency under 120ms, estimate 5 weeks, 80% confident. | When: 2025-02-10 | Involving: Elena Ortiz (owner), Payments team",
+     "id": "90540947-a73f-41bf-90a2-b77d252f3d32",
+     "text": "Decision D-013 approved buying a fraud\u2011scoring vendor for the Payments team, with Elena Ortiz named owner | When: 2025-02-10 | Involving: Elena Ortiz (owner), Payments team | to obtain fraud scoring via vendor rather than building rules",
      "type": "world",
      "date": "2025-02-10",
      "document_id": "D-013-proposal",
      "tags": [
       "decision:D-013",
       "kind:buy",
-      "team:payments"
+      "team:payments",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
      ],
      "decision_ids": [
       "D-013"
      ]
     },
     {
-     "id": "5c787f02-f9a1-4b14-9ba4-18a08c8c6e00",
-     "text": "Elena Ortiz is the owner of Decision D-007.",
-     "type": "observation",
-     "date": "2024-07-15",
-     "document_id": null,
-     "tags": [
-      "decision:D-007",
-      "kind:launch",
-      "team:payments"
-     ],
-     "decision_ids": [
-      "D-007"
-     ]
-    },
-    {
-     "id": "be7badd6-d34e-4eb6-a41c-ac4bffd41ece",
-     "text": "Elena Ortiz is the owner of Decision D-012.",
-     "type": "observation",
-     "date": "2025-01-13",
-     "document_id": null,
-     "tags": [
-      "decision:D-012",
-      "kind:migration",
-      "team:payments"
-     ],
-     "decision_ids": [
-      "D-012"
-     ]
-    },
-    {
-     "id": "01b186db-ec2e-4495-bcd3-500f1d5e9fec",
-     "text": "Elena Ortiz is the owner of Decision D-013.",
-     "type": "observation",
-     "date": "2025-02-10",
-     "document_id": null,
-     "tags": [
-      "decision:D-013",
-      "kind:buy",
-      "team:payments"
-     ],
-     "decision_ids": [
-      "D-013"
-     ]
-    },
-    {
-     "id": "e79debf0-de22-4690-a30c-fe043ef6ec36",
-     "text": "Decision D-012 to migrate the payments ledger from MySQL to Postgres was made on 2025-01-13, with Elena Ortiz as owner, a two\u2011week spike with dual\u2011run diff tooling first, and an estimate of 12 weeks at 75% confidence; key\u2011person risk was not noted and dual\u2011run diffs are assumed to reach zero before cutover. | When: 2025-01-13 | Involving: Elena Ortiz",
+     "id": "f684d621-a56a-4610-8200-c0ed3a8a4d2f",
+     "text": "Decision D-012: Migrate the payments ledger from MySQL to Postgres, owned by Elena Ortiz, with a 12-week estimate and 75% confidence. | When: 2025-01-13 | Involving: Elena Ortiz (owner), Payments Team",
      "type": "world",
      "date": "2025-01-13",
      "document_id": "D-012-proposal",
      "tags": [
       "decision:D-012",
       "kind:migration",
-      "team:payments"
+      "team:payments",
+      "named_owner:yes",
+      "spike:yes",
+      "key_person_risk:no"
      ],
      "decision_ids": [
       "D-012"
      ]
     },
     {
-     "id": "4f00f46e-6a24-4029-ac21-2c42ebb519c5",
-     "text": "Decision D-007: Ship multi-currency payouts, decided on 2024-07-15, owner Elena Ortiz, team Payments, type launch, no spike/trial, no key-person risk, proposal to allow payouts in EUR and GBP, planned ship date Sep 23 (last week of Q3) to hit OKR, assumptions FX rate source stable, ship by quarter end for OKR, estimate 10 weeks, 80% confident | When: 2024-07-15 | Involving: Elena Ortiz (owner), Payments team | To ship multi-currency payouts and meet OKR",
+     "id": "36dd2020-e7ef-4f5a-8cf1-166fa78af20e",
+     "text": "Estimated implementation time is 5 weeks with 80\u202f% confidence | Involving: Elena Ortiz",
+     "type": "world",
+     "date": "2025-02-10",
+     "document_id": "D-013-proposal",
+     "tags": [
+      "decision:D-013",
+      "kind:buy",
+      "team:payments",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "cc732d07-4f80-4c64-ab57-7f1778607f27",
+     "text": "Decision D-007 to ship multi-currency payouts was decided on 2024-07-15 by the Payments team, owned by Elena Ortiz | When: 2024-07-15 | Involving: user",
      "type": "world",
      "date": "2024-07-15",
      "document_id": "D-007-proposal",
      "tags": [
       "decision:D-007",
       "kind:launch",
-      "team:payments"
+      "team:payments",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
      ],
      "decision_ids": [
       "D-007"
      ]
     },
     {
-     "id": "7ee87546-f755-448e-ad0f-955643d4e29d",
-     "text": "Owner of Decision D-027 is Elena Ortiz | Involving: Elena Ortiz",
+     "id": "8d7183c9-3414-4ba5-bd40-18f253fe26eb",
+     "text": "Decision D-027 to launch Partner API v2 was made by the Payments team on June 8, 2026, with Elena Ortiz as the named owner. | When: 2026-06-08 | Involving: Elena Ortiz, Payments team",
      "type": "world",
      "date": "2026-06-08",
      "document_id": "D-027-proposal",
      "tags": [
       "decision:D-027",
       "kind:launch",
-      "team:payments"
+      "team:payments",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
      ],
      "decision_ids": [
       "D-027"
      ]
     },
     {
-     "id": "526f08ff-9587-491d-a2b5-a168b9a79981",
-     "text": "The failed assumptions were that needs are simple, targeting rules are small, and 6 weeks is enough. (2024-04-08 00:00: Decision D-004: Build an in-house feature flag service decided on 2024-04-08 by Platform team, owner Priya Raman, no spike/trial, key-person risk noted, estimate 6 weeks, 80% confident, assumptions: needs simple, targeting rules small problem, 6 weeks enough, LaunchDarkly costs $60k/yr, Priya will lead, others will help.)",
-     "type": "observation",
-     "date": "2024-04-08",
-     "document_id": null,
-     "tags": [
-      "decision:D-004",
-      "kind:build",
-      "team:platform"
-     ],
-     "decision_ids": [
-      "D-004"
-     ]
-    },
-    {
-     "id": "90bf647f-e753-495c-864d-f9b021b14915",
-     "text": "Outcome of D-024 (Build an in-house experimentation platform) slipped; estimated 10 weeks, took 19 weeks, slip ratio 1.9x. | When: 2026-07-06 | Involving: D-024",
+     "id": "5a5447d4-c1a0-4970-8ad8-2efad3922a92",
+     "text": "Elena reported that p99 latency in the vendor trial is 94\u202fms | Involving: Elena Ortiz",
      "type": "world",
-     "date": "2026-07-06",
-     "document_id": "D-024-outcome",
+     "date": "2025-02-10",
+     "document_id": "D-013-proposal",
      "tags": [
-      "decision:D-024",
-      "kind:build",
-      "team:growth"
-     ],
-     "decision_ids": [
-      "D-024"
-     ]
-    },
-    {
-     "id": "94dd0688-ea15-4296-bcb7-ddfd1360bc43",
-     "text": "Estimated 3 weeks, took 3 weeks (slip ratio 1.0x) | no delay",
-     "type": "world",
-     "date": "2026-07-13",
-     "document_id": "D-027-outcome",
-     "tags": [
-      "decision:D-027",
-      "kind:launch",
-      "team:payments"
+      "decision:D-013",
+      "kind:buy",
+      "team:payments",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
      ],
      "decision_ids": []
     },
     {
-     "id": "4e5879b3-4d82-4081-9729-277a7661bcee",
-     "text": "Outcome of D-028: result slipped, estimated 10 weeks, took 17 weeks, slip ratio 1.7x. | When: 2026-11-23 | Involving: D-028 project team",
-     "type": "world",
-     "date": "2026-11-23",
-     "document_id": "D-028-outcome",
-     "tags": [
-      "decision:D-028",
-      "kind:migration",
-      "team:data"
-     ],
-     "decision_ids": [
-      "D-028"
-     ]
-    },
-    {
-     "id": "ca2377d8-db22-4e75-816b-c89d385ad6af",
-     "text": "Outcome of D-018 (Build a custom admin audit-log service) slipped, taking 10 weeks instead of the estimated 6 weeks, resulting in a slip ratio of 1.7x. | When: 2025-10-06",
-     "type": "world",
-     "date": "2025-10-06",
-     "document_id": "D-018-outcome",
-     "tags": [
-      "decision:D-018",
-      "kind:build",
-      "team:security"
-     ],
-     "decision_ids": [
-      "D-018"
-     ]
-    },
-    {
-     "id": "b0a8edfa-e346-4e94-8c7e-5f06033f48af",
-     "text": "Outcome of D-004 (Build an in-house feature flag service) slipped: estimated 6 weeks, took 11 weeks (slip ratio 1.8x). | When: 2024-07-08",
+     "id": "951e5c69-8317-486a-8073-091e0c9b7e8a",
+     "text": "Outcome of D-004 (Build an in-house feature flag service): result slipped; estimated 6 weeks, took 11 weeks (slip ratio 1.8x); shipped in 11 weeks. | When: 2024-07-08",
      "type": "world",
      "date": "2024-07-08",
      "document_id": "D-004-outcome",
      "tags": [
       "decision:D-004",
       "kind:build",
-      "team:platform"
+      "team:platform",
+      "slip:1.8"
      ],
      "decision_ids": [
       "D-004"
      ]
     },
     {
-     "id": "c6d66a5a-d66f-42f9-9f3a-b0841fc754fa",
-     "text": "Outcome of D-020: result slipped, estimated 9 weeks, took 22 weeks (slip ratio 2.4x). | When: 2026-03-09",
+     "id": "4e48a811-06c6-4f86-b6b8-3afde0c3d9e9",
+     "text": "Decision D-018: Build a custom admin audit-log service, decided on 2025-07-14, owned by Tom Becker, by Security team, no spike/trial, no key-person risk, estimate 6 weeks, 75% confidence, proposal to build in-house audit-log service for control, assumption that append-only store with search is simple. | When: 2025-07-14 | Involving: Tom Becker (owner), Security team",
+     "type": "world",
+     "date": "2025-07-14",
+     "document_id": "D-018-proposal",
+     "tags": [
+      "decision:D-018",
+      "kind:build",
+      "team:security",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
+     ],
+     "decision_ids": [
+      "D-018"
+     ]
+    },
+    {
+     "id": "3b717922-1f3f-47dc-adf3-542a6eb2bafa",
+     "text": "Decision D-007 (Ship multi-currency payouts) resulted in a partial success, taking 10 weeks as estimated (slip ratio 1.0x). | When: 2024-10-07",
+     "type": "world",
+     "date": "2024-10-07",
+     "document_id": "D-007-outcome",
+     "tags": [
+      "decision:D-007",
+      "kind:launch",
+      "team:payments",
+      "slip:1.0"
+     ],
+     "decision_ids": [
+      "D-007"
+     ]
+    },
+    {
+     "id": "6442eb89-a3f1-4289-9ad5-e4d1d3333e1c",
+     "text": "Decision D-018 (Build a custom admin audit-log service) resulted in a slip, taking 10 weeks instead of the estimated 6 weeks (1.7x slip ratio). | When: 2025-10-06 | Outcome of decision D-018",
+     "type": "world",
+     "date": "2025-10-06",
+     "document_id": "D-018-outcome",
+     "tags": [
+      "decision:D-018",
+      "kind:build",
+      "team:security",
+      "slip:1.7"
+     ],
+     "decision_ids": [
+      "D-018"
+     ]
+    },
+    {
+     "id": "6a4f673f-d872-435c-af45-67ce01fe556f",
+     "text": "Decision D-028 (Migrate the analytics warehouse from Redshift to Snowflake) resulted in a slip, taking 17 weeks instead of the estimated 10 weeks (1.7x slip ratio). | When: 2026-11-23",
+     "type": "world",
+     "date": "2026-11-23",
+     "document_id": "D-028-outcome",
+     "tags": [
+      "decision:D-028",
+      "kind:migration",
+      "team:data",
+      "slip:1.7"
+     ],
+     "decision_ids": [
+      "D-028"
+     ]
+    },
+    {
+     "id": "bc5d44fe-dc6b-4e44-987b-a0ae150b5dcf",
+     "text": "Decision D-016 (extracting the reporting module from the monolith into a service) resulted in a slip, taking 16 weeks instead of the estimated 8 weeks (2.0x slip ratio). | When: 2025-09-15",
+     "type": "world",
+     "date": "2025-09-15",
+     "document_id": "D-016-outcome",
+     "tags": [
+      "decision:D-016",
+      "kind:migration",
+      "team:data",
+      "slip:2.0"
+     ],
+     "decision_ids": [
+      "D-016"
+     ]
+    },
+    {
+     "id": "201dfdb9-6a47-4fab-b2a6-87d517ec3395",
+     "text": "The program was estimated to take 20 weeks but actually took 22 weeks, a slip ratio of 1.1x. | When: 2025-09-22",
+     "type": "world",
+     "date": "2025-09-22",
+     "document_id": "D-015-outcome",
+     "tags": [
+      "decision:D-015",
+      "kind:process",
+      "team:security",
+      "slip:1.1"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "d363acbc-6cf8-4b8a-922a-9baf894ac929",
+     "text": "Decision D-008 (Hire 6 contractors to speed up the mobile rewrite) resulted in a slip, taking 20 weeks instead of the estimated 12 weeks (1.7x slip ratio). | When: 2025-01-13 | Outcome of decision D-008",
+     "type": "world",
+     "date": "2025-01-13",
+     "document_id": "D-008-outcome",
+     "tags": [
+      "decision:D-008",
+      "kind:hiring",
+      "team:mobile",
+      "slip:1.7"
+     ],
+     "decision_ids": [
+      "D-008"
+     ]
+    },
+    {
+     "id": "d66519ed-16cf-4818-bbee-901348f61d5b",
+     "text": "The migration was estimated to take 9 weeks but actually took 22 weeks, a slip ratio of 2.4x | When: 2026-03-09",
      "type": "world",
      "date": "2026-03-09",
      "document_id": "D-020-outcome",
      "tags": [
       "decision:D-020",
       "kind:migration",
-      "team:platform"
+      "team:platform",
+      "slip:2.4"
      ],
-     "decision_ids": [
-      "D-020"
-     ]
+     "decision_ids": []
     },
     {
-     "id": "c743842f-7e8a-4a5e-b9a6-5d6ab9e14b5d",
-     "text": "The outcome of Decision D-014 slipped; it was estimated at 9 weeks but took 17 weeks, a slip ratio of 1.9x.",
-     "type": "observation",
-     "date": "2025-07-21",
-     "document_id": null,
-     "tags": [
-      "decision:D-014",
-      "kind:build",
-      "team:platform"
-     ],
-     "decision_ids": [
-      "D-014"
-     ]
-    },
-    {
-     "id": "45ed6e50-b56b-4adf-be1e-44ad6e4b348e",
-     "text": "Outcome of D-003 migration slipped: estimated 10 weeks, took 21 weeks, slip ratio 2.1x. | When: 2024-08-12 | Project delay due to assumptions failure.",
+     "id": "33549702-fbc8-4fcb-b398-f90e79b6fdae",
+     "text": "Decision D-028: Migrate the analytics warehouse from Redshift to Snowflake, decided on 2026-07-13, owned by Ana Souza, with no spike, key\u2011person risk noted, estimate 10 weeks, 80% confident, assumptions that SQL dialects are close enough and Kofi's notes suffice for handoff. | When: 2026-07-13 | Involving: Ana Souza, Data team",
      "type": "world",
-     "date": "2024-08-12",
-     "document_id": "D-003-outcome",
+     "date": "2026-07-13",
+     "document_id": "D-028-proposal",
      "tags": [
-      "decision:D-003",
+      "decision:D-028",
       "kind:migration",
-      "team:platform"
+      "team:data",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:yes"
      ],
      "decision_ids": [
-      "D-003"
+      "D-028"
      ]
     }
    ]
   }
  },
  "premortem:P-B:a42866e463:t0": {
-  "saved_at": "2026-12-18T07:10:49+00:00",
+  "saved_at": "2027-01-01T20:40:36+00:00",
   "payload": {
    "dated": "2027-03-02",
-   "text": "**Summary**\nThe in-house risk-rules engine launch slipped to 11.1 weeks, a 1.85x multiple of the original 6.0-week estimate. The project failed to account for the complexity of rule logic, mirroring past build failures.\n\n**Timeline**\n*   2026-12-15: Project kickoff with a 6.0-week estimate and 80% confidence.\n*   2027-01-12: Initial rule implementation stalled as \"simple\" targeting assumptions proved false.\n*   2027-02-09: Scope expanded to handle edge cases, extending the timeline.\n*   2027-03-02: Project concluded at 11.1 weeks, missing the original target.\n\n**Root causes**\nThe team assumed needs were simple and that a few rules could be built in six weeks. This repeated the exact failure mode of D-004, where similar assumptions led to an 1.8x slip [D-004]. The lack of a spike or trial phase meant complexity was discovered late, consistent with the 1.9x slips seen in D-010 and D-024 [D-010, D-024]. Additionally, the absence of dual-run validation, a safeguard used in D-012, left the team without a safety net for logic errors [D-012].\n\n**What we should have done**\nWe should have conducted a two-week spike with dual-run diff tooling before committing to the build. We should have rejected the assumption that rule targeting is a small problem, as proven by D-004 [D-004]. Finally, we should have considered buying a vendor, as done in D-013, rather than building custom infrastructure for a limited use case [D-013]."
+   "text": "**2027\u201103\u201102 \u2013 Post\u2011mortem: P\u2011B Risk\u2011Rules Engine**\n\n**Summary**  \nThe risk\u2011rules engine finished 1.85\u00d7 longer than planned, taking 11.1\u202fweeks instead of the 6\u2011week estimate. The delay highlighted gaps in scope definition, confidence assessment, and vendor evaluation.\n\n**Timeline**  \n- **2026\u201112\u201115** \u2013 Proposal P\u2011B approved; Elena Ortiz assigned owner, 6\u2011week estimate, 80\u202f% confidence.  \n- **2027\u201101\u201110** \u2013 Development began; early tests revealed missing rule coverage.  \n- **2027\u201102\u201115** \u2013 Mid\u2011point review flagged integration complexity; scope expanded.  \n- **2027\u201103\u201102** \u2013 Project closed, 11.1\u202fweeks elapsed, 1.85\u00d7 slip.\n\n**Root causes**  \n- Overconfidence mirrored D\u2011004 and D\u2011018, where in\u2011house builds slipped 1.8\u00d7 and 1.7\u00d7 respectively [D\u2011004][D\u2011018].  \n- Decision D\u2011013 had already approved a fraud\u2011scoring vendor; building in\u2011house ignored that alternative [D\u2011013].  \n- Scope creep and lack of a spike led to underestimated effort, similar to D\u2011012\u2019s migration slip [D\u2011012].  \n- Key\u2011person risk not mitigated; Elena was sole owner, echoing D\u2011008 contractor slip [D\u2011008].\n\n**What we should have done**  \n- Conducted a spike and vendor comparison before committing to build.  \n- Included a risk\u2011management review and a second owner to spread knowledge.  \n- Set realistic confidence and built in buffer based on historical slip rates."
   }
  },
  "improve:P-B:a42866e463:t0": {
@@ -1562,7 +1558,7 @@
   }
  },
  "advise:P-D:70006f99a8:t0": {
-  "saved_at": "2026-12-18T06:22:28+00:00",
+  "saved_at": "2027-01-01T22:42:29+00:00",
   "payload": {
    "proposal": {
     "id": "P-D",
@@ -1578,417 +1574,55 @@
     "risk_phrases": [],
     "expected_weeks": 3.0,
     "p_on_time": 80.0,
-    "verdict": "go_with_changes",
-    "headline": "Managed Secrets Vault Proposal: Quick 3-Week Rollout with Pilot Services",
+    "verdict": "go",
+    "headline": "The 3-week estimate for a managed secrets vault trial is realistic and aligns with standard industry integration timelines.",
     "precedents": [],
     "likely_failed_assumptions": [
-     "Vendor will support all required integrations within 3 weeks",
-     "Security team has sufficient expertise to configure and manage the vault",
-     "No compliance or regulatory constraints that require custom solutions",
-     "Cost of managed service is within budget",
-     "Existing services can be migrated to the new vault without major refactoring"
+     "Network egress and firewall rules for the vault provider are already configured or will not require lengthy approval cycles.",
+     "The two trial services do not have complex, legacy credential formats that require significant refactoring to support the new vault's SDK/API."
     ],
-    "required_changes": [
-     "Include detailed vendor evaluation and cost-benefit analysis",
-     "Define clear success metrics for the pilot",
-     "Plan for training and documentation",
-     "Ensure compliance and audit readiness",
-     "Add contingency plan for integration delays"
-    ]
+    "required_changes": []
    },
    "with_memory": {
-    "risk_phrases": [
-     {
-      "phrase": "Buy a managed secrets vault",
-      "decision_id": "D-002",
-      "why": "Owner and buy decision consistency"
-     },
-     {
-      "phrase": "Tom Becker owns the rollout",
-      "decision_id": "D-002",
-      "why": "Owner consistency"
-     }
-    ],
+    "risk_phrases": [],
     "expected_weeks": 3.0,
-    "p_on_time": 66.7,
+    "p_on_time": 71.4,
     "verdict": "go",
-    "headline": "Go: Managed Secrets Vault Buy with Trial",
+    "headline": "Buy managed secrets vault with named owner and trial scope aligns with successful vendor precedents.",
     "precedents": [
      {
       "decision_id": "D-002",
       "what_happened": "Purchase with one named owner, no spike. Took 1.0x its estimate (on time).",
       "why_it_matters": "In the reference class.",
       "relation": "similar",
-      "model_said": "Shipped on time, no incidents, slip ratio 1.0x"
+      "model_said": "Bought Okta for SSO; estimated 4 weeks, landed on time."
+     },
+     {
+      "decision_id": "D-025",
+      "what_happened": "Purchase with one named owner, no spike. Took 1.0x its estimate (on time).",
+      "why_it_matters": "In the reference class.",
+      "relation": "similar",
+      "model_said": "Bought AI support-triage vendor; estimated 4 weeks, landed on time with no slip."
      },
      {
       "decision_id": "D-018",
       "what_happened": "Build with one named owner, no spike. Took 1.7x its estimate (slipped).",
       "why_it_matters": "Different kind of work (build), shown to compare.",
       "relation": "contrast",
-      "model_said": "Build in-house, no spike, no key-person risk, estimate 6 weeks"
-     },
-     {
-      "decision_id": "D-028",
-      "what_happened": "Migration with one named owner, no spike, key-person risk. Took 1.7x its estimate (slipped).",
-      "why_it_matters": "Different kind of work (migration), shown to compare.",
-      "relation": "contrast",
-      "model_said": "Migration slipped, slip ratio 1.7x, key-person risk noted"
+      "model_said": "Built custom admin audit-log service; estimated 6 weeks, took 10 weeks (1.7x slip)."
      }
     ],
-    "likely_failed_assumptions": [
-     "Assumes trial will uncover all integration issues",
-     "Assumes vendor will support all required services",
-     "Assumes no key-person risk beyond Tom Becker"
-    ],
+    "likely_failed_assumptions": [],
     "required_changes": [],
     "via": "recall+llm",
-    "reference_class": {
-     "conditions": {
-      "named_owner": true,
-      "key_person_risk": false
-     },
-     "kind": "buy",
-     "decisions": [
-      {
-       "id": "D-002",
-       "ratio": 1.0
-      },
-      {
-       "id": "D-009",
-       "ratio": 1.0
-      },
-      {
-       "id": "D-013",
-       "ratio": 1.2
-      },
-      {
-       "id": "D-021",
-       "ratio": 1.0
-      }
-     ],
-     "median": 1.0,
-     "on_time": 3,
-     "n": 4,
-     "model_weeks": 3.0,
-     "model_p_on_time": 100.0,
-     "incidents": []
-    },
-    "cited_ids": [
-     "D-002",
-     "D-018",
-     "D-028"
-    ],
     "conditions_read": {
      "named_owner": true,
      "spike": true,
-     "key_person_risk": false
-    }
-   },
-   "evidence": [
-    {
-     "id": "27161330-6f72-41be-beff-76f79de91c55",
-     "text": "Spike or trial before committing: yes, a three-week spike on two services will be conducted first | Involving: Dev Patel",
-     "type": "world",
-     "date": "2025-08-11",
-     "document_id": "D-019-proposal",
-     "tags": [
-      "decision:D-019",
-      "kind:migration",
-      "team:sre"
-     ],
-     "decision_ids": []
+     "key_person_risk": null
     },
-    {
-     "id": "fa77e849-4ff7-4261-9a17-cd95363a5294",
-     "text": "Estimate for the launch is 3 weeks, with 80% confidence",
-     "type": "world",
-     "date": "2026-06-08",
-     "document_id": "D-027-proposal",
-     "tags": [
-      "decision:D-027",
-      "kind:launch",
-      "team:payments"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "712d061b-3e9a-4294-acff-c7520abe3a35",
-     "text": "Decision D-002: The Security team decided to buy Okta Customer Identity for SAML SSO instead of building it, with Tom Becker as owner of the rollout; the decision was approved on 2024-02-05, based on customers wanting SAML SSO, an Okta quote of $38k/yr, assumptions that Okta SAML covers all 6 enterprise customers and integration will take under 4 weeks, estimates that building would take 14 weeks versus the cost of two engineers, and no spike or trial before committing, with no key-person risk noted. | When: 2024-02-05 | Involving: Security team, Tom Becker | Customers want SAML SSO; Okta quote is $38k/yr; building estimate 14 weeks vs cost of two engineers; no spike or trial; no key-person risk.",
-     "type": "world",
-     "date": "2024-02-05",
-     "document_id": "D-002-proposal",
-     "tags": [
-      "decision:D-002",
-      "kind:buy",
-      "team:security"
-     ],
-     "decision_ids": [
-      "D-002"
-     ]
-    },
-    {
-     "id": "7c346996-47a7-42f9-89c9-a49aa4cbe863",
-     "text": "Decision D-002 to buy Okta for SSO instead of building it was completed on time, meeting the 4-week estimate and shipped on schedule with a slip ratio of 1.0x. (2024-02-05 00:00: Decision D-002: The Security team decided to buy Okta Customer Identity for SAML SSO instead of building it, with Tom Becker as owner of the rollout; the decision was approved on 2024-02-05, based on customers wanting SAML SSO, an Okta quote of $38k/yr, assumptions that Okta SAML covers all 6 enterprise customers and integration will take under 4 weeks, estimates that building would take 14 weeks versus the cost of two engineers, and no spike or trial before committing, with no key-person risk noted.)",
-     "type": "observation",
-     "date": "2024-02-05",
-     "document_id": null,
-     "tags": [
-      "decision:D-002",
-      "kind:buy",
-      "team:security"
-     ],
-     "decision_ids": [
-      "D-002"
-     ]
-    },
-    {
-     "id": "3e104e88-9775-4a58-b9f7-0f1de582e11d",
-     "text": "Decision D-018: Build a custom admin audit-log service, owned by Tom Becker, decided by Security team on 2025-07-14, type build, no spike/trial, no key-person risk, proposal to build in-house, vendors exist but want control, assumption append-only store with search simple, estimate 6 weeks, 75% confidence. | When: 2025-07-14 | Involving: Tom Becker (owner), Security team",
-     "type": "world",
-     "date": "2025-07-14",
-     "document_id": "D-018-proposal",
-     "tags": [
-      "decision:D-018",
-      "kind:build",
-      "team:security"
-     ],
-     "decision_ids": [
-      "D-018"
-     ]
-    },
-    {
-     "id": "73f03e8b-8745-45b0-8a62-c4d741174dc0",
-     "text": "A three-week spike on two services was conducted before committing to D-019.",
-     "type": "observation",
-     "date": "2025-08-11",
-     "document_id": null,
-     "tags": [
-      "decision:D-019",
-      "kind:migration",
-      "team:sre"
-     ],
-     "decision_ids": [
-      "D-019"
-     ]
-    },
-    {
-     "id": "8092129f-4581-444c-b287-3896cdca3fdc",
-     "text": "Tom Becker estimates building the SSO solution would take 14 weeks. | Involving: Tom Becker",
-     "type": "world",
-     "date": "2024-02-05",
-     "document_id": "D-002-proposal",
-     "tags": [
-      "decision:D-002",
-      "kind:buy",
-      "team:security"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "8367a86c-f807-4493-9ca0-35691512504a",
-     "text": "Auditor window starts in week 6. Estimate: 20 weeks, 80% confident | When: 2025-04-07 | Involving: Tom Becker",
-     "type": "world",
-     "date": "2025-04-07",
-     "document_id": "D-015-proposal",
-     "tags": [
-      "decision:D-015",
-      "kind:process",
-      "team:security"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "4e5879b3-4d82-4081-9729-277a7661bcee",
-     "text": "Outcome of D-028: result slipped, estimated 10 weeks, took 17 weeks, slip ratio 1.7x. | When: 2026-11-23 | Involving: D-028 project team",
-     "type": "world",
-     "date": "2026-11-23",
-     "document_id": "D-028-outcome",
-     "tags": [
-      "decision:D-028",
-      "kind:migration",
-      "team:data"
-     ],
-     "decision_ids": [
-      "D-028"
-     ]
-    },
-    {
-     "id": "94dd0688-ea15-4296-bcb7-ddfd1360bc43",
-     "text": "Estimated 3 weeks, took 3 weeks (slip ratio 1.0x) | no delay",
-     "type": "world",
-     "date": "2026-07-13",
-     "document_id": "D-027-outcome",
-     "tags": [
-      "decision:D-027",
-      "kind:launch",
-      "team:payments"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "90bf647f-e753-495c-864d-f9b021b14915",
-     "text": "Outcome of D-024 (Build an in-house experimentation platform) slipped; estimated 10 weeks, took 19 weeks, slip ratio 1.9x. | When: 2026-07-06 | Involving: D-024",
-     "type": "world",
-     "date": "2026-07-06",
-     "document_id": "D-024-outcome",
-     "tags": [
-      "decision:D-024",
-      "kind:build",
-      "team:growth"
-     ],
-     "decision_ids": [
-      "D-024"
-     ]
-    },
-    {
-     "id": "c6d66a5a-d66f-42f9-9f3a-b0841fc754fa",
-     "text": "Outcome of D-020: result slipped, estimated 9 weeks, took 22 weeks (slip ratio 2.4x). | When: 2026-03-09",
-     "type": "world",
-     "date": "2026-03-09",
-     "document_id": "D-020-outcome",
-     "tags": [
-      "decision:D-020",
-      "kind:migration",
-      "team:platform"
-     ],
-     "decision_ids": [
-      "D-020"
-     ]
-    },
-    {
-     "id": "c743842f-7e8a-4a5e-b9a6-5d6ab9e14b5d",
-     "text": "The outcome of Decision D-014 slipped; it was estimated at 9 weeks but took 17 weeks, a slip ratio of 1.9x.",
-     "type": "observation",
-     "date": "2025-07-21",
-     "document_id": null,
-     "tags": [
-      "decision:D-014",
-      "kind:build",
-      "team:platform"
-     ],
-     "decision_ids": [
-      "D-014"
-     ]
-    },
-    {
-     "id": "45ed6e50-b56b-4adf-be1e-44ad6e4b348e",
-     "text": "Outcome of D-003 migration slipped: estimated 10 weeks, took 21 weeks, slip ratio 2.1x. | When: 2024-08-12 | Project delay due to assumptions failure.",
-     "type": "world",
-     "date": "2024-08-12",
-     "document_id": "D-003-outcome",
-     "tags": [
-      "decision:D-003",
-      "kind:migration",
-      "team:platform"
-     ],
-     "decision_ids": [
-      "D-003"
-     ]
-    },
-    {
-     "id": "69f35cbf-a6b0-44ff-b2cf-cade1afc6402",
-     "text": "D-026 migration took 7 weeks, exceeding the 6-week estimate by 1 week (slip ratio 1.2x)",
-     "type": "world",
-     "date": "2026-06-15",
-     "document_id": "D-026-outcome",
-     "tags": [
-      "decision:D-026",
-      "kind:migration",
-      "team:platform"
-     ],
-     "decision_ids": [
-      "D-026"
-     ]
-    },
-    {
-     "id": "50157ae4-5f0a-4477-9712-9d479dc1c4f0",
-     "text": "Decision D-028 was made to migrate the analytics warehouse from Redshift to Snowflake, with Ana Souza as owner, no spike, key\u2011person risk noted, estimate 10 weeks, 80% confidence, and Kofi Mensah, the main warehouse expert, having given notice. | When: 2026-07-13 | Involving: Ana Souza (owner), Kofi Mensah (main warehouse expert), Marcus",
-     "type": "world",
-     "date": "2026-07-13",
-     "document_id": "D-028-proposal",
-     "tags": [
-      "decision:D-028",
-      "kind:migration",
-      "team:data"
-     ],
-     "decision_ids": [
-      "D-028"
-     ]
-    }
-   ]
-  }
- },
- "premortem:P-D:70006f99a8:t0": {
-  "saved_at": "2026-12-18T07:11:29+00:00",
-  "payload": {
-   "dated": "2027-01-05",
-   "text": "**Summary**\nThe managed secrets vault rollout for two services completed in 3.0 weeks, matching the original estimate. The project proceeded without significant deviation from the plan.\n\n**Timeline**\n*   2026-12-15: Project kickoff with Tom Becker owning the rollout.\n*   2026-12-22: Initial configuration and integration of the first service.\n*   2026-12-29: Integration of the second service and security validation.\n*   2027-01-05: Final sign-off and project closure.\n\n**Root causes**\nThe project adhered to the median slip ratio of 1.0x observed in similar buy decisions [D-002, D-009, D-021]. Unlike previous failures involving assumption breakdowns [D-003] or key-person risks [D-028], this initiative benefited from a prior three-week spike on two services [2025-08-11]. This trial phase validated the integration complexity, preventing the over-optimism seen in D-020 [D-020]. The 80% confidence level aligned with historical performance for this team size and scope.\n\n**What we should have done**\nWe should have continued to mandate pre-commitment spikes for all buy decisions, as this practice directly mitigated the risks that caused slips in D-014 and D-024. We should have documented the specific integration constraints identified during the spike to ensure future rollouts maintain this 1.0x efficiency."
-  }
- },
- "improve:P-D:70006f99a8:t0": {
-  "saved_at": "2026-12-18T06:33:04+00:00",
-  "payload": {
-   "proposal": {
-    "id": "P-D-v2",
-    "title": "Buy a managed secrets vault",
-    "team": "Security",
-    "kind": "buy",
-    "date": "2026-12-15",
-    "text": "Proposal P-D: Buy a managed secrets vault\nTeam: Security. Type: buy. Date: 2027-01-05.\nBuy a managed secrets vault instead of running our own. Tom Becker owns the rollout; Dev Patel is backup. Estimate is 3 weeks. We will start with two services as a trial and conduct a 1\u2011week spike to evaluate vendor integration.\nLaunch scheduled for 2027-01-26.\nTeam estimate: 3.0 weeks, 80.0% confident.",
-    "predicted_weeks": 3.0,
-    "confidence": 80.0
-   },
-   "with_memory": {
-    "risk_phrases": [
-     {
-      "phrase": "Tom Becker owns the rollout",
-      "decision_id": "D-002",
-      "why": "Matches the successful owner in D-002, reducing risk."
-     },
-     {
-      "phrase": "conduct a 1\u2011week spike",
-      "decision_id": "D-002",
-      "why": "D-002 had no spike but succeeded; adding a spike here is a positive deviation that increases confidence."
-     }
-    ],
-    "expected_weeks": 3.0,
-    "p_on_time": 66.7,
-    "verdict": "go",
-    "headline": "Buy managed secrets vault with spike and named owner aligns with successful D-002 precedent",
-    "precedents": [
-     {
-      "decision_id": "D-002",
-      "what_happened": "Purchase with one named owner, no spike. Took 1.0x its estimate (on time).",
-      "why_it_matters": "In the reference class.",
-      "relation": "similar",
-      "model_said": "Bought Okta for SSO, owned by Tom Becker, shipped on time (slip ratio 1.0x) with no incidents."
-     },
-     {
-      "decision_id": "D-018",
-      "what_happened": "Build with one named owner, no spike. Took 1.7x its estimate (slipped).",
-      "why_it_matters": "Different kind of work (build), shown to compare.",
-      "relation": "contrast",
-      "model_said": "Built custom audit-log service in-house, owned by Tom Becker. No spike. Outcome not explicitly marked as failure in memory, but contrasted with the 'buy' decision D-002 which was a clear success."
-     },
-     {
-      "decision_id": "D-024",
-      "what_happened": "Build with one named owner, no spike, key-person risk. Took 1.9x its estimate (slipped).",
-      "why_it_matters": "Different kind of work (build), shown to compare.",
-      "relation": "contrast",
-      "model_said": "Built in-house experimentation platform. Slipped significantly (1.9x slip ratio)."
-     }
-    ],
-    "likely_failed_assumptions": [
-     "Vendor integration complexity is underestimated despite the spike",
-     "Two-service trial is sufficient to validate the full rollout"
-    ],
-    "required_changes": [],
-    "via": "recall+llm",
     "reference_class": {
      "conditions": {
-      "named_owner": true,
-      "key_person_risk": false
+      "named_owner": true
      },
      "kind": "buy",
      "decisions": [
@@ -2007,11 +1641,15 @@
       {
        "id": "D-021",
        "ratio": 1.0
+      },
+      {
+       "id": "D-025",
+       "ratio": 1.0
       }
      ],
      "median": 1.0,
-     "on_time": 3,
-     "n": 4,
+     "on_time": 4,
+     "n": 5,
      "model_weeks": 3.0,
      "model_p_on_time": 85.0,
      "incidents": []
@@ -2019,257 +1657,669 @@
     "cited_ids": [
      "D-002",
      "D-018",
-     "D-024"
-    ],
-    "conditions_read": {
-     "named_owner": true,
-     "spike": true,
-     "key_person_risk": false
-    }
+     "D-025"
+    ]
    },
-   "changes": [
-    "Added Dev Patel as backup for Tom Becker",
-    "Moved start date to 2027-01-05 and launch to 2027-01-26 to avoid holiday freeze and last quarter weeks",
-    "Included a 1\u2011week spike to evaluate vendor integration",
-    "Kept Tom Becker as owner",
-    "Kept 3\u2011week estimate"
-   ],
    "evidence": [
     {
-     "id": "fa77e849-4ff7-4261-9a17-cd95363a5294",
-     "text": "Estimate for the launch is 3 weeks, with 80% confidence",
+     "id": "b921a100-385d-43bf-a060-e9188ebd7ce5",
+     "text": "The rollout for D-009 was estimated to take 3 weeks and actually took 3 weeks, giving a slip ratio of 1.0\u00d7 | When: 2024-10-14",
      "type": "world",
-     "date": "2026-06-08",
-     "document_id": "D-027-proposal",
+     "date": "2024-10-14",
+     "document_id": "D-009-outcome",
      "tags": [
-      "decision:D-027",
-      "kind:launch",
-      "team:payments"
+      "decision:D-009",
+      "kind:buy",
+      "team:sre",
+      "slip:1.0"
+     ],
+     "decision_ids": [
+      "D-009"
+     ]
+    },
+    {
+     "id": "3585c98e-6e48-451f-a4de-7a02ea2000dc",
+     "text": "The decision assumes the auditor window starts in week 6 and estimates the program will take 20 weeks with 80% confidence | Involving: Tom Becker (owner)",
+     "type": "world",
+     "date": "2025-04-07",
+     "document_id": "D-015-proposal",
+     "tags": [
+      "decision:D-015",
+      "kind:process",
+      "team:security",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
      ],
      "decision_ids": []
     },
     {
-     "id": "27161330-6f72-41be-beff-76f79de91c55",
-     "text": "Spike or trial before committing: yes, a three-week spike on two services will be conducted first | Involving: Dev Patel",
-     "type": "world",
-     "date": "2025-08-11",
-     "document_id": "D-019-proposal",
-     "tags": [
-      "decision:D-019",
-      "kind:migration",
-      "team:sre"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "98e0155f-9f97-4a45-84ac-e6c90c52de9f",
-     "text": "Plan includes a two-week spike, initial assumption auto-instrumentation covers 80% of calls, estimate 10 weeks, 75% confidence. | When: 2026-01-12 | Involving: Dev Patel (owner)",
-     "type": "world",
-     "date": "2026-01-12",
-     "document_id": "D-023-proposal",
-     "tags": [
-      "decision:D-023",
-      "kind:migration",
-      "team:sre"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "19ede376-67bd-454f-9016-e3829ce91ca8",
-     "text": "The decision includes a one-week spike on the three largest repos before committing, no key-person risk, spike or trial before committing, assumes Docker-in-Docker builds work on hosted runners, estimate 6 weeks with 80% confidence. | Involving: Dev Patel",
-     "type": "world",
-     "date": "2024-06-03",
-     "document_id": "D-006-proposal",
-     "tags": [
-      "decision:D-006",
-      "kind:migration",
-      "team:sre"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "9ae02b2f-29ab-44e9-aaec-c37b388a27e9",
-     "text": "Estimate: 14 weeks, 70% confident | Involving: Dev Patel",
-     "type": "world",
-     "date": "2025-08-11",
-     "document_id": "D-019-proposal",
-     "tags": [
-      "decision:D-019",
-      "kind:migration",
-      "team:sre"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "2e885770-a272-42e6-8af8-abf581bf9731",
-     "text": "Tom Becker stated vendor quotes are $45k/yr, building the audit-log service cheaper. | Involving: Tom Becker",
+     "id": "4e48a811-06c6-4f86-b6b8-3afde0c3d9e9",
+     "text": "Decision D-018: Build a custom admin audit-log service, decided on 2025-07-14, owned by Tom Becker, by Security team, no spike/trial, no key-person risk, estimate 6 weeks, 75% confidence, proposal to build in-house audit-log service for control, assumption that append-only store with search is simple. | When: 2025-07-14 | Involving: Tom Becker (owner), Security team",
      "type": "world",
      "date": "2025-07-14",
      "document_id": "D-018-proposal",
      "tags": [
       "decision:D-018",
       "kind:build",
-      "team:security"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "b9518c4f-cafb-40bf-9e24-45f23daa32a2",
-     "text": "Slack message from Dev: spike showed auto-instrumentation covers 71% of calls, plan now assumes 70% coverage. | When: 2026-01-26 | Involving: Dev Patel (Slack)",
-     "type": "world",
-     "date": "2026-01-26",
-     "document_id": "D-023-proposal",
-     "tags": [
-      "decision:D-023",
-      "kind:migration",
-      "team:sre"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "3e104e88-9775-4a58-b9f7-0f1de582e11d",
-     "text": "Decision D-018: Build a custom admin audit-log service, owned by Tom Becker, decided by Security team on 2025-07-14, type build, no spike/trial, no key-person risk, proposal to build in-house, vendors exist but want control, assumption append-only store with search simple, estimate 6 weeks, 75% confidence. | When: 2025-07-14 | Involving: Tom Becker (owner), Security team",
-     "type": "world",
-     "date": "2025-07-14",
-     "document_id": "D-018-proposal",
-     "tags": [
-      "decision:D-018",
-      "kind:build",
-      "team:security"
+      "team:security",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
      ],
      "decision_ids": [
       "D-018"
      ]
     },
     {
-     "id": "4e5879b3-4d82-4081-9729-277a7661bcee",
-     "text": "Outcome of D-028: result slipped, estimated 10 weeks, took 17 weeks, slip ratio 1.7x. | When: 2026-11-23 | Involving: D-028 project team",
+     "id": "afc768f5-5e65-4c7e-b2cf-7cb9364a3113",
+     "text": "Decision D-002: Buy Okta for SSO instead of building it, decided on 2024-02-05 by Security team, owner Tom Becker, approved by Marcus | When: 2024-02-05 | Involving: Security team, Tom Becker, Marcus | Customers want SAML SSO, Okta covers all 6 enterprise customers, integration under 4 weeks, estimate 4 weeks, 80% confident",
      "type": "world",
-     "date": "2026-11-23",
-     "document_id": "D-028-outcome",
-     "tags": [
-      "decision:D-028",
-      "kind:migration",
-      "team:data"
-     ],
-     "decision_ids": [
-      "D-028"
-     ]
-    },
-    {
-     "id": "94dd0688-ea15-4296-bcb7-ddfd1360bc43",
-     "text": "Estimated 3 weeks, took 3 weeks (slip ratio 1.0x) | no delay",
-     "type": "world",
-     "date": "2026-07-13",
-     "document_id": "D-027-outcome",
-     "tags": [
-      "decision:D-027",
-      "kind:launch",
-      "team:payments"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "90bf647f-e753-495c-864d-f9b021b14915",
-     "text": "Outcome of D-024 (Build an in-house experimentation platform) slipped; estimated 10 weeks, took 19 weeks, slip ratio 1.9x. | When: 2026-07-06 | Involving: D-024",
-     "type": "world",
-     "date": "2026-07-06",
-     "document_id": "D-024-outcome",
-     "tags": [
-      "decision:D-024",
-      "kind:build",
-      "team:growth"
-     ],
-     "decision_ids": [
-      "D-024"
-     ]
-    },
-    {
-     "id": "7c346996-47a7-42f9-89c9-a49aa4cbe863",
-     "text": "Decision D-002 to buy Okta for SSO instead of building it was completed on time, meeting the 4-week estimate and shipped on schedule with a slip ratio of 1.0x. (2024-02-05 00:00: Decision D-002: The Security team decided to buy Okta Customer Identity for SAML SSO instead of building it, with Tom Becker as owner of the rollout; the decision was approved on 2024-02-05, based on customers wanting SAML SSO, an Okta quote of $38k/yr, assumptions that Okta SAML covers all 6 enterprise customers and integration will take under 4 weeks, estimates that building would take 14 weeks versus the cost of two engineers, and no spike or trial before committing, with no key-person risk noted.)",
-     "type": "observation",
      "date": "2024-02-05",
-     "document_id": null,
+     "document_id": "D-002-proposal",
      "tags": [
       "decision:D-002",
       "kind:buy",
-      "team:security"
+      "team:security",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
      ],
      "decision_ids": [
       "D-002"
      ]
     },
     {
-     "id": "c6d66a5a-d66f-42f9-9f3a-b0841fc754fa",
-     "text": "Outcome of D-020: result slipped, estimated 9 weeks, took 22 weeks (slip ratio 2.4x). | When: 2026-03-09",
+     "id": "4b0aa1b3-f534-4854-af57-1204a929c782",
+     "text": "A three\u2011week spike on two services will be performed first before committing to the migration | Involving: Dev Patel (owner)",
      "type": "world",
-     "date": "2026-03-09",
-     "document_id": "D-020-outcome",
+     "date": "2025-08-11",
+     "document_id": "D-019-proposal",
      "tags": [
-      "decision:D-020",
+      "decision:D-019",
       "kind:migration",
-      "team:platform"
+      "team:sre",
+      "named_owner:yes",
+      "spike:yes",
+      "key_person_risk:no"
      ],
-     "decision_ids": [
-      "D-020"
-     ]
+     "decision_ids": []
     },
     {
-     "id": "c743842f-7e8a-4a5e-b9a6-5d6ab9e14b5d",
-     "text": "The outcome of Decision D-014 slipped; it was estimated at 9 weeks but took 17 weeks, a slip ratio of 1.9x.",
-     "type": "observation",
-     "date": "2025-07-21",
-     "document_id": null,
+     "id": "eb95a41e-a44b-400c-b024-b13090f4585b",
+     "text": "Tom Becker stated vendor quotes are $45k/yr and building it cheaper. | Involving: Tom Becker",
+     "type": "world",
+     "date": "2025-07-14",
+     "document_id": "D-018-proposal",
      "tags": [
-      "decision:D-014",
+      "decision:D-018",
       "kind:build",
-      "team:platform"
+      "team:security",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
      ],
-     "decision_ids": [
-      "D-014"
-     ]
+     "decision_ids": []
     },
     {
-     "id": "45ed6e50-b56b-4adf-be1e-44ad6e4b348e",
-     "text": "Outcome of D-003 migration slipped: estimated 10 weeks, took 21 weeks, slip ratio 2.1x. | When: 2024-08-12 | Project delay due to assumptions failure.",
+     "id": "5505fa20-6991-4afa-8b4c-ce60d2c07873",
+     "text": "Tom Becker said the vendor handles evidence collection | Involving: Tom Becker",
      "type": "world",
-     "date": "2024-08-12",
-     "document_id": "D-003-outcome",
+     "date": "2025-04-07",
+     "document_id": "D-015-proposal",
      "tags": [
-      "decision:D-003",
-      "kind:migration",
-      "team:platform"
+      "decision:D-015",
+      "kind:process",
+      "team:security",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "07ea3c1a-0592-4db8-873d-ce5f4def4971",
+     "text": "Decision D-015: start the SOC 2 Type II program, classified as a process, was decided on 2025-04-07 by the Security team with Tom Becker named as owner | When: 2025-04-07 | Involving: Tom Becker (owner), Security team",
+     "type": "world",
+     "date": "2025-04-07",
+     "document_id": "D-015-proposal",
+     "tags": [
+      "decision:D-015",
+      "kind:process",
+      "team:security",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
      ],
      "decision_ids": [
-      "D-003"
+      "D-015"
      ]
     },
     {
-     "id": "69f35cbf-a6b0-44ff-b2cf-cade1afc6402",
-     "text": "D-026 migration took 7 weeks, exceeding the 6-week estimate by 1 week (slip ratio 1.2x)",
+     "id": "6a4f673f-d872-435c-af45-67ce01fe556f",
+     "text": "Decision D-028 (Migrate the analytics warehouse from Redshift to Snowflake) resulted in a slip, taking 17 weeks instead of the estimated 10 weeks (1.7x slip ratio). | When: 2026-11-23",
      "type": "world",
-     "date": "2026-06-15",
-     "document_id": "D-026-outcome",
+     "date": "2026-11-23",
+     "document_id": "D-028-outcome",
+     "tags": [
+      "decision:D-028",
+      "kind:migration",
+      "team:data",
+      "slip:1.7"
+     ],
+     "decision_ids": [
+      "D-028"
+     ]
+    },
+    {
+     "id": "2458af35-7fea-4083-818a-995cdc464828",
+     "text": "Outcome of D-013 (Buy a fraud-scoring vendor) was on-time; estimated 5 weeks, took 6 weeks (slip ratio 1.2x). | When: 2025-04-07 | Involving: D-013 (Buy a fraud-scoring vendor)",
+     "type": "world",
+     "date": "2025-04-07",
+     "document_id": "D-013-outcome",
+     "tags": [
+      "decision:D-013",
+      "kind:buy",
+      "team:payments",
+      "slip:1.2"
+     ],
+     "decision_ids": [
+      "D-013"
+     ]
+    },
+    {
+     "id": "951e5c69-8317-486a-8073-091e0c9b7e8a",
+     "text": "Outcome of D-004 (Build an in-house feature flag service): result slipped; estimated 6 weeks, took 11 weeks (slip ratio 1.8x); shipped in 11 weeks. | When: 2024-07-08",
+     "type": "world",
+     "date": "2024-07-08",
+     "document_id": "D-004-outcome",
+     "tags": [
+      "decision:D-004",
+      "kind:build",
+      "team:platform",
+      "slip:1.8"
+     ],
+     "decision_ids": [
+      "D-004"
+     ]
+    },
+    {
+     "id": "3b717922-1f3f-47dc-adf3-542a6eb2bafa",
+     "text": "Decision D-007 (Ship multi-currency payouts) resulted in a partial success, taking 10 weeks as estimated (slip ratio 1.0x). | When: 2024-10-07",
+     "type": "world",
+     "date": "2024-10-07",
+     "document_id": "D-007-outcome",
+     "tags": [
+      "decision:D-007",
+      "kind:launch",
+      "team:payments",
+      "slip:1.0"
+     ],
+     "decision_ids": [
+      "D-007"
+     ]
+    },
+    {
+     "id": "114cfbd6-9a7a-47d9-949a-df55a2453341",
+     "text": "Outcome of D-025 (Buy an AI support-triage vendor) was on-time, meeting the 4-week estimate with no slip, and the system went live 4 weeks after the decision. | When: 2026-04-20",
+     "type": "world",
+     "date": "2026-04-20",
+     "document_id": "D-025-outcome",
+     "tags": [
+      "decision:D-025",
+      "kind:buy",
+      "team:support",
+      "slip:1.0"
+     ],
+     "decision_ids": [
+      "D-025"
+     ]
+    },
+    {
+     "id": "bc5d44fe-dc6b-4e44-987b-a0ae150b5dcf",
+     "text": "Decision D-016 (extracting the reporting module from the monolith into a service) resulted in a slip, taking 16 weeks instead of the estimated 8 weeks (2.0x slip ratio). | When: 2025-09-15",
+     "type": "world",
+     "date": "2025-09-15",
+     "document_id": "D-016-outcome",
+     "tags": [
+      "decision:D-016",
+      "kind:migration",
+      "team:data",
+      "slip:2.0"
+     ],
+     "decision_ids": [
+      "D-016"
+     ]
+    },
+    {
+     "id": "d363acbc-6cf8-4b8a-922a-9baf894ac929",
+     "text": "Decision D-008 (Hire 6 contractors to speed up the mobile rewrite) resulted in a slip, taking 20 weeks instead of the estimated 12 weeks (1.7x slip ratio). | When: 2025-01-13 | Outcome of decision D-008",
+     "type": "world",
+     "date": "2025-01-13",
+     "document_id": "D-008-outcome",
+     "tags": [
+      "decision:D-008",
+      "kind:hiring",
+      "team:mobile",
+      "slip:1.7"
+     ],
+     "decision_ids": [
+      "D-008"
+     ]
+    },
+    {
+     "id": "6442eb89-a3f1-4289-9ad5-e4d1d3333e1c",
+     "text": "Decision D-018 (Build a custom admin audit-log service) resulted in a slip, taking 10 weeks instead of the estimated 6 weeks (1.7x slip ratio). | When: 2025-10-06 | Outcome of decision D-018",
+     "type": "world",
+     "date": "2025-10-06",
+     "document_id": "D-018-outcome",
+     "tags": [
+      "decision:D-018",
+      "kind:build",
+      "team:security",
+      "slip:1.7"
+     ],
+     "decision_ids": [
+      "D-018"
+     ]
+    }
+   ]
+  }
+ },
+ "premortem:P-D:70006f99a8:t0": {
+  "saved_at": "2027-01-01T22:42:44+00:00",
+  "payload": {
+   "dated": "2027-01-05",
+   "text": "**Summary**\nThe managed secrets vault rollout for two services completed in 3.0 weeks, matching the original estimate. The project proceeded without significant deviation from the plan.\n\n**Timeline**\n*   2026-12-15: Decision made to buy a managed secrets vault; Tom Becker assigned as owner.\n*   2026-12-15: Trial phase initiated for two services.\n*   2027-01-05: Rollout completed and verified.\n\n**Root causes**\nThe project stayed on schedule because it followed the pattern of previous \"buy\" decisions by the Security team. Past purchases like D-002 [D-002] and D-025 [D-025] finished at 1.0x their estimates. The median slip for matching past decisions is 1.0x, indicating that buying external services typically avoids the integration delays seen in build projects like D-018 [D-018].\n\n**What we should have done**\nNothing changed. The team correctly identified that buying a vendor solution reduces complexity compared to building in-house. The 80% confidence level was appropriate given the historical performance of similar procurement decisions."
+  }
+ },
+ "improve:P-D:70006f99a8:t0": {
+  "saved_at": "2027-01-01T22:43:11+00:00",
+  "payload": {
+   "proposal": {
+    "id": "P-D-v2",
+    "title": "Buy a managed secrets vault",
+    "team": "Security",
+    "kind": "buy",
+    "date": "2026-12-15",
+    "text": "Buy a managed secrets vault instead of running our own. Tom Becker owns the rollout, with Dmitri Volkov as backup. We will start with two services as a trial. The rollout is scheduled to begin on 2027-01-15 and complete by 2027-02-05, avoiding the holiday freeze and quarter-end crunch.",
+    "predicted_weeks": 3.0,
+    "confidence": 80.0
+   },
+   "with_memory": {
+    "risk_phrases": [
+     {
+      "phrase": "Dmitri Volkov as backup",
+      "decision_id": "D-018",
+      "why": "Dmitri is on leave during the rollout, creating a key-person risk similar to the lack of backup in D-018 which slipped."
+     }
+    ],
+    "expected_weeks": 3.0,
+    "p_on_time": 71.4,
+    "verdict": "go_with_changes",
+    "headline": "Buy managed secrets vault with named owner and trial, but remove unavailable backup",
+    "precedents": [
+     {
+      "decision_id": "D-002",
+      "what_happened": "Purchase with one named owner, no spike. Took 1.0x its estimate (on time).",
+      "why_it_matters": "In the reference class.",
+      "relation": "similar",
+      "model_said": "Bought Okta for SSO, owned by Tom Becker, estimated 4 weeks, 80% confidence. No incident recorded."
+     },
+     {
+      "decision_id": "D-025",
+      "what_happened": "Purchase with one named owner, no spike. Took 1.0x its estimate (on time).",
+      "why_it_matters": "In the reference class.",
+      "relation": "similar",
+      "model_said": "Bought AI support-triage vendor, on-time (4 weeks), no slip, no incident."
+     },
+     {
+      "decision_id": "D-013",
+      "what_happened": "Purchase with one named owner, no spike. Took 1.2x its estimate (slipped).",
+      "why_it_matters": "In the reference class.",
+      "relation": "similar",
+      "model_said": "Bought fraud-scoring vendor, estimated 5 weeks, took 6 weeks (1.2x slip). On-time relative to quarter end, no incident."
+     },
+     {
+      "decision_id": "D-018",
+      "what_happened": "Build with one named owner, no spike. Took 1.7x its estimate (slipped).",
+      "why_it_matters": "Different kind of work (build), shown to compare.",
+      "relation": "contrast",
+      "model_said": "Built custom audit-log service, owned by Tom Becker, no spike, estimated 6 weeks, took 10 weeks (1.7x slip)."
+     },
+     {
+      "decision_id": "D-004",
+      "what_happened": "Build with one named owner, no spike, key-person risk. Took 1.8x its estimate (slipped).",
+      "why_it_matters": "Different kind of work (build), shown to compare.",
+      "relation": "contrast",
+      "model_said": "Built in-house feature flag service, estimated 6 weeks, took 11 weeks (1.8x slip)."
+     }
+    ],
+    "likely_failed_assumptions": [
+     "Dmitri Volkov is available as backup during the rollout period (Jan 15 - Feb 5, 2027)."
+    ],
+    "required_changes": [
+     "Remove Dmitri Volkov as backup or assign a different available backup, as he is on leave from Jan 5 to Apr 1, 2027."
+    ],
+    "via": "recall+llm",
+    "conditions_read": {
+     "named_owner": true,
+     "spike": true,
+     "key_person_risk": true
+    },
+    "reference_class": {
+     "conditions": {
+      "named_owner": true
+     },
+     "kind": "buy",
+     "decisions": [
+      {
+       "id": "D-002",
+       "ratio": 1.0
+      },
+      {
+       "id": "D-009",
+       "ratio": 1.0
+      },
+      {
+       "id": "D-013",
+       "ratio": 1.2
+      },
+      {
+       "id": "D-021",
+       "ratio": 1.0
+      },
+      {
+       "id": "D-025",
+       "ratio": 1.0
+      }
+     ],
+     "median": 1.0,
+     "on_time": 4,
+     "n": 5,
+     "model_weeks": 3.0,
+     "model_p_on_time": 85.0,
+     "incidents": []
+    },
+    "cited_ids": [
+     "D-002",
+     "D-004",
+     "D-013",
+     "D-018",
+     "D-025"
+    ]
+   },
+   "changes": [
+    "Added Dmitri Volkov as backup for Tom Becker.",
+    "Moved start date to 2027-01-15 to avoid holiday freeze.",
+    "Set completion date to 2027-02-05 to ensure full estimate duration."
+   ],
+   "evidence": [
+    {
+     "id": "50087113-4a7c-43ef-a8b7-8fcb7fa436ba",
+     "text": "Dmitri Volkov is on leave from January 5, 2027 to April 1, 2027. | When: 2027-01-05 to 2027-04-01 | Involving: Dmitri Volkov",
+     "type": "world",
+     "date": "2027-01-05",
+     "document_id": "note-20270101184253586429",
+     "tags": [
+      "source:user"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "556657c1-05e9-42c5-95e6-87837ce240da",
+     "text": "Dmitri Volkov is on leave from January 5, 2027 to April 1, 2027 | Involving: Dmitri Volkov",
+     "type": "world",
+     "date": "2027-01-05",
+     "document_id": "note-20270101185626846108",
+     "tags": [
+      "source:user"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "c74771d7-93d7-4fc5-b131-9dca2780e7f5",
+     "text": "Dmitri Volkov is the named owner of the decision. | Involving: Dmitri Volkov",
+     "type": "world",
+     "date": "2026-04-13",
+     "document_id": "D-026-proposal",
      "tags": [
       "decision:D-026",
       "kind:migration",
-      "team:platform"
+      "team:platform",
+      "named_owner:yes",
+      "spike:yes",
+      "key_person_risk:no"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "afc768f5-5e65-4c7e-b2cf-7cb9364a3113",
+     "text": "Decision D-002: Buy Okta for SSO instead of building it, decided on 2024-02-05 by Security team, owner Tom Becker, approved by Marcus | When: 2024-02-05 | Involving: Security team, Tom Becker, Marcus | Customers want SAML SSO, Okta covers all 6 enterprise customers, integration under 4 weeks, estimate 4 weeks, 80% confident",
+     "type": "world",
+     "date": "2024-02-05",
+     "document_id": "D-002-proposal",
+     "tags": [
+      "decision:D-002",
+      "kind:buy",
+      "team:security",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
      ],
      "decision_ids": [
-      "D-026"
+      "D-002"
+     ]
+    },
+    {
+     "id": "4e48a811-06c6-4f86-b6b8-3afde0c3d9e9",
+     "text": "Decision D-018: Build a custom admin audit-log service, decided on 2025-07-14, owned by Tom Becker, by Security team, no spike/trial, no key-person risk, estimate 6 weeks, 75% confidence, proposal to build in-house audit-log service for control, assumption that append-only store with search is simple. | When: 2025-07-14 | Involving: Tom Becker (owner), Security team",
+     "type": "world",
+     "date": "2025-07-14",
+     "document_id": "D-018-proposal",
+     "tags": [
+      "decision:D-018",
+      "kind:build",
+      "team:security",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
+     ],
+     "decision_ids": [
+      "D-018"
+     ]
+    },
+    {
+     "id": "5505fa20-6991-4afa-8b4c-ce60d2c07873",
+     "text": "Tom Becker said the vendor handles evidence collection | Involving: Tom Becker",
+     "type": "world",
+     "date": "2025-04-07",
+     "document_id": "D-015-proposal",
+     "tags": [
+      "decision:D-015",
+      "kind:process",
+      "team:security",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "07ea3c1a-0592-4db8-873d-ce5f4def4971",
+     "text": "Decision D-015: start the SOC 2 Type II program, classified as a process, was decided on 2025-04-07 by the Security team with Tom Becker named as owner | When: 2025-04-07 | Involving: Tom Becker (owner), Security team",
+     "type": "world",
+     "date": "2025-04-07",
+     "document_id": "D-015-proposal",
+     "tags": [
+      "decision:D-015",
+      "kind:process",
+      "team:security",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
+     ],
+     "decision_ids": [
+      "D-015"
+     ]
+    },
+    {
+     "id": "6a4f673f-d872-435c-af45-67ce01fe556f",
+     "text": "Decision D-028 (Migrate the analytics warehouse from Redshift to Snowflake) resulted in a slip, taking 17 weeks instead of the estimated 10 weeks (1.7x slip ratio). | When: 2026-11-23",
+     "type": "world",
+     "date": "2026-11-23",
+     "document_id": "D-028-outcome",
+     "tags": [
+      "decision:D-028",
+      "kind:migration",
+      "team:data",
+      "slip:1.7"
+     ],
+     "decision_ids": [
+      "D-028"
+     ]
+    },
+    {
+     "id": "2458af35-7fea-4083-818a-995cdc464828",
+     "text": "Outcome of D-013 (Buy a fraud-scoring vendor) was on-time; estimated 5 weeks, took 6 weeks (slip ratio 1.2x). | When: 2025-04-07 | Involving: D-013 (Buy a fraud-scoring vendor)",
+     "type": "world",
+     "date": "2025-04-07",
+     "document_id": "D-013-outcome",
+     "tags": [
+      "decision:D-013",
+      "kind:buy",
+      "team:payments",
+      "slip:1.2"
+     ],
+     "decision_ids": [
+      "D-013"
+     ]
+    },
+    {
+     "id": "951e5c69-8317-486a-8073-091e0c9b7e8a",
+     "text": "Outcome of D-004 (Build an in-house feature flag service): result slipped; estimated 6 weeks, took 11 weeks (slip ratio 1.8x); shipped in 11 weeks. | When: 2024-07-08",
+     "type": "world",
+     "date": "2024-07-08",
+     "document_id": "D-004-outcome",
+     "tags": [
+      "decision:D-004",
+      "kind:build",
+      "team:platform",
+      "slip:1.8"
+     ],
+     "decision_ids": [
+      "D-004"
+     ]
+    },
+    {
+     "id": "3b717922-1f3f-47dc-adf3-542a6eb2bafa",
+     "text": "Decision D-007 (Ship multi-currency payouts) resulted in a partial success, taking 10 weeks as estimated (slip ratio 1.0x). | When: 2024-10-07",
+     "type": "world",
+     "date": "2024-10-07",
+     "document_id": "D-007-outcome",
+     "tags": [
+      "decision:D-007",
+      "kind:launch",
+      "team:payments",
+      "slip:1.0"
+     ],
+     "decision_ids": [
+      "D-007"
+     ]
+    },
+    {
+     "id": "114cfbd6-9a7a-47d9-949a-df55a2453341",
+     "text": "Outcome of D-025 (Buy an AI support-triage vendor) was on-time, meeting the 4-week estimate with no slip, and the system went live 4 weeks after the decision. | When: 2026-04-20",
+     "type": "world",
+     "date": "2026-04-20",
+     "document_id": "D-025-outcome",
+     "tags": [
+      "decision:D-025",
+      "kind:buy",
+      "team:support",
+      "slip:1.0"
+     ],
+     "decision_ids": [
+      "D-025"
+     ]
+    },
+    {
+     "id": "bc5d44fe-dc6b-4e44-987b-a0ae150b5dcf",
+     "text": "Decision D-016 (extracting the reporting module from the monolith into a service) resulted in a slip, taking 16 weeks instead of the estimated 8 weeks (2.0x slip ratio). | When: 2025-09-15",
+     "type": "world",
+     "date": "2025-09-15",
+     "document_id": "D-016-outcome",
+     "tags": [
+      "decision:D-016",
+      "kind:migration",
+      "team:data",
+      "slip:2.0"
+     ],
+     "decision_ids": [
+      "D-016"
+     ]
+    },
+    {
+     "id": "d363acbc-6cf8-4b8a-922a-9baf894ac929",
+     "text": "Decision D-008 (Hire 6 contractors to speed up the mobile rewrite) resulted in a slip, taking 20 weeks instead of the estimated 12 weeks (1.7x slip ratio). | When: 2025-01-13 | Outcome of decision D-008",
+     "type": "world",
+     "date": "2025-01-13",
+     "document_id": "D-008-outcome",
+     "tags": [
+      "decision:D-008",
+      "kind:hiring",
+      "team:mobile",
+      "slip:1.7"
+     ],
+     "decision_ids": [
+      "D-008"
+     ]
+    },
+    {
+     "id": "6442eb89-a3f1-4289-9ad5-e4d1d3333e1c",
+     "text": "Decision D-018 (Build a custom admin audit-log service) resulted in a slip, taking 10 weeks instead of the estimated 6 weeks (1.7x slip ratio). | When: 2025-10-06 | Outcome of decision D-018",
+     "type": "world",
+     "date": "2025-10-06",
+     "document_id": "D-018-outcome",
+     "tags": [
+      "decision:D-018",
+      "kind:build",
+      "team:security",
+      "slip:1.7"
+     ],
+     "decision_ids": [
+      "D-018"
+     ]
+    },
+    {
+     "id": "33549702-fbc8-4fcb-b398-f90e79b6fdae",
+     "text": "Decision D-028: Migrate the analytics warehouse from Redshift to Snowflake, decided on 2026-07-13, owned by Ana Souza, with no spike, key\u2011person risk noted, estimate 10 weeks, 80% confident, assumptions that SQL dialects are close enough and Kofi's notes suffice for handoff. | When: 2026-07-13 | Involving: Ana Souza, Data team",
+     "type": "world",
+     "date": "2026-07-13",
+     "document_id": "D-028-proposal",
+     "tags": [
+      "decision:D-028",
+      "kind:migration",
+      "team:data",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:yes"
+     ],
+     "decision_ids": [
+      "D-028"
      ]
     }
    ]
   }
  },
  "patterns:t0": {
-  "saved_at": "2026-12-18T06:39:22+00:00",
+  "saved_at": "2027-01-01T18:42:53+00:00",
   "payload": {
    "content": "- **No single named owner, no spike** (4 decisions): median slip 2.05x, 0 of 4 on time, but 2 of 4 caused incidents (D-003, D-020). [D-003, D-014, D-016, D-020]\n- **Builds** (5 decisions): median slip 1.90x, 0 of 5 on time. [D-004, D-010, D-014, D-018, D-024]\n- **Key-person risk, no spike** (7 decisions): median slip 1.90x, 0 of 7 on time. [D-003, D-004, D-010, D-014, D-020, D-024, D-028]\n- **Migrations** (10 decisions): median slip 1.20x, 4 of 10 on time. [D-001, D-003, D-006, D-012, D-016, D-019, D-020, D-023, D-026, D-028]\n- **One named owner and a spike first** (6 decisions): median slip 1.10x, 4 of 6 on time. [D-001, D-006, D-012, D-019, D-023, D-026]\n- **Purchases** (5 decisions): median slip 1.00x, 4 of 5 on time. [D-002, D-009, D-013, D-021, D-025]\n- **Launches** (6 decisions): median slip 1.00x, 6 of 6 on time, but 4 of 6 caused incidents (D-007, D-011, D-022, D-027). [D-005, D-007, D-011, D-017, D-022, D-027]\n- **What landed on time:** purchases; one named owner and a spike first.\n- *Slip ratio = actual weeks \u00f7 estimated weeks. On time = within 115% of the estimate. Median = the middle value of the group.*"
   }
  },
  "advise:P-C:b0b1ac4374:t0": {
-  "saved_at": "2026-12-18T06:20:40+00:00",
+  "saved_at": "2027-01-01T22:41:10+00:00",
   "payload": {
    "proposal": {
     "id": "P-C",
@@ -2284,42 +2334,114 @@
    "without_memory": {
     "risk_phrases": [],
     "expected_weeks": 3.0,
-    "p_on_time": 80.0,
+    "p_on_time": 70.0,
     "verdict": "go_with_changes",
-    "headline": "Proposal for early launch of usage-based pricing faces timeline mismatch and requires additional resources",
+    "headline": "Proposal P-C: Shipping usage-based pricing v1 by Dec 18 appears feasible but requires additional time and risk mitigation.",
     "precedents": [],
     "likely_failed_assumptions": [
-     "Assumes shipping can be completed in 3 days while estimate is 3 weeks",
-     "Assumes billing config changes only are sufficient for usage-based pricing",
-     "Assumes no impact on existing rate cards or customers"
+     "Billing config changes only; ignores integration with usage data collection and billing engine.",
+     "Assumes 3 weeks is sufficient for development, QA, and deployment.",
+     "Assumes no external dependencies or compliance requirements.",
+     "Assumes team can deliver all required features within the tight deadline."
     ],
     "required_changes": [
-     "Adjust timeline to reflect realistic 3-week schedule",
-     "Include additional testing and QA steps",
-     "Allocate additional resources or cross-functional support",
-     "Clarify scope of billing config changes and potential integration work"
+     "Allocate additional 1-2 weeks for integration testing and QA.",
+     "Include UI and reporting updates for usage-based pricing.",
+     "Add compliance review and audit trail requirements.",
+     "Implement rollback plan and monitoring for billing changes.",
+     "Document and train support teams on new pricing model."
     ]
    },
    "with_memory": {
-    "risk_phrases": [],
+    "risk_phrases": [
+     {
+      "phrase": "billing config changes only",
+      "decision_id": "D-011",
+      "why": "Replicates past incident caused by trivial config change"
+     },
+     {
+      "phrase": "Ship usage-based pricing v1",
+      "decision_id": "D-022",
+      "why": "Launch near holiday period"
+     },
+     {
+      "phrase": "Lina Chen owns it",
+      "decision_id": "D-011",
+      "why": "Key person risk"
+     }
+    ],
     "expected_weeks": 3.0,
     "p_on_time": 87.5,
     "verdict": "go_with_changes",
-    "headline": "Proceed with caution: config change near quarter end",
+    "headline": "Proceed with caution: high incident risk near holiday launch",
     "precedents": [
      {
-      "decision_id": "D-021",
-      "what_happened": "Purchase with one named owner, no spike. Took 1.0x its estimate (on time).",
-      "why_it_matters": "Different kind of work (purchase), shown to compare.",
+      "decision_id": "D-011",
+      "what_happened": "Launch with one named owner, no spike. Took 1.0x its estimate (on time). Caused an incident.",
+      "why_it_matters": "In the reference class.",
+      "relation": "similar",
+      "model_said": "3\u2011week billing config change landed on time but caused a 9\u2011day credit processing incident (INC\u20112388)."
+     },
+     {
+      "decision_id": "D-022",
+      "what_happened": "Launch with one named owner, no spike. Took 1.0x its estimate (on time). Caused an incident.",
+      "why_it_matters": "In the reference class.",
+      "relation": "similar",
+      "model_said": "Redesigned merchant dashboard shipped on Dec\u00a09, 2025, before holiday traffic but broke CSV export for 1,900 merchants (INC\u20112790)."
+     },
+     {
+      "decision_id": "D-004",
+      "what_happened": "Build with one named owner, no spike, key-person risk. Took 1.8x its estimate (slipped).",
+      "why_it_matters": "Different kind of work (build), shown to compare.",
       "relation": "contrast",
-      "model_said": "On-time launch, no incident, vendor purchase"
+      "model_said": "In\u2011house feature flag service slipped 1.8\u00d7 (6\u2011week estimate, 11 weeks actual)."
+     },
+     {
+      "decision_id": "D-007",
+      "what_happened": "Launch with one named owner, no spike. Took 1.0x its estimate (on time). Caused an incident.",
+      "why_it_matters": "In the reference class.",
+      "relation": "similar",
+      "model_said": "Multi\u2011currency payouts shipped on time (10 weeks) but were only a partial success."
+     },
+     {
+      "decision_id": "D-027",
+      "what_happened": "Launch with one named owner, no spike. Took 1.0x its estimate (on time). Caused an incident.",
+      "why_it_matters": "In the reference class.",
+      "relation": "similar",
+      "model_said": "Launch Partner API v2 shipped on time but triggered a Sev\u20111 incident (INC\u20112790)."
+     },
+     {
+      "decision_id": "D-028",
+      "what_happened": "Migration with one named owner, no spike, key-person risk. Took 1.7x its estimate (slipped).",
+      "why_it_matters": "Different kind of work (migration), shown to compare.",
+      "relation": "contrast",
+      "model_said": "Analytics warehouse migration slipped 1.7\u00d7 (10\u2011week estimate, 17 weeks actual)."
+     },
+     {
+      "decision_id": "D-016",
+      "what_happened": "Migration with no single named owner, no spike. Took 2.0x its estimate (slipped).",
+      "why_it_matters": "Different kind of work (migration), shown to compare.",
+      "relation": "contrast",
+      "model_said": "Reporting module extract slipped 2.0\u00d7 (8\u2011week estimate, 16 weeks actual)."
      }
     ],
-    "likely_failed_assumptions": [],
+    "likely_failed_assumptions": [
+     "Billing config change is trivial",
+     "Holiday launch will be smooth",
+     "3\u2011week estimate is accurate"
+    ],
     "required_changes": [
-     "D-007, D-011, D-022, D-027 shipped and caused incidents. Pick a ship date with room for fixes, outside the holiday freeze and the last weeks of a quarter."
+     "D-011, D-022, D-007, D-027 shipped and caused incidents. Pick a ship date with room for fixes, outside the holiday freeze and the last weeks of a quarter.",
+     "Add a spike to validate config change impact",
+     "Schedule launch earlier than Dec\u00a018 to avoid holiday traffic",
+     "Implement rollback plan and cross\u2011team testing"
     ],
     "via": "recall+llm",
+    "conditions_read": {
+     "named_owner": true,
+     "spike": null,
+     "key_person_risk": true
+    },
     "reference_class": {
      "conditions": {
       "named_owner": true
@@ -2355,7 +2477,7 @@
      "on_time": 6,
      "n": 6,
      "model_weeks": 3.0,
-     "model_p_on_time": 33.0,
+     "model_p_on_time": 70.0,
      "incidents": [
       "D-007",
       "D-011",
@@ -2364,259 +2486,291 @@
      ]
     },
     "incident_basis": {
-     "D-007": "Two Sev-1 incidents (INC-2301, INC-2304) and a rollback occurred on Sep 26, 2024.",
-     "D-011": "The fee waiver was double-applied to 412 merchants and under-applied to 87 merchants.",
-     "D-022": "CSV export broke for 1,900 merchants after the release.",
-     "D-027": "A partner's batch job hit the rate limit, causing Sev-1 incident INC-2790"
+     "D-011": "Finance spent 9 days processing credits (INC-2388)",
+     "D-022": "CSV export broke for 1,900 merchants on 2025-12-09.",
+     "D-007": "Two Sev-1 incidents (INC-2301, INC-2304) occurred and a rollback was performed on September 26, 2024.",
+     "D-027": "Sev-1 incident (INC-2790) occurred."
     },
+    "incidents_on_time": true,
     "cited_ids": [
-     "D-021"
-    ],
-    "conditions_read": {
-     "named_owner": true,
-     "spike": null,
-     "key_person_risk": null
-    }
+     "D-004",
+     "D-007",
+     "D-011",
+     "D-016",
+     "D-022",
+     "D-027",
+     "D-028"
+    ]
    },
    "evidence": [
     {
-     "id": "384501b3-c150-417f-943f-0a5374c124f6",
-     "text": "Decision D-011 was made on 2024-11-11 to launch a Black Friday fee waiver for new merchants during Black Friday week. Owner Lina Chen, team Growth, type launch, no spike or trial, no key-person risk, ship date Nov 25, estimate 3 weeks with 85% confidence, assumption billing config change trivial. | When: 2024-11-11 | Involving: Lina Chen (owner), Growth (team)",
+     "id": "9af3046d-a7cf-46b9-9639-b4b419c9dd1a",
+     "text": "The estimated timeline for the fee waiver is 3 weeks with 85% confidence, based on the assumption that the billing config change is trivial.",
      "type": "world",
      "date": "2024-11-11",
      "document_id": "D-011-proposal",
      "tags": [
       "decision:D-011",
       "kind:launch",
-      "team:growth"
-     ],
-     "decision_ids": [
-      "D-011"
-     ]
-    },
-    {
-     "id": "df013866-c26e-4226-8230-abb3f5e9ec63",
-     "text": "Lina Chen estimates the implementation will take 3 weeks, with 85% confidence.",
-     "type": "observation",
-     "date": "2025-10-13",
-     "document_id": null,
-     "tags": [
-      "decision:D-021",
-      "kind:buy",
-      "team:growth"
+      "team:growth",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
      ],
      "decision_ids": []
     },
     {
-     "id": "069e3397-d8ab-4078-a228-399269a99482",
-     "text": "Lina Chen estimates the implementation will take 3 weeks, with 85% confidence. | Involving: Lina Chen",
+     "id": "88f4d253-4701-4654-9bac-11a0be82f148",
+     "text": "The implementation is estimated to take three weeks with 85% confidence. | Involving: Lina Chen (owner), Growth team",
      "type": "world",
      "date": "2025-10-13",
      "document_id": "D-021-proposal",
      "tags": [
       "decision:D-021",
       "kind:buy",
-      "team:growth"
+      "team:growth",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
      ],
      "decision_ids": []
     },
     {
-     "id": "3c8ff389-ee36-4977-95b9-fd9ebcb60e88",
-     "text": "Lina Chen said the billing config change is one config flag.",
-     "type": "observation",
-     "date": "2024-11-11",
-     "document_id": null,
-     "tags": [
-      "decision:D-011",
-      "kind:launch",
-      "team:growth"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "6384c19f-63b9-4c77-b8a7-73af6d7bcaa7",
-     "text": "Lina Chen said the billing config change is one config flag. | Involving: Lina Chen",
+     "id": "8e972b29-8440-4aa6-ab8b-9d9774197e13",
+     "text": "Lina Chen stated on Slack that the billing change is just one config flag. | Where: Slack | Involving: Lina Chen",
      "type": "world",
      "date": "2024-11-11",
      "document_id": "D-011-proposal",
      "tags": [
       "decision:D-011",
       "kind:launch",
-      "team:growth"
+      "team:growth",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
      ],
      "decision_ids": []
     },
     {
-     "id": "eb8ac864-27d9-423d-bad9-f495b98cb94c",
-     "text": "Estimate: 5 weeks, 80% confident | Involving: Lina Chen",
-     "type": "world",
-     "date": "2024-05-13",
-     "document_id": "D-005-proposal",
-     "tags": [
-      "decision:D-005",
-      "kind:launch",
-      "team:growth"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "c864c9b9-a0c7-43f1-8d95-4b4d15e9f2f6",
-     "text": "D-021 (Buy Amplitude for product analytics) was on-time, estimated 3 weeks, took 3 weeks, slip ratio 1.0x, and went live in 3 weeks. (2025-10-13 00:00: Decision D-021 to buy Amplitude for product analytics was decided on 2025-10-13 by Lina Chen, owner, Growth team, with no spike/trial and no key-person risk; the proposal is to buy Amplitude instead of building an events pipeline.)",
-     "type": "observation",
-     "date": "2025-10-13",
-     "document_id": null,
-     "tags": [
-      "decision:D-021",
-      "kind:buy",
-      "team:growth"
-     ],
-     "decision_ids": [
-      "D-021"
-     ]
-    },
-    {
-     "id": "ae4c4b3c-1f27-4128-96d9-13b9bf47bd2f",
-     "text": "Estimate: 4 weeks, 80% confident for the launch. | When: 2025-11-10 | Involving: Lina Chen",
+     "id": "ede33840-eeae-483d-a345-dc11cb755f5a",
+     "text": "Decision D-022: Ship the redesigned merchant dashboard on Dec 9, 2025, to land before holiday traffic. | When: 2025-11-10 | Involving: Growth Team, Lina Chen | To land before holiday traffic",
      "type": "world",
      "date": "2025-11-10",
      "document_id": "D-022-proposal",
      "tags": [
       "decision:D-022",
       "kind:launch",
-      "team:growth"
+      "team:growth",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
+     ],
+     "decision_ids": [
+      "D-022"
+     ]
+    },
+    {
+     "id": "388b3201-b653-4fbe-9cce-97c79f901171",
+     "text": "Lina Chen is the named owner for Decision D-005 (invoice reminders). | Involving: Lina Chen",
+     "type": "world",
+     "date": "2024-05-13",
+     "document_id": "D-005-proposal",
+     "tags": [
+      "decision:D-005",
+      "kind:launch",
+      "team:growth",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
+     ],
+     "decision_ids": [
+      "D-005"
+     ]
+    },
+    {
+     "id": "5439fb67-28ab-4252-95f3-c8d034f72983",
+     "text": "Lina Chen is the named owner of Decision D-011. | Involving: Lina Chen",
+     "type": "world",
+     "date": "2024-11-11",
+     "document_id": "D-011-proposal",
+     "tags": [
+      "decision:D-011",
+      "kind:launch",
+      "team:growth",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
+     ],
+     "decision_ids": [
+      "D-011"
+     ]
+    },
+    {
+     "id": "2454ce1d-0a78-4344-96b2-a14f14738ae3",
+     "text": "Lina Chen is the named owner of the dashboard redesign launch. | Involving: Lina Chen",
+     "type": "world",
+     "date": "2025-11-10",
+     "document_id": "D-022-proposal",
+     "tags": [
+      "decision:D-022",
+      "kind:launch",
+      "team:growth",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
      ],
      "decision_ids": []
     },
     {
-     "id": "4e5879b3-4d82-4081-9729-277a7661bcee",
-     "text": "Outcome of D-028: result slipped, estimated 10 weeks, took 17 weeks, slip ratio 1.7x. | When: 2026-11-23 | Involving: D-028 project team",
+     "id": "e977d342-03cb-4e00-8f39-3d58cf134616",
+     "text": "The self-serve onboarding is scheduled to ship the week of August 4 2025, early in Q3. | When: 2025-08-04 to 2025-08-10 | Involving: Lina Chen",
      "type": "world",
-     "date": "2026-11-23",
-     "document_id": "D-028-outcome",
+     "date": "2025-08-04",
+     "document_id": "D-017-proposal",
      "tags": [
-      "decision:D-028",
-      "kind:migration",
-      "team:data"
+      "decision:D-017",
+      "kind:launch",
+      "team:growth",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
      ],
-     "decision_ids": [
-      "D-028"
-     ]
+     "decision_ids": []
     },
     {
-     "id": "94dd0688-ea15-4296-bcb7-ddfd1360bc43",
-     "text": "Estimated 3 weeks, took 3 weeks (slip ratio 1.0x) | no delay",
+     "id": "7d7dcf69-f5b0-4937-b254-af5d77593c64",
+     "text": "Outcome of D-027 (Launch Partner API v2) was partial, estimated 3 weeks, took 3 weeks (slip ratio 1.0x), shipped June 25. | When: 2026-07-13",
      "type": "world",
      "date": "2026-07-13",
      "document_id": "D-027-outcome",
      "tags": [
       "decision:D-027",
       "kind:launch",
-      "team:payments"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "90bf647f-e753-495c-864d-f9b021b14915",
-     "text": "Outcome of D-024 (Build an in-house experimentation platform) slipped; estimated 10 weeks, took 19 weeks, slip ratio 1.9x. | When: 2026-07-06 | Involving: D-024",
-     "type": "world",
-     "date": "2026-07-06",
-     "document_id": "D-024-outcome",
-     "tags": [
-      "decision:D-024",
-      "kind:build",
-      "team:growth"
+      "team:payments",
+      "slip:1.0"
      ],
      "decision_ids": [
-      "D-024"
+      "D-027"
      ]
     },
     {
-     "id": "c6d66a5a-d66f-42f9-9f3a-b0841fc754fa",
-     "text": "Outcome of D-020: result slipped, estimated 9 weeks, took 22 weeks (slip ratio 2.4x). | When: 2026-03-09",
+     "id": "6a4f673f-d872-435c-af45-67ce01fe556f",
+     "text": "Decision D-028 (Migrate the analytics warehouse from Redshift to Snowflake) resulted in a slip, taking 17 weeks instead of the estimated 10 weeks (1.7x slip ratio). | When: 2026-11-23",
      "type": "world",
-     "date": "2026-03-09",
-     "document_id": "D-020-outcome",
-     "tags": [
-      "decision:D-020",
-      "kind:migration",
-      "team:platform"
-     ],
-     "decision_ids": [
-      "D-020"
-     ]
-    },
-    {
-     "id": "c743842f-7e8a-4a5e-b9a6-5d6ab9e14b5d",
-     "text": "The outcome of Decision D-014 slipped; it was estimated at 9 weeks but took 17 weeks, a slip ratio of 1.9x.",
-     "type": "observation",
-     "date": "2025-07-21",
-     "document_id": null,
-     "tags": [
-      "decision:D-014",
-      "kind:build",
-      "team:platform"
-     ],
-     "decision_ids": [
-      "D-014"
-     ]
-    },
-    {
-     "id": "45ed6e50-b56b-4adf-be1e-44ad6e4b348e",
-     "text": "Outcome of D-003 migration slipped: estimated 10 weeks, took 21 weeks, slip ratio 2.1x. | When: 2024-08-12 | Project delay due to assumptions failure.",
-     "type": "world",
-     "date": "2024-08-12",
-     "document_id": "D-003-outcome",
-     "tags": [
-      "decision:D-003",
-      "kind:migration",
-      "team:platform"
-     ],
-     "decision_ids": [
-      "D-003"
-     ]
-    },
-    {
-     "id": "50157ae4-5f0a-4477-9712-9d479dc1c4f0",
-     "text": "Decision D-028 was made to migrate the analytics warehouse from Redshift to Snowflake, with Ana Souza as owner, no spike, key\u2011person risk noted, estimate 10 weeks, 80% confidence, and Kofi Mensah, the main warehouse expert, having given notice. | When: 2026-07-13 | Involving: Ana Souza (owner), Kofi Mensah (main warehouse expert), Marcus",
-     "type": "world",
-     "date": "2026-07-13",
-     "document_id": "D-028-proposal",
+     "date": "2026-11-23",
+     "document_id": "D-028-outcome",
      "tags": [
       "decision:D-028",
       "kind:migration",
-      "team:data"
+      "team:data",
+      "slip:1.7"
      ],
      "decision_ids": [
       "D-028"
      ]
     },
     {
-     "id": "4f00f46e-6a24-4029-ac21-2c42ebb519c5",
-     "text": "Decision D-007: Ship multi-currency payouts, decided on 2024-07-15, owner Elena Ortiz, team Payments, type launch, no spike/trial, no key-person risk, proposal to allow payouts in EUR and GBP, planned ship date Sep 23 (last week of Q3) to hit OKR, assumptions FX rate source stable, ship by quarter end for OKR, estimate 10 weeks, 80% confident | When: 2024-07-15 | Involving: Elena Ortiz (owner), Payments team | To ship multi-currency payouts and meet OKR",
+     "id": "951e5c69-8317-486a-8073-091e0c9b7e8a",
+     "text": "Outcome of D-004 (Build an in-house feature flag service): result slipped; estimated 6 weeks, took 11 weeks (slip ratio 1.8x); shipped in 11 weeks. | When: 2024-07-08",
      "type": "world",
-     "date": "2024-07-15",
-     "document_id": "D-007-proposal",
+     "date": "2024-07-08",
+     "document_id": "D-004-outcome",
+     "tags": [
+      "decision:D-004",
+      "kind:build",
+      "team:platform",
+      "slip:1.8"
+     ],
+     "decision_ids": [
+      "D-004"
+     ]
+    },
+    {
+     "id": "bc5d44fe-dc6b-4e44-987b-a0ae150b5dcf",
+     "text": "Decision D-016 (extracting the reporting module from the monolith into a service) resulted in a slip, taking 16 weeks instead of the estimated 8 weeks (2.0x slip ratio). | When: 2025-09-15",
+     "type": "world",
+     "date": "2025-09-15",
+     "document_id": "D-016-outcome",
+     "tags": [
+      "decision:D-016",
+      "kind:migration",
+      "team:data",
+      "slip:2.0"
+     ],
+     "decision_ids": [
+      "D-016"
+     ]
+    },
+    {
+     "id": "3b717922-1f3f-47dc-adf3-542a6eb2bafa",
+     "text": "Decision D-007 (Ship multi-currency payouts) resulted in a partial success, taking 10 weeks as estimated (slip ratio 1.0x). | When: 2024-10-07",
+     "type": "world",
+     "date": "2024-10-07",
+     "document_id": "D-007-outcome",
      "tags": [
       "decision:D-007",
       "kind:launch",
-      "team:payments"
+      "team:payments",
+      "slip:1.0"
      ],
      "decision_ids": [
       "D-007"
      ]
+    },
+    {
+     "id": "201dfdb9-6a47-4fab-b2a6-87d517ec3395",
+     "text": "The program was estimated to take 20 weeks but actually took 22 weeks, a slip ratio of 1.1x. | When: 2025-09-22",
+     "type": "world",
+     "date": "2025-09-22",
+     "document_id": "D-015-outcome",
+     "tags": [
+      "decision:D-015",
+      "kind:process",
+      "team:security",
+      "slip:1.1"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "d66519ed-16cf-4818-bbee-901348f61d5b",
+     "text": "The migration was estimated to take 9 weeks but actually took 22 weeks, a slip ratio of 2.4x | When: 2026-03-09",
+     "type": "world",
+     "date": "2026-03-09",
+     "document_id": "D-020-outcome",
+     "tags": [
+      "decision:D-020",
+      "kind:migration",
+      "team:platform",
+      "slip:2.4"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "7378ea51-5e3c-49c3-894c-343edc6b6ab0",
+     "text": "The project was estimated to take 3 weeks and actually took 3 weeks, slip ratio 1.0x",
+     "type": "world",
+     "date": "2024-12-16",
+     "document_id": "D-011-outcome",
+     "tags": [
+      "decision:D-011",
+      "kind:launch",
+      "team:growth",
+      "slip:1.0"
+     ],
+     "decision_ids": []
     }
    ]
   }
  },
  "premortem:P-C:b0b1ac4374:t0": {
-  "saved_at": "2026-12-18T07:11:10+00:00",
+  "saved_at": "2027-01-01T22:41:26+00:00",
   "payload": {
    "dated": "2027-01-05",
-   "text": "**Summary**\nThe usage-based pricing launch slipped 1.0x its estimate, missing the Dec 18 target. A billing configuration error caused a Sev-1 incident and forced a rollback.\n\n**Timeline**\n*   2026-12-15: Project kickoff with a 3.0-week estimate.\n*   2026-12-22: Development complete; billing config changes deployed to staging.\n*   2026-12-29: Production release triggered a Sev-1 incident due to rate limit exhaustion.\n*   2027-01-05: Rollback executed; post-mortem initiated.\n\n**Root causes**\nThe team assumed the billing config change was trivial, mirroring the false assumption in [D-011]. This led to insufficient testing of partner batch jobs, which hit the rate limit and caused Sev-1 incident INC-2790, similar to the failure in [D-027]. The lack of a spike or trial, consistent with [D-007], meant the system\u2019s limits were unknown until production.\n\n**What we should have done**\nWe should have conducted a spike to validate the rate limit impact on partner batch jobs before committing to the 3.0-week timeline. We should not have treated the billing config change as a single flag without verifying downstream dependencies, as this assumption failed in [D-011]."
+   "text": "**Summary**  \nThe usage\u2011based pricing launch slipped by 1.0x and triggered two Sev\u20111 incidents, forcing a rollback and a 9\u2011day credit\u2011processing backlog. The project missed the December\u202f18 deadline and disrupted January renewals.  \n\n**Timeline**  \n- **2026\u201112\u201115** \u2013 Launch kickoff; Lina\u202fChen owns the change.  \n- **2026\u201112\u201118** \u2013 Planned release; Sev\u20111 incident (INC\u20112301) forces rollback.  \n- **2026\u201112\u201120** \u2013 Second Sev\u20111 incident (INC\u20112304) triggers further rollback.  \n- **2027\u201101\u201102** \u2013 Finance spends 9 days on credits (INC\u20112388); CSV export fails for 1,900 merchants (INC\u20112790).  \n\n**Root causes**  \n- Overconfidence that a single config flag was trivial [D\u2011005, D\u2011007, D\u2011011, D\u2011017, D\u2011022, D\u2011027].  \n- No end\u2011to\u2011end testing for billing\u2011config changes.  \n- Inadequate rollback plan and credit\u2011processing automation.  \n\n**What we should have done**  \n- Conducted a risk assessment and added buffer time.  \n- Implemented automated tests for billing\u2011config changes.  \n- Prepared a rollback and credit workflow before release."
   }
  },
  "improve:P-C:b0b1ac4374:t0": {
-  "saved_at": "2026-12-18T06:32:04+00:00",
+  "saved_at": "2027-01-01T20:42:12+00:00",
   "payload": {
    "proposal": {
     "id": "P-C-v2",
@@ -2624,50 +2778,67 @@
     "team": "Growth",
     "kind": "launch",
     "date": "2026-12-15",
-    "text": "Proposal P-C: Ship usage\u2011based pricing v1 on 2027-01-31\n\nTeam: Growth. Type: launch. Owner: Lina Chen. Backup: Elena Ortiz.\n\nDates:\n- Spike: 2027-01-10 to 2027-01-17 \u2013 Validate usage data collection and payment gateway integration.\n- Development: 2027-01-17 to 2027-01-31 \u2013 Implement billing config changes.\n- Ship: 2027-01-31.\n\nEstimate: 3.0 weeks, 85.0% confident.\n\nScope: Billing config changes only. The launch is scheduled after the holiday freeze and outside the last three weeks of the quarter to allow time for fixes.\n\nThis proposal retains the original goal and scope, keeps Lina Chen as owner, adds a spike, assigns Elena Ortiz as backup, and moves the ship date to 2027-01-31.\n",
-    "predicted_weeks": 3.0,
+    "text": "Ship usage-based pricing v1 on 2027-01-25 so the new rate card is live before the next renewal cycle. Lina Chen owns it. Billing config changes only. Estimate is 4 weeks. Dmitri Volkov serves as backup for Lina Chen. A 1-week spike will be conducted in the first week to validate billing config changes in a staging environment before full rollout.",
+    "predicted_weeks": 4.0,
     "confidence": 85.0
    },
    "with_memory": {
-    "risk_phrases": [],
-    "expected_weeks": 3.0,
-    "p_on_time": 87.5,
-    "verdict": "go_with_changes",
-    "headline": "Not a plain go: D-007, D-011, D-022, D-027 also landed on time, and still caused incidents.",
+    "risk_phrases": [
+     {
+      "phrase": "Dmitri Volkov serves as backup",
+      "decision_id": "D-005",
+      "why": "Backup is on leave from Jan 5, 2027, leaving no support during launch."
+     },
+     {
+      "phrase": "Billing config changes only",
+      "decision_id": "D-005",
+      "why": "Past assumption that billing config is trivial has failed."
+     }
+    ],
+    "expected_weeks": 4.3,
+    "p_on_time": 81.4,
+    "verdict": "stop",
+    "headline": "Backup owner on leave during critical launch window",
     "precedents": [
      {
-      "decision_id": "D-021",
-      "what_happened": "Purchase with one named owner, no spike. Took 1.0x its estimate (on time).",
-      "why_it_matters": "Different kind of work (purchase), shown to compare.",
-      "relation": "contrast",
-      "model_said": "On time, no incidents, 3\u2011week estimate met"
+      "decision_id": "D-005",
+      "what_happened": "Launch with one named owner, no spike. Took 1.0x its estimate (on time).",
+      "why_it_matters": "In the reference class.",
+      "relation": "similar",
+      "model_said": "Lina Chen owned invoice reminders; billing config change assumed trivial but failed."
+     },
+     {
+      "decision_id": "D-027",
+      "what_happened": "Launch with one named owner, no spike. Took 1.0x its estimate (on time). Caused an incident.",
+      "why_it_matters": "In the reference class.",
+      "relation": "similar",
+      "model_said": "Partner API v2 shipped on time (1.0x slip) but caused a Sev-1 incident."
      },
      {
       "decision_id": "D-011",
       "what_happened": "Launch with one named owner, no spike. Took 1.0x its estimate (on time). Caused an incident.",
       "why_it_matters": "In the reference class.",
       "relation": "similar",
-      "model_said": "On time but caused double\u2011applied fee waiver incident"
-     },
-     {
-      "decision_id": "D-028",
-      "what_happened": "Migration with one named owner, no spike, key-person risk. Took 1.7x its estimate (slipped).",
-      "why_it_matters": "Different kind of work (migration), shown to compare.",
-      "relation": "contrast",
-      "model_said": "Slipped 1.7x, key\u2011person risk noted"
+      "model_said": "Shipped but caused 9 days of credit processing issues."
      }
     ],
     "likely_failed_assumptions": [
-     "Billing config change is trivial"
+     "Billing config change is trivial",
+     "Backup owner available during launch"
     ],
     "required_changes": [
-     "D-007, D-011, D-022, D-027 shipped and caused incidents. Pick a ship date with room for fixes, outside the holiday freeze and the last weeks of a quarter."
+     "Replace Dmitri Volkov with an available backup owner",
+     "Extend spike to include production-like load testing"
     ],
     "via": "recall+llm",
+    "conditions_read": {
+     "named_owner": true,
+     "spike": true,
+     "key_person_risk": true
+    },
     "reference_class": {
      "conditions": {
-      "named_owner": true,
-      "key_person_risk": false
+      "named_owner": true
      },
      "kind": "launch",
      "decisions": [
@@ -2699,8 +2870,8 @@
      "median": 1.0,
      "on_time": 6,
      "n": 6,
-     "model_weeks": 3.0,
-     "model_p_on_time": 100.0,
+     "model_weeks": 4.0,
+     "model_p_on_time": 40.0,
      "incidents": [
       "D-007",
       "D-011",
@@ -2709,261 +2880,278 @@
      ]
     },
     "incident_basis": {
-     "D-007": "Two Sev-1 incidents (INC-2301, INC-2304) and a rollback occurred on Sep 26, 2024.",
-     "D-011": "The fee waiver was double-applied to 412 merchants and under-applied to 87 merchants.",
-     "D-022": "CSV export broke for 1,900 merchants after the release.",
-     "D-027": "A partner's batch job hit the rate limit, causing Sev-1 incident INC-2790"
+     "D-007": "Two Sev-1 incidents (INC-2301, INC-2304) occurred and a rollback was performed on September 26, 2024.",
+     "D-011": "Finance spent 9 days processing credits (INC-2388)",
+     "D-022": "CSV export broke for 1,900 merchants on 2025-12-09.",
+     "D-027": "Sev-1 incident (INC-2790) occurred."
     },
-    "verdict_from_history": true,
+    "incidents_on_time": true,
+    "note_adjustment": {
+     "weeks": 0.3,
+     "reason": "Dmitri Volkov is on leave from 2027-01-05 to 2027-04-01.",
+     "notes": [
+      "Dmitri Volkov is on leave from January 5, 2027 to April 1, 2027.",
+      "Dmitri Volkov is on leave from January 5, 2027 to April 1, 2027"
+     ]
+    },
     "cited_ids": [
+     "D-005",
      "D-011",
-     "D-021",
-     "D-028"
-    ],
-    "conditions_read": {
-     "named_owner": true,
-     "spike": true,
-     "key_person_risk": false
-    }
+     "D-027"
+    ]
    },
    "changes": [
-    "Moved ship date to 2027-01-31 to avoid holiday freeze and last quarter weeks",
-    "Added spike from 2027-01-10 to 2027-01-17 for validation",
-    "Assigned Elena Ortiz as backup for Lina Chen",
-    "Kept Lina Chen as owner",
-    "Kept estimate at 3.0 weeks",
-    "Kept scope unchanged"
+    "Moved ship date from 2026-12-18 to 2027-01-25 to avoid the holiday freeze and quarter-end crunch.",
+    "Increased estimate from 3 weeks to 4 weeks to allow room for fixes and buffer.",
+    "Added Dmitri Volkov as backup for Lina Chen.",
+    "Added a 1-week spike to validate billing config changes before launch."
    ],
    "evidence": [
     {
-     "id": "fa77e849-4ff7-4261-9a17-cd95363a5294",
-     "text": "Estimate for the launch is 3 weeks, with 80% confidence",
-     "type": "world",
-     "date": "2026-06-08",
-     "document_id": "D-027-proposal",
-     "tags": [
-      "decision:D-027",
-      "kind:launch",
-      "team:payments"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "3c8ff389-ee36-4977-95b9-fd9ebcb60e88",
-     "text": "Lina Chen said the billing config change is one config flag.",
-     "type": "observation",
-     "date": "2024-11-11",
-     "document_id": null,
-     "tags": [
-      "decision:D-011",
-      "kind:launch",
-      "team:growth"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "6384c19f-63b9-4c77-b8a7-73af6d7bcaa7",
-     "text": "Lina Chen said the billing config change is one config flag. | Involving: Lina Chen",
+     "id": "8e972b29-8440-4aa6-ab8b-9d9774197e13",
+     "text": "Lina Chen stated on Slack that the billing change is just one config flag. | Where: Slack | Involving: Lina Chen",
      "type": "world",
      "date": "2024-11-11",
      "document_id": "D-011-proposal",
      "tags": [
       "decision:D-011",
       "kind:launch",
-      "team:growth"
+      "team:growth",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
      ],
      "decision_ids": []
     },
     {
-     "id": "df013866-c26e-4226-8230-abb3f5e9ec63",
-     "text": "Lina Chen estimates the implementation will take 3 weeks, with 85% confidence.",
-     "type": "observation",
-     "date": "2025-10-13",
-     "document_id": null,
+     "id": "9af3046d-a7cf-46b9-9639-b4b419c9dd1a",
+     "text": "The estimated timeline for the fee waiver is 3 weeks with 85% confidence, based on the assumption that the billing config change is trivial.",
+     "type": "world",
+     "date": "2024-11-11",
+     "document_id": "D-011-proposal",
      "tags": [
-      "decision:D-021",
-      "kind:buy",
-      "team:growth"
+      "decision:D-011",
+      "kind:launch",
+      "team:growth",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
      ],
      "decision_ids": []
     },
     {
-     "id": "069e3397-d8ab-4078-a228-399269a99482",
-     "text": "Lina Chen estimates the implementation will take 3 weeks, with 85% confidence. | Involving: Lina Chen",
+     "id": "50087113-4a7c-43ef-a8b7-8fcb7fa436ba",
+     "text": "Dmitri Volkov is on leave from January 5, 2027 to April 1, 2027. | When: 2027-01-05 to 2027-04-01 | Involving: Dmitri Volkov",
+     "type": "world",
+     "date": "2027-01-05",
+     "document_id": "note-20270101184253586429",
+     "tags": [
+      "source:user"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "556657c1-05e9-42c5-95e6-87837ce240da",
+     "text": "Dmitri Volkov is on leave from January 5, 2027 to April 1, 2027 | Involving: Dmitri Volkov",
+     "type": "world",
+     "date": "2027-01-05",
+     "document_id": "note-20270101185626846108",
+     "tags": [
+      "source:user"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "88f4d253-4701-4654-9bac-11a0be82f148",
+     "text": "The implementation is estimated to take three weeks with 85% confidence. | Involving: Lina Chen (owner), Growth team",
      "type": "world",
      "date": "2025-10-13",
      "document_id": "D-021-proposal",
      "tags": [
       "decision:D-021",
       "kind:buy",
-      "team:growth"
+      "team:growth",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
      ],
      "decision_ids": []
     },
     {
-     "id": "384501b3-c150-417f-943f-0a5374c124f6",
-     "text": "Decision D-011 was made on 2024-11-11 to launch a Black Friday fee waiver for new merchants during Black Friday week. Owner Lina Chen, team Growth, type launch, no spike or trial, no key-person risk, ship date Nov 25, estimate 3 weeks with 85% confidence, assumption billing config change trivial. | When: 2024-11-11 | Involving: Lina Chen (owner), Growth (team)",
-     "type": "world",
-     "date": "2024-11-11",
-     "document_id": "D-011-proposal",
-     "tags": [
-      "decision:D-011",
-      "kind:launch",
-      "team:growth"
-     ],
-     "decision_ids": [
-      "D-011"
-     ]
-    },
-    {
-     "id": "eb8ac864-27d9-423d-bad9-f495b98cb94c",
-     "text": "Estimate: 5 weeks, 80% confident | Involving: Lina Chen",
+     "id": "388b3201-b653-4fbe-9cce-97c79f901171",
+     "text": "Lina Chen is the named owner for Decision D-005 (invoice reminders). | Involving: Lina Chen",
      "type": "world",
      "date": "2024-05-13",
      "document_id": "D-005-proposal",
      "tags": [
       "decision:D-005",
       "kind:launch",
-      "team:growth"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "57915c63-1dee-4e1f-b570-1873b405c00b",
-     "text": "Elena expressed nervousness about billing changes during freeze week. | Involving: Elena",
-     "type": "world",
-     "date": "2024-11-11",
-     "document_id": "D-011-proposal",
-     "tags": [
-      "decision:D-011",
-      "kind:launch",
-      "team:growth"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "4e5879b3-4d82-4081-9729-277a7661bcee",
-     "text": "Outcome of D-028: result slipped, estimated 10 weeks, took 17 weeks, slip ratio 1.7x. | When: 2026-11-23 | Involving: D-028 project team",
-     "type": "world",
-     "date": "2026-11-23",
-     "document_id": "D-028-outcome",
-     "tags": [
-      "decision:D-028",
-      "kind:migration",
-      "team:data"
+      "team:growth",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
      ],
      "decision_ids": [
-      "D-028"
+      "D-005"
      ]
     },
     {
-     "id": "94dd0688-ea15-4296-bcb7-ddfd1360bc43",
-     "text": "Estimated 3 weeks, took 3 weeks (slip ratio 1.0x) | no delay",
+     "id": "28e6e821-072d-4610-8cff-3c218b63a2dc",
+     "text": "Assumption that billing config change is trivial failed",
+     "type": "world",
+     "date": "2024-12-16",
+     "document_id": "D-011-outcome",
+     "tags": [
+      "decision:D-011",
+      "kind:launch",
+      "team:growth",
+      "slip:1.0"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "e977d342-03cb-4e00-8f39-3d58cf134616",
+     "text": "The self-serve onboarding is scheduled to ship the week of August 4 2025, early in Q3. | When: 2025-08-04 to 2025-08-10 | Involving: Lina Chen",
+     "type": "world",
+     "date": "2025-08-04",
+     "document_id": "D-017-proposal",
+     "tags": [
+      "decision:D-017",
+      "kind:launch",
+      "team:growth",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "7d7dcf69-f5b0-4937-b254-af5d77593c64",
+     "text": "Outcome of D-027 (Launch Partner API v2) was partial, estimated 3 weeks, took 3 weeks (slip ratio 1.0x), shipped June 25. | When: 2026-07-13",
      "type": "world",
      "date": "2026-07-13",
      "document_id": "D-027-outcome",
      "tags": [
       "decision:D-027",
       "kind:launch",
-      "team:payments"
+      "team:payments",
+      "slip:1.0"
+     ],
+     "decision_ids": [
+      "D-027"
+     ]
+    },
+    {
+     "id": "6a4f673f-d872-435c-af45-67ce01fe556f",
+     "text": "Decision D-028 (Migrate the analytics warehouse from Redshift to Snowflake) resulted in a slip, taking 17 weeks instead of the estimated 10 weeks (1.7x slip ratio). | When: 2026-11-23",
+     "type": "world",
+     "date": "2026-11-23",
+     "document_id": "D-028-outcome",
+     "tags": [
+      "decision:D-028",
+      "kind:migration",
+      "team:data",
+      "slip:1.7"
+     ],
+     "decision_ids": [
+      "D-028"
+     ]
+    },
+    {
+     "id": "951e5c69-8317-486a-8073-091e0c9b7e8a",
+     "text": "Outcome of D-004 (Build an in-house feature flag service): result slipped; estimated 6 weeks, took 11 weeks (slip ratio 1.8x); shipped in 11 weeks. | When: 2024-07-08",
+     "type": "world",
+     "date": "2024-07-08",
+     "document_id": "D-004-outcome",
+     "tags": [
+      "decision:D-004",
+      "kind:build",
+      "team:platform",
+      "slip:1.8"
+     ],
+     "decision_ids": [
+      "D-004"
+     ]
+    },
+    {
+     "id": "bc5d44fe-dc6b-4e44-987b-a0ae150b5dcf",
+     "text": "Decision D-016 (extracting the reporting module from the monolith into a service) resulted in a slip, taking 16 weeks instead of the estimated 8 weeks (2.0x slip ratio). | When: 2025-09-15",
+     "type": "world",
+     "date": "2025-09-15",
+     "document_id": "D-016-outcome",
+     "tags": [
+      "decision:D-016",
+      "kind:migration",
+      "team:data",
+      "slip:2.0"
+     ],
+     "decision_ids": [
+      "D-016"
+     ]
+    },
+    {
+     "id": "3b717922-1f3f-47dc-adf3-542a6eb2bafa",
+     "text": "Decision D-007 (Ship multi-currency payouts) resulted in a partial success, taking 10 weeks as estimated (slip ratio 1.0x). | When: 2024-10-07",
+     "type": "world",
+     "date": "2024-10-07",
+     "document_id": "D-007-outcome",
+     "tags": [
+      "decision:D-007",
+      "kind:launch",
+      "team:payments",
+      "slip:1.0"
+     ],
+     "decision_ids": [
+      "D-007"
+     ]
+    },
+    {
+     "id": "201dfdb9-6a47-4fab-b2a6-87d517ec3395",
+     "text": "The program was estimated to take 20 weeks but actually took 22 weeks, a slip ratio of 1.1x. | When: 2025-09-22",
+     "type": "world",
+     "date": "2025-09-22",
+     "document_id": "D-015-outcome",
+     "tags": [
+      "decision:D-015",
+      "kind:process",
+      "team:security",
+      "slip:1.1"
      ],
      "decision_ids": []
     },
     {
-     "id": "90bf647f-e753-495c-864d-f9b021b14915",
-     "text": "Outcome of D-024 (Build an in-house experimentation platform) slipped; estimated 10 weeks, took 19 weeks, slip ratio 1.9x. | When: 2026-07-06 | Involving: D-024",
-     "type": "world",
-     "date": "2026-07-06",
-     "document_id": "D-024-outcome",
-     "tags": [
-      "decision:D-024",
-      "kind:build",
-      "team:growth"
-     ],
-     "decision_ids": [
-      "D-024"
-     ]
-    },
-    {
-     "id": "c864c9b9-a0c7-43f1-8d95-4b4d15e9f2f6",
-     "text": "D-021 (Buy Amplitude for product analytics) was on-time, estimated 3 weeks, took 3 weeks, slip ratio 1.0x, and went live in 3 weeks. (2025-10-13 00:00: Decision D-021 to buy Amplitude for product analytics was decided on 2025-10-13 by Lina Chen, owner, Growth team, with no spike/trial and no key-person risk; the proposal is to buy Amplitude instead of building an events pipeline.)",
-     "type": "observation",
-     "date": "2025-10-13",
-     "document_id": null,
-     "tags": [
-      "decision:D-021",
-      "kind:buy",
-      "team:growth"
-     ],
-     "decision_ids": [
-      "D-021"
-     ]
-    },
-    {
-     "id": "c6d66a5a-d66f-42f9-9f3a-b0841fc754fa",
-     "text": "Outcome of D-020: result slipped, estimated 9 weeks, took 22 weeks (slip ratio 2.4x). | When: 2026-03-09",
+     "id": "d66519ed-16cf-4818-bbee-901348f61d5b",
+     "text": "The migration was estimated to take 9 weeks but actually took 22 weeks, a slip ratio of 2.4x | When: 2026-03-09",
      "type": "world",
      "date": "2026-03-09",
      "document_id": "D-020-outcome",
      "tags": [
       "decision:D-020",
       "kind:migration",
-      "team:platform"
+      "team:platform",
+      "slip:2.4"
      ],
-     "decision_ids": [
-      "D-020"
-     ]
+     "decision_ids": []
     },
     {
-     "id": "c743842f-7e8a-4a5e-b9a6-5d6ab9e14b5d",
-     "text": "The outcome of Decision D-014 slipped; it was estimated at 9 weeks but took 17 weeks, a slip ratio of 1.9x.",
-     "type": "observation",
-     "date": "2025-07-21",
-     "document_id": null,
-     "tags": [
-      "decision:D-014",
-      "kind:build",
-      "team:platform"
-     ],
-     "decision_ids": [
-      "D-014"
-     ]
-    },
-    {
-     "id": "45ed6e50-b56b-4adf-be1e-44ad6e4b348e",
-     "text": "Outcome of D-003 migration slipped: estimated 10 weeks, took 21 weeks, slip ratio 2.1x. | When: 2024-08-12 | Project delay due to assumptions failure.",
+     "id": "7378ea51-5e3c-49c3-894c-343edc6b6ab0",
+     "text": "The project was estimated to take 3 weeks and actually took 3 weeks, slip ratio 1.0x",
      "type": "world",
-     "date": "2024-08-12",
-     "document_id": "D-003-outcome",
+     "date": "2024-12-16",
+     "document_id": "D-011-outcome",
      "tags": [
-      "decision:D-003",
-      "kind:migration",
-      "team:platform"
+      "decision:D-011",
+      "kind:launch",
+      "team:growth",
+      "slip:1.0"
      ],
-     "decision_ids": [
-      "D-003"
-     ]
-    },
-    {
-     "id": "50157ae4-5f0a-4477-9712-9d479dc1c4f0",
-     "text": "Decision D-028 was made to migrate the analytics warehouse from Redshift to Snowflake, with Ana Souza as owner, no spike, key\u2011person risk noted, estimate 10 weeks, 80% confidence, and Kofi Mensah, the main warehouse expert, having given notice. | When: 2026-07-13 | Involving: Ana Souza (owner), Kofi Mensah (main warehouse expert), Marcus",
-     "type": "world",
-     "date": "2026-07-13",
-     "document_id": "D-028-proposal",
-     "tags": [
-      "decision:D-028",
-      "kind:migration",
-      "team:data"
-     ],
-     "decision_ids": [
-      "D-028"
-     ]
+     "decision_ids": []
     }
    ]
   }
  },
  "reconsider:P-A:ffb73d42b4:t1": {
-  "saved_at": "2026-12-18T06:39:59+00:00",
+  "saved_at": "2027-01-02T02:43:48+00:00",
   "payload": {
    "proposal": {
     "id": "P-A",
@@ -2976,79 +3164,73 @@
     "confidence": 85.0
    },
    "with_memory": {
-    "risk_phrases": [],
-    "expected_weeks": 31.0,
-    "p_on_time": 14.5,
+    "risk_phrases": [
+     {
+      "phrase": "skipping a spike",
+      "decision_id": "D-028",
+      "why": "Skipping spikes in migrations has historically led to 1.7x-2.4x slippage."
+     },
+     {
+      "phrase": "The Platform team will take it on",
+      "decision_id": "D-020",
+      "why": "Lack of a named owner in Platform team migrations correlates with higher slip ratios and incidents."
+     },
+     {
+      "phrase": "Dmitri Volkov is the only engineer",
+      "decision_id": "D-028",
+      "why": "Key-person risk without backup has been a primary driver of failed assumptions and slippage."
+     }
+    ],
+    "expected_weeks": 30.4,
+    "p_on_time": 14.8,
     "verdict": "stop",
-    "headline": "Proposal P-A: Move billing events to new event-driven architecture \u2013 high risk due to key\u2011person dependency and lack of spike",
+    "headline": "Proposal repeats the exact conditions of the worst historical slip (2.4x) and the incident-prone Kafka migration (D-020).",
     "precedents": [
      {
       "decision_id": "D-020",
       "what_happened": "Migration with no single named owner, no spike, key-person risk. Took 2.4x its estimate (slipped). Caused an incident.",
       "why_it_matters": "In the reference class.",
       "relation": "similar",
-      "model_said": "Migrated event bus to Confluent, no spike, key\u2011person risk noted, landed on time but caused incident (silent message drop)"
-     },
-     {
-      "decision_id": "D-003",
-      "what_happened": "Migration with no single named owner, no spike, key-person risk. Took 2.1x its estimate (slipped). Caused an incident.",
-      "why_it_matters": "In the reference class.",
-      "relation": "similar",
-      "model_said": "Migrated search pipeline, no spike, key\u2011person risk noted, landed on time but caused data corruption incident"
-     },
-     {
-      "decision_id": "D-004",
-      "what_happened": "Build with one named owner, no spike, key-person risk. Took 1.8x its estimate (slipped).",
-      "why_it_matters": "Different kind of work (build), shown to compare.",
-      "relation": "contrast",
-      "model_said": "Built in\u2011house feature flag service, no spike, key\u2011person risk noted, slipped 1.8x"
-     },
-     {
-      "decision_id": "D-014",
-      "what_happened": "Build with no single named owner, no spike, key-person risk. Took 1.9x its estimate (slipped).",
-      "why_it_matters": "Different kind of work (build), shown to compare.",
-      "relation": "contrast",
-      "model_said": "Rewrote notification service, no spike, key\u2011person risk noted, landed on time with no incident"
-     },
-     {
-      "decision_id": "D-016",
-      "what_happened": "Migration with no single named owner, no spike. Took 2.0x its estimate (slipped).",
-      "why_it_matters": "Same kind of work, but it had no key-person risk.",
-      "relation": "contrast",
-      "model_said": "Extracted reporting module, no spike, no key\u2011person risk, landed on time with no incident"
-     },
-     {
-      "decision_id": "D-026",
-      "what_happened": "Migration with one named owner, a spike first. Took 1.2x its estimate (slipped).",
-      "why_it_matters": "Same kind of work, but it had one named owner, a spike first, no key-person risk.",
-      "relation": "contrast",
-      "model_said": "Migrated auth sessions, had spike, no key\u2011person risk, slipped 1.2x"
-     },
-     {
-      "decision_id": "D-024",
-      "what_happened": "Build with one named owner, no spike, key-person risk. Took 1.9x its estimate (slipped).",
-      "why_it_matters": "Different kind of work (build), shown to compare.",
-      "relation": "contrast",
-      "model_said": "Built experimentation platform, had spike, no key\u2011person risk, slipped 1.9x"
+      "model_said": "Migrated event bus to managed Confluent; caused INC-2544 where consumers dropped messages for 6 days."
      },
      {
       "decision_id": "D-028",
       "what_happened": "Migration with one named owner, no spike, key-person risk. Took 1.7x its estimate (slipped).",
       "why_it_matters": "Same kind of work, but it had one named owner.",
       "relation": "contrast",
-      "model_said": "Migrated analytics warehouse, no spike, key\u2011person risk noted, slipped 1.7x"
+      "model_said": "Migrated analytics warehouse; slipped 1.7x (17 weeks vs 10) due to no spike and key-person risk."
+     },
+     {
+      "decision_id": "D-003",
+      "what_happened": "Migration with no single named owner, no spike, key-person risk. Took 2.1x its estimate (slipped). Caused an incident.",
+      "why_it_matters": "In the reference class.",
+      "relation": "similar",
+      "model_said": "Migrated search pipeline; slipped 2.1x (21 weeks vs 10) and caused INC-2217 (data corruption)."
+     },
+     {
+      "decision_id": "D-026",
+      "what_happened": "Migration with one named owner, a spike first. Took 1.2x its estimate (slipped).",
+      "why_it_matters": "Same kind of work, but it had one named owner, a spike first, no key-person risk.",
+      "relation": "contrast",
+      "model_said": "Migrated auth sessions; slipped 1.2x (7 weeks vs 6) but included a spike and named owner (Dmitri Volkov)."
      }
     ],
     "likely_failed_assumptions": [
-     "Design doc is solid enough to skip spike",
-     "Dmitri Volkov alone can handle event bus changes"
+     "The design doc is solid enough to skip a spike",
+     "Dmitri Volkov is available and sufficient as the sole engineer",
+     "The new schema registry will not introduce consumer compatibility issues"
     ],
     "required_changes": [
-     "Add a spike to validate design",
-     "Assign a named owner to reduce key\u2011person risk",
-     "Engage additional engineers or vendor support"
+     "Conduct a 1-week spike to validate schema registry compatibility and consumer behavior",
+     "Assign a named owner other than just 'Platform team'",
+     "Identify a backup engineer for the event bus to mitigate key-person risk"
     ],
     "via": "recall+llm",
+    "conditions_read": {
+     "named_owner": false,
+     "spike": false,
+     "key_person_risk": true
+    },
     "reference_class": {
      "conditions": {
       "named_owner": false,
@@ -3069,274 +3251,287 @@
      "median": 2.25,
      "on_time": 0,
      "n": 2,
-     "model_weeks": 8.0,
-     "model_p_on_time": 25.0,
+     "model_weeks": 16.0,
+     "model_p_on_time": 15.0,
      "incidents": [
       "D-003",
       "D-020"
      ]
     },
     "incident_basis": {
-     "D-020": "Two consumers silently dropped messages for 6 days (INC-2544).",
-     "D-003": "Dual-write corrupted 3% of documents in week 9 (INC-2217)."
+     "D-020": "Two consumers silently dropped messages for 6 days (INC-2544)",
+     "D-003": "Dual-write corrupted 3% of documents in week 9 of the migration, recorded as incident INC-2217."
     },
+    "incidents_on_time": false,
     "cited_ids": [
      "D-003",
-     "D-004",
-     "D-014",
-     "D-016",
      "D-020",
-     "D-024",
      "D-026",
      "D-028"
     ],
     "note_adjustment": {
-     "weeks": 13.0,
-     "reason": "Dmitri Volkov is on leave from 2027-01-05 to 2027-04-01, which overlaps the project duration.",
+     "weeks": 12.4,
+     "reason": "Dmitri Volkov will be away from 2027-01-05 to 2027-04-01.",
      "notes": [
-      "Dmitri Volkov is on leave from 2027-01-05 to 2027-04-01"
+      "Dmitri Volkov is on leave from January 5, 2027 to April 1, 2027."
      ]
     },
     "before_note": {
      "expected_weeks": 18.0,
      "p_on_time": 25.0
-    },
-    "conditions_read": {
-     "named_owner": false,
-     "spike": false,
-     "key_person_risk": true
     }
    },
    "evidence": [
     {
-     "id": "90173200-1768-4171-b1bc-8c2ab493da1b",
-     "text": "Decision D-020: Migrate event bus from self-hosted Kafka to managed Confluent, decided on 2025-09-22, Platform team owns it, no spike/trial, key-person risk noted, estimate 9 weeks, 85% confident, assumptions: Kafka is Kafka, no spike; consumers need no code changes. | When: Monday, September 22, 2025 | Involving: Platform team",
+     "id": "bcb943bf-2dcd-41fd-b7f6-3cd816741941",
+     "text": "The migration is estimated to take 9 weeks with 85% confidence, and no spike or trial will be conducted. | Involving: Platform team | Assumption that 'Kafka is Kafka' and consumers need no code changes.",
      "type": "world",
      "date": "2025-09-22",
      "document_id": "D-020-proposal",
      "tags": [
       "decision:D-020",
       "kind:migration",
-      "team:platform"
+      "team:platform",
+      "named_owner:no",
+      "spike:no",
+      "key_person_risk:yes"
      ],
-     "decision_ids": [
-      "D-020"
-     ]
+     "decision_ids": []
     },
     {
-     "id": "05867d7f-57f8-42a6-a561-7914d91c1607",
-     "text": "Decision D-026: Migrate auth sessions from the database to Redis, decided on 2026-04-13, owned by Dmitri Volkov, Platform team, spike trial before committing, key-person risk not noted, estimate 6 weeks with 75% confidence, one-week spike first, assumption that Session TTL semantics match. | When: 2026-04-13 | Involving: Dmitri Volkov, Platform team",
+     "id": "f2c10e26-f9f6-4e4a-ad23-a85d22d67e24",
+     "text": "A one\u2011week spike will be conducted before committing to the migration. | Involving: Platform team",
      "type": "world",
      "date": "2026-04-13",
      "document_id": "D-026-proposal",
      "tags": [
       "decision:D-026",
       "kind:migration",
-      "team:platform"
-     ],
-     "decision_ids": [
-      "D-026"
-     ]
-    },
-    {
-     "id": "54164902-b95e-46ca-9537-c4cbc1df0561",
-     "text": "Decision D-016: extract the reporting module from the monolith into a service, type migration, decided on 2025-05-12 by the Data team with Platform and Data jointly owning the work, no spike or key-person risk, proposal to split reporting out of the monolith with shared work, assumptions that reporting has clean boundaries and shared ownership works, estimate 8 weeks with 80% confidence. | When: 2025-05-12 | Involving: Data team, Platform team",
-     "type": "world",
-     "date": "2025-05-12",
-     "document_id": "D-016-proposal",
-     "tags": [
-      "decision:D-016",
-      "kind:migration",
-      "team:data"
-     ],
-     "decision_ids": [
-      "D-016"
-     ]
-    },
-    {
-     "id": "85052d42-086e-4e4e-9068-a19923664e66",
-     "text": "Dmitri Volkov is on leave from 2027-01-05 to 2027-04-01 | When: 2027-01-05 to 2027-04-01 | Involving: Dmitri Volkov",
-     "type": "world",
-     "date": "2027-01-05",
-     "document_id": "note-20261218063922622971",
-     "tags": [
-      "source:user"
+      "team:platform",
+      "named_owner:yes",
+      "spike:yes",
+      "key_person_risk:no"
      ],
      "decision_ids": []
     },
     {
-     "id": "54956662-b5f6-4222-a07d-12f53cf0bb1d",
-     "text": "Dmitri reported that the spike showed TTL rounding differs by 1 second, which was handled in code. | Involving: Dmitri Volkov",
-     "type": "world",
-     "date": "2026-04-13",
-     "document_id": "D-026-proposal",
-     "tags": [
-      "decision:D-026",
-      "kind:migration",
-      "team:platform"
-     ],
-     "decision_ids": []
-    },
-    {
-     "id": "3b9af380-4534-4d94-8d2a-aeddf962e435",
-     "text": "Decision D-003: Migrate search pipeline from Elasticsearch 6 to OpenSearch with new ingestion, no spike or trial, key-person risk noted, APIs compatible, dual-write simple, schema registry reused; decision made by Platform team on 2024-03-04 | When: 2024-03-04 | Involving: Platform team | Elasticsearch 6 reaches end of life",
+     "id": "bc74f55d-dbc8-4fed-897d-2a5c111b6db9",
+     "text": "The migration is estimated to take 10 weeks with 85% confidence. | Involving: Platform team",
      "type": "world",
      "date": "2024-03-04",
      "document_id": "D-003-proposal",
      "tags": [
       "decision:D-003",
       "kind:migration",
-      "team:platform"
-     ],
-     "decision_ids": [
-      "D-003"
-     ]
-    },
-    {
-     "id": "792e0559-e935-40e8-9e4e-f2518f6bcfc2",
-     "text": "Assumptions: rewrite is a straight port and existing tests cover behavior; estimate 9 weeks, 80% confident | When: 2025-03-10 | Involving: Platform team",
-     "type": "world",
-     "date": "2025-03-10",
-     "document_id": "D-014-proposal",
-     "tags": [
-      "decision:D-014",
-      "kind:build",
-      "team:platform"
+      "team:platform",
+      "named_owner:no",
+      "spike:no",
+      "key_person_risk:yes"
      ],
      "decision_ids": []
     },
     {
-     "id": "0056c927-7edf-406b-90ad-536f612a7afa",
-     "text": "Decision D-014: rewrite notification service in Go, decided on 2025-03-10, Platform team owns it, no named owner, no spike, key-person risk noted | When: 2025-03-10 | Involving: Platform team | for performance",
+     "id": "e03e7a8f-3f5c-48fc-b60c-4c767594ad15",
+     "text": "Decision D-026 was made on 2026-04-13 to migrate authentication sessions from the database to Redis. | When: 2026-04-13 | Involving: Platform team, Dmitri Volkov",
+     "type": "world",
+     "date": "2026-04-13",
+     "document_id": "D-026-proposal",
+     "tags": [
+      "decision:D-026",
+      "kind:migration",
+      "team:platform",
+      "named_owner:yes",
+      "spike:yes",
+      "key_person_risk:no"
+     ],
+     "decision_ids": [
+      "D-026"
+     ]
+    },
+    {
+     "id": "926aecea-c945-47fb-8842-f4d0804d6aaa",
+     "text": "The rewrite is estimated to take 9 weeks with 80% confidence, assuming it is a straight port and existing tests cover behavior. | Involving: Platform team | Planning constraints",
      "type": "world",
      "date": "2025-03-10",
      "document_id": "D-014-proposal",
      "tags": [
       "decision:D-014",
       "kind:build",
-      "team:platform"
+      "team:platform",
+      "named_owner:no",
+      "spike:no",
+      "key_person_risk:yes"
      ],
-     "decision_ids": [
-      "D-014"
-     ]
+     "decision_ids": []
     },
     {
-     "id": "4e5879b3-4d82-4081-9729-277a7661bcee",
-     "text": "Outcome of D-028: result slipped, estimated 10 weeks, took 17 weeks, slip ratio 1.7x. | When: 2026-11-23 | Involving: D-028 project team",
+     "id": "21ea1d65-b946-47d6-991b-218e569099c5",
+     "text": "Decision D-020: Migrate the event bus from self-hosted Kafka to managed Confluent, owned by the Platform team. | When: 2025-09-22 | Involving: Platform team",
      "type": "world",
-     "date": "2026-11-23",
-     "document_id": "D-028-outcome",
+     "date": "2025-09-22",
+     "document_id": "D-020-proposal",
      "tags": [
-      "decision:D-028",
+      "decision:D-020",
       "kind:migration",
-      "team:data"
+      "team:platform",
+      "named_owner:no",
+      "spike:no",
+      "key_person_risk:yes"
      ],
      "decision_ids": [
-      "D-028"
+      "D-020"
      ]
     },
     {
-     "id": "90bf647f-e753-495c-864d-f9b021b14915",
-     "text": "Outcome of D-024 (Build an in-house experimentation platform) slipped; estimated 10 weeks, took 19 weeks, slip ratio 1.9x. | When: 2026-07-06 | Involving: D-024",
+     "id": "917ca240-7971-4b9e-beb4-27ae0d7c766b",
+     "text": "Dmitri Volkov is on leave from January 5, 2027 to April 1, 2027. | When: 2027-01-05 to 2027-04-01 | Involving: Dmitri Volkov",
      "type": "world",
-     "date": "2026-07-06",
-     "document_id": "D-024-outcome",
+     "date": "2027-01-05",
+     "document_id": "note-20270102024322069513",
      "tags": [
-      "decision:D-024",
-      "kind:build",
-      "team:growth"
+      "source:user"
      ],
-     "decision_ids": [
-      "D-024"
-     ]
+     "decision_ids": []
     },
     {
-     "id": "69f35cbf-a6b0-44ff-b2cf-cade1afc6402",
-     "text": "D-026 migration took 7 weeks, exceeding the 6-week estimate by 1 week (slip ratio 1.2x)",
+     "id": "ca2d8221-5d67-4aaa-bf0c-ac34d5fd6108",
+     "text": "Lesson learned: assigning a named owner and conducting a spike works for the Platform team as well.",
      "type": "world",
      "date": "2026-06-15",
      "document_id": "D-026-outcome",
      "tags": [
       "decision:D-026",
       "kind:migration",
-      "team:platform"
-     ],
-     "decision_ids": [
-      "D-026"
-     ]
-    },
-    {
-     "id": "94dd0688-ea15-4296-bcb7-ddfd1360bc43",
-     "text": "Estimated 3 weeks, took 3 weeks (slip ratio 1.0x) | no delay",
-     "type": "world",
-     "date": "2026-07-13",
-     "document_id": "D-027-outcome",
-     "tags": [
-      "decision:D-027",
-      "kind:launch",
-      "team:payments"
+      "team:platform",
+      "slip:1.2"
      ],
      "decision_ids": []
     },
     {
-     "id": "001f4d35-b795-491d-a8ec-94a2d8442908",
-     "text": "The D-026 migration took 7 weeks, exceeding the 6-week estimate by 1 week (slip ratio 1.2x).",
-     "type": "observation",
+     "id": "6a4f673f-d872-435c-af45-67ce01fe556f",
+     "text": "Decision D-028 (Migrate the analytics warehouse from Redshift to Snowflake) resulted in a slip, taking 17 weeks instead of the estimated 10 weeks (1.7x slip ratio). | When: 2026-11-23",
+     "type": "world",
+     "date": "2026-11-23",
+     "document_id": "D-028-outcome",
+     "tags": [
+      "decision:D-028",
+      "kind:migration",
+      "team:data",
+      "slip:1.7"
+     ],
+     "decision_ids": [
+      "D-028"
+     ]
+    },
+    {
+     "id": "3a065638-47af-487d-b2cc-246063672b71",
+     "text": "The migration of auth sessions from the database to Redis (decision D-026) took 7 weeks, one week longer than the estimated 6 weeks, resulting in a slip ratio of 1.2x.",
+     "type": "world",
      "date": "2026-06-15",
-     "document_id": null,
+     "document_id": "D-026-outcome",
      "tags": [
       "decision:D-026",
       "kind:migration",
-      "team:platform"
+      "team:platform",
+      "slip:1.2"
      ],
      "decision_ids": [
       "D-026"
      ]
     },
     {
-     "id": "0ce5ef37-fed2-4e8c-bb23-bbd9162398c4",
-     "text": "The outcome of D-004 (Build an in-house feature flag service) slipped from an estimated 6 weeks to 11 weeks, a slip ratio of 1.8x. (2024-04-08 00:00: Decision D-004: Build an in-house feature flag service decided on 2024-04-08 by Platform team, owner Priya Raman, no spike/trial, key-person risk noted, estimate 6 weeks, 80% confident, assumptions: needs simple, targeting rules small problem, 6 weeks enough, LaunchDarkly costs $60k/yr, Priya will lead, others will help.)",
-     "type": "observation",
-     "date": "2024-04-08",
-     "document_id": null,
+     "id": "d66519ed-16cf-4818-bbee-901348f61d5b",
+     "text": "The migration was estimated to take 9 weeks but actually took 22 weeks, a slip ratio of 2.4x | When: 2026-03-09",
+     "type": "world",
+     "date": "2026-03-09",
+     "document_id": "D-020-outcome",
      "tags": [
-      "decision:D-004",
-      "kind:build",
-      "team:platform"
+      "decision:D-020",
+      "kind:migration",
+      "team:platform",
+      "slip:2.4"
      ],
-     "decision_ids": [
-      "D-004"
-     ]
+     "decision_ids": []
     },
     {
-     "id": "45ed6e50-b56b-4adf-be1e-44ad6e4b348e",
-     "text": "Outcome of D-003 migration slipped: estimated 10 weeks, took 21 weeks, slip ratio 2.1x. | When: 2024-08-12 | Project delay due to assumptions failure.",
+     "id": "52354cde-a6f6-43ce-bf5a-f6b8cae62657",
+     "text": "Failed assumptions for the migration included that SQL was close enough and that Kofi's notes were sufficient. | Involving: Kofi",
+     "type": "world",
+     "date": "2026-11-23",
+     "document_id": "D-028-outcome",
+     "tags": [
+      "decision:D-028",
+      "kind:migration",
+      "team:data",
+      "slip:1.7"
+     ],
+     "decision_ids": []
+    },
+    {
+     "id": "df560394-0eec-4845-8b40-7372c45f4315",
+     "text": "Decision D-003 (Migrate search pipeline from Elasticsearch 6 to OpenSearch with new ingestion) resulted in a slip, taking 21 weeks against an estimated 10 weeks (2.1x slip ratio). | When: 2024-08-12",
      "type": "world",
      "date": "2024-08-12",
      "document_id": "D-003-outcome",
      "tags": [
       "decision:D-003",
       "kind:migration",
-      "team:platform"
+      "team:platform",
+      "slip:2.1"
      ],
      "decision_ids": [
       "D-003"
      ]
     },
     {
-     "id": "50157ae4-5f0a-4477-9712-9d479dc1c4f0",
-     "text": "Decision D-028 was made to migrate the analytics warehouse from Redshift to Snowflake, with Ana Souza as owner, no spike, key\u2011person risk noted, estimate 10 weeks, 80% confidence, and Kofi Mensah, the main warehouse expert, having given notice. | When: 2026-07-13 | Involving: Ana Souza (owner), Kofi Mensah (main warehouse expert), Marcus",
+     "id": "33549702-fbc8-4fcb-b398-f90e79b6fdae",
+     "text": "Decision D-028: Migrate the analytics warehouse from Redshift to Snowflake, decided on 2026-07-13, owned by Ana Souza, with no spike, key\u2011person risk noted, estimate 10 weeks, 80% confident, assumptions that SQL dialects are close enough and Kofi's notes suffice for handoff. | When: 2026-07-13 | Involving: Ana Souza, Data team",
      "type": "world",
      "date": "2026-07-13",
      "document_id": "D-028-proposal",
      "tags": [
       "decision:D-028",
       "kind:migration",
-      "team:data"
+      "team:data",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:yes"
      ],
      "decision_ids": [
       "D-028"
      ]
+    },
+    {
+     "id": "38cd79b6-a640-4bdc-b15e-7bc0159826e7",
+     "text": "Decision D-017 to launch self-serve onboarding was made, assigning Lina Chen as owner, with the Growth team responsible, and noting no spike or key-person risk. | When: 2025-06-16 | Involving: Lina Chen (owner), Growth team | to let merchants onboard without sales",
+     "type": "world",
+     "date": "2025-06-16",
+     "document_id": "D-017-proposal",
+     "tags": [
+      "decision:D-017",
+      "kind:launch",
+      "team:growth",
+      "named_owner:yes",
+      "spike:no",
+      "key_person_risk:no"
+     ],
+     "decision_ids": [
+      "D-017"
+     ]
+    },
+    {
+     "id": "b8108494-6dac-4d89-8cfd-752acf47eca0",
+     "text": "Lesson learned: lack of owner, no spike, and a departing key person caused the worst slip | When: 2026-03-09",
+     "type": "world",
+     "date": "2026-03-09",
+     "document_id": "D-020-outcome",
+     "tags": [
+      "decision:D-020",
+      "kind:migration",
+      "team:platform",
+      "slip:2.4"
+     ],
+     "decision_ids": []
     }
    ]
   }

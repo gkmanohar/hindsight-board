@@ -89,7 +89,7 @@ The billing-event migration that opened this post: the Platform team will "take 
 
 Every number on the card shows its working, and the card also says what the model alone would have said.
 
-A purchase gets the opposite answer. *Buy a managed secrets vault, Tom Becker owns the rollout, 3 weeks* lands in the class of four past purchases. Three took exactly their estimate and one took 1.2x, so the board says go. I care about this case as much as the migration. A memory system that only ever predicts slips is a pessimist, not a forecaster.
+A purchase gets the opposite answer. *Buy a managed secrets vault, Tom Becker owns the rollout, 3 weeks* lands in the class of five past purchases. Four took exactly their estimate and one took 1.2x, so the board says go. I care about this case as much as the migration. A memory system that only ever predicts slips is a pessimist, not a forecaster.
 
 The rewrite button tests the method from the other side. It asks the model to rewrite the migration the way past projects landed on time: Dmitri Volkov owns it, a backup is named, a one-week spike comes first. The rewrite then goes through the same checks. It now matches six past migrations with a spike and one owner, which took 1.1x to 1.2x. The on-time chance goes from 25% to 62.5%. Same goal, different conditions, and memory says those conditions work.
 
