@@ -130,7 +130,7 @@ def test_every_run_calls_load_so_old_memory_gets_exact_tags(sd, monkeypatch, cap
     monkeypatch.setattr(sd, "post", lambda url, **k: posts.append(url) or {"retained_documents": 0, "tags_added": 56})
     monkeypatch.setattr(sd, "get", lambda url, **k: {"stored": 125})
     sd.load_memory()
-    assert posts == [f"{sd.API}/api/seed"]
+    assert posts == [f"{sd.API}/api/forget-notes", f"{sd.API}/api/seed"]
     assert "added exact tags to 56" in capsys.readouterr().out
 
 

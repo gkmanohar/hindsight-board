@@ -522,3 +522,22 @@ def test_a_slow_note_never_holds_the_stage_and_ask_again_uses_the_saved_answer(m
     main.unread_notes[0].result(timeout=10)
     assert c.post("/api/reconsider", json={"proposal": p, "with_memory": shown}).json()["source"] == "live"
     assert c.post("/api/forget-notes").json()["forgotten"] and not main.unread_notes
+
+
+def test_forget_removes_notes_left_by_earlier_runs_and_the_stage_check_flags_them(monkeypatch):
+    """A note that finished loading after it was forgotten (Groq slow), or one from an earlier run,
+    would change every forecast. Forget removes every note in memory, and the stage check shows any left."""
+    from datetime import datetime
+    from app.memory import FakeStore
+    store = FakeStore()
+    store.retain(main.config.MAIN_BANK, "Decision D-001 ...", context="x", timestamp=datetime(2024, 1, 1), document_id="D-001-proposal", tags=[])
+    store.retain(main.config.MAIN_BANK, "Dmitri Volkov is on leave", context="note", timestamp=datetime(2027, 1, 1),
+                 document_id="note-20270101000000", tags=["source:user"])
+    monkeypatch.setattr(main, "store", store)
+    monkeypatch.setattr(main, "OFFLINE", False)
+    c = TestClient(main.app)
+    main.taught_docs.clear()  # this run taught nothing: the note is from an earlier one
+    assert c.get("/api/preflight").json()["checks"]["taught_notes"].startswith("FAIL 1 taught note")
+    assert c.post("/api/forget-notes").json()["forgotten"]
+    assert [d["id"] for d in store.documents(main.config.MAIN_BANK)] == ["D-001-proposal"]
+    assert "taught_notes" not in c.get("/api/preflight").json()["checks"]

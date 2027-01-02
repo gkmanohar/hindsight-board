@@ -321,6 +321,9 @@ def groq_budget(key: str) -> dict[str, int]:
 
 def load_memory() -> None:
     """Queue whatever memory is missing. Both loads skip what is already stored, so this is safe every time."""
+    # A note taught in a practice run changes every forecast. The demo starts without any.
+    if post(f"{API}/api/forget-notes", timeout=120) is None:
+        say("WARN", "could not check memory for taught notes; the stage check below shows any that remain")
     # Every run: queues only missing decisions, and adds the exact tags to memory loaded before they existed.
     r = post(f"{API}/api/seed", timeout=300)
     if not r or "error" in r:

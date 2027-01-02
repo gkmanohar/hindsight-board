@@ -76,6 +76,7 @@ class MemoryStore(Protocol):
     def documents(self, bank_id: str) -> list[dict]: ...
     def queued_documents(self, bank_id: str) -> set[str]: ...
     def add_tags(self, bank_id: str, document_id: str, tags: list[str]) -> None: ...
+    def cancel_queued(self, bank_id: str, prefix: str) -> int: ...
 
 
 # Consolidated observations can carry a trailing "(mentioned_at=...)" tag. It is noise on screen.
@@ -152,6 +153,20 @@ class HindsightStore:
         """Add tags to a stored document and its memories without reading its text again (no LLM requests)."""
         r = self._http("PATCH", f"/v1/default/banks/{bank_id}/documents/{document_id}", json={"add_tags": tags})
         r.raise_for_status()
+
+    def cancel_queued(self, bank_id, prefix):
+        """Cancel retains still waiting whose document id starts with prefix (e.g. a note taught while Groq
+        was slow), so they cannot appear in memory after they were forgotten."""
+        n = 0
+        r = self._http("GET", f"/v1/default/banks/{bank_id}/operations",
+                       params={"status": "pending", "type": "retain", "limit": 100, "exclude_parents": "true"})
+        if r.status_code != 200:
+            return 0
+        for o in r.json().get("operations", []):
+            if str(o.get("document_id") or "").startswith(prefix) and o.get("id"):
+                if self._http("DELETE", f"/v1/default/banks/{bank_id}/operations/{o['id']}").status_code < 300:
+                    n += 1
+        return n
 
     def queued_documents(self, bank_id):
         """Document ids of retains still waiting or running, so a second load does not queue them twice."""
@@ -276,6 +291,9 @@ class FakeStore:
 
     def queued_documents(self, bank_id):
         return set()
+
+    def cancel_queued(self, bank_id, prefix):
+        return 0
 
     def add_tags(self, bank_id, document_id, tags):
         for m in self.banks.get(bank_id, []):

@@ -94,6 +94,14 @@ def preflight():
                 checks["hindsight"] = f"FAIL Hindsight not reachable at {config.HINDSIGHT_URL}"
             else:
                 checks["hindsight"] = f"FAIL {exc.__class__.__name__}: {text.splitlines()[0][:100]}"
+    if not OFFLINE and checks.get("hindsight") == "ok":
+        try:
+            notes = [d for d in store.documents(config.MAIN_BANK) if d["id"].startswith("note-")]
+        except Exception:
+            notes = []
+        if notes:
+            checks["taught_notes"] = (f"FAIL {len(notes)} taught note(s) still in memory change every forecast: "
+                                      "run python scripts/start_demo.py again (it removes them)")
     pending = 0 if OFFLINE else _pending()
     if pending is None:
         checks["memory_loading"] = "FAIL could not read Hindsight's queue; check again"
@@ -285,10 +293,19 @@ def forget_notes():
     """Remove every note taught since the backend started, so the stage demo starts clean."""
     global taught
     failed = []
-    for doc in list(taught_docs):
+    # Every note in memory, not only this run's: a note taught while Groq was slow can finish loading
+    # after it was forgotten, or in an earlier run, and it would change every later forecast.
+    try:
+        store.cancel_queued(config.MAIN_BANK, "note-")
+        docs = set(taught_docs) | {d["id"] for d in store.documents(config.MAIN_BANK) if d["id"].startswith("note-")}
+    except Exception as exc:
+        docs = set(taught_docs)
+        failed.append(f"listing notes: {exc}")
+    for doc in sorted(docs):
         try:
             store.forget(config.MAIN_BANK, doc)
-            taught_docs.remove(doc)
+            if doc in taught_docs:
+                taught_docs.remove(doc)
         except Exception as exc:
             failed.append(f"{doc}: {exc}")
     taught = 0
