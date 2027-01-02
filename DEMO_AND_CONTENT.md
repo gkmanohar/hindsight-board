@@ -64,7 +64,7 @@ If a judge asks, type their own task in the box under the targets, or click **Re
 
 **2:55 Close.** "Every company has this memory. Nobody reads it. Hindsight Board does."
 
-**Also true from this run.** *Build our own payments risk-rules engine* (6 weeks planned): with memory 11.1 weeks, 16.7% on time. Its class is the four past builds D-004, D-010, D-018, D-024 (1.7x to 1.9x, median 1.85; 6 × 1.85 = 11.1). The rewrite switches to buying a vendor with a 2-week trial and moves into the class of purchases: 66.7% on time (Dec 18 run, before D-025 was read reliably; today it would count 5 purchases).
+**Also true from this run.** *Build our own payments risk-rules engine* (6 weeks planned): with memory 11.1 weeks, 16.7% on time. Its class is the four past builds D-004, D-010, D-018, D-024 (1.7x to 1.9x, median 1.85; 6 × 1.85 = 11.1). The rewrite now sees how each kind of work went, counted from memory (builds: 5, none on time; purchases: 5, four on time). It switches to buying a vendor with a 2-week spike, 10 weeks, and moves into the class of the five purchases D-002, D-009, D-013, D-021, D-025: 16.7% → 71.4% on time, (4 + 1) ÷ (5 + 2). *(Run: Jan 2, live, 26.6 s.)*
 
 ## Rubric checklist
 - Innovation (30%): decision calibration and leakage-free backtest, not a chatbot.

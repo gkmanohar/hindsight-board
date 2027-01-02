@@ -752,6 +752,9 @@ IMPROVE_SYSTEM = (
     "Keep the same goal and scope. Apply the required changes concretely: name one owner (a real person from the text "
     "or the company), add a spike or trial, choose buy over build when a vendor exists, move launches out of the last "
     "three weeks of a quarter and the holiday freeze, and add a backup for any single key person. "
+    "HISTORY BY KIND OF WORK shows how each kind went here: when the proposal names an alternative of a kind that "
+    "landed on time far more often (for example a vendor instead of a build), switch to it and cite those counts in "
+    "the change. Keep the kind when the history does not favour another one. "
     "Use only people from the PEOPLE list. Never invent a name or a vendor the proposal does not mention. "
     "Keep the current owner when there is one. When there is none, the owner must work on the proposal's team. "
     "A backup for an engineer must be an engineer or engineering lead, never a PM or a VP. "
@@ -763,11 +766,32 @@ IMPROVE_SYSTEM = (
 )
 
 
+def history_by_kind(store: MemoryStore, bank: str) -> str:
+    """How each kind of work went, counted in code from the exact tags in memory: the rewrite can only choose
+    buy over build (or keep a build) with the record in front of it, not from a fixed rule."""
+    try:
+        profiles = all_profiles(store, bank)
+    except Exception:
+        return ""
+    by: dict[str, list[float]] = {}
+    for x in profiles:
+        if x.get("kind"):
+            by.setdefault(x["kind"], []).append(x["ratio"])
+    rows = []
+    for kind, vals in sorted(by.items(), key=lambda kv: -len(kv[1])):
+        vals.sort()
+        k = sum(1 for r in vals if r <= 1.15)
+        rows.append(f"{kind}: {len(vals)} past decisions, {k} landed on time, slip {vals[0]:g}x to {vals[-1]:g}x")
+    return "; ".join(rows)
+
+
 def improve(store: MemoryStore, llm: GroqLLM, bank: str, p: dict, forecast: dict) -> dict[str, Any]:
     req = "; ".join(forecast.get("required_changes") or []) or "follow what history says works"
     from .seed_data import PEOPLE
     people = "; ".join(f"{n} ({r})" for n, r in PEOPLE.items() if "left" not in r)
-    ask = f"TODAY: {p['date']}\n{brief(p)}\nRequired changes from the board: {req}\nPEOPLE: {people}"
+    record = history_by_kind(store, bank)
+    ask = (f"TODAY: {p['date']}\n{brief(p)}\nRequired changes from the board: {req}\nPEOPLE: {people}"
+           + (f"\nHISTORY BY KIND OF WORK (counted from memory): {record}" if record else ""))
     raw = llm.json(IMPROVE_SYSTEM, ask, temperature=0)
     # A rewrite that ships before today, or before the work can be done, is useless on stage.
     # Check the dates and ask once more.
@@ -792,7 +816,8 @@ def improve(store: MemoryStore, llm: GroqLLM, bank: str, p: dict, forecast: dict
         raw = llm.json(IMPROVE_SYSTEM, f"{ask}\n\n{problem}", temperature=0)
     new_p = dict(p)
     new_p["id"] = f"{p.get('id', 'custom')}-v2"
-    new_p["text"] = str(raw.get("text") or p["text"])
+    # The model sometimes copies the brief's header lines ("Proposal P-A: ...", "Team: ... Type: ...") into its text.
+    new_p["text"] = re.sub(r"^(?:\s*(?:Proposal [\w-]+:|Team:)[^\n]*\n)+", "", str(raw.get("text") or p["text"])).strip() or p["text"]
     try:
         new_p["predicted_weeks"] = float(raw.get("predicted_weeks") or p["predicted_weeks"])
     except (TypeError, ValueError):

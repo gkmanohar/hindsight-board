@@ -618,3 +618,41 @@ def test_no_note_recall_when_memory_holds_no_note():
     f = {"expected_weeks": 18.0, "p_on_time": 25.0}
     agents.apply_team_notes(store, StubLLM(), "b", PROPOSALS[0], f, [])
     assert calls == [] and "note_adjustment" not in f
+
+
+def test_the_rewrite_sees_how_each_kind_of_work_went_in_memory():
+    """Counted in code from the exact tags: every build slipped, four of five purchases landed on time."""
+    from app import agents
+    from app.memory import FakeStore, retain_outcome, retain_proposal
+    from app.seed_data import DECISIONS
+    from app.stub_llm import StubLLM
+    store = FakeStore(StubLLM())
+    for d in DECISIONS:
+        retain_proposal(store, "b", d)
+        retain_outcome(store, "b", d)
+    record = agents.history_by_kind(store, "b")
+    assert "build: 5 past decisions, 0 landed on time, slip 1.7x to 1.9x" in record
+    assert "buy: 5 past decisions, 4 landed on time, slip 1x to 1.2x" in record
+    seen = []
+
+    class LLM(StubLLM):
+        def json(self, system, user, **k):
+            seen.append(user)
+            return super().json(system, user, **k)
+    agents.improve(store, LLM(), "b", PROPOSALS[1], {"required_changes": ["Run a spike"]})
+    assert "HISTORY BY KIND OF WORK (counted from memory): " + record in seen[0]
+
+
+def test_a_rewrite_that_copies_the_brief_header_is_cleaned():
+    from app import agents
+    from app.memory import FakeStore
+    from app.stub_llm import StubLLM
+
+    class LLM(StubLLM):
+        def json(self, system, user, **k):
+            if "rewrite engineering proposals" in system:
+                return {"text": "Proposal P-A: Move billing\nTeam: Platform. Type: migration.\nMove billing events. Owner: Dmitri.",
+                        "predicted_weeks": 8, "changes": [], "kind": "migration"}
+            return super().json(system, user, **k)
+    r = agents.improve(FakeStore(StubLLM()), LLM(), "b", PROPOSALS[0], {"required_changes": []})
+    assert r["proposal"]["text"] == "Move billing events. Owner: Dmitri."
